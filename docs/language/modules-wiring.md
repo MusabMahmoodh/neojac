@@ -337,6 +337,12 @@ graph layers {
     layer program { main; }
 }
 
+graph spaces {
+    space cli: native { entry main; }
+
+    app cli { run cli; }
+}
+
 graph import {
     edge Core: core --> app | program;
     edge App: app --> program;
@@ -396,8 +402,11 @@ with entry {
 }
 ```
 
+The `graph spaces` block declares the app `cli`, whose space starts at `main`, and the project is
+built by it:
+
 ```sh
-neojac build main.jac -o main && ./main
+neojac build cli -o main && ./main
 ```
 
 ```text

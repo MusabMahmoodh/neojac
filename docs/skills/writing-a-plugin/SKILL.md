@@ -204,8 +204,11 @@ with entry {
 }
 ```
 
+   The project's `archwire.jac` declares the app `shop`, whose space starts at `main`
+   (`starting-a-project`):
+
 ```sh
-neojac build main.jac -o main
+neojac build shop -o main
 ./main                                                   # [0, 0, 60]: memory_limits
 JAC_LIMITS=window_limits ./main                          # [0, 0, 30]: yours, as jac.toml set it
 JAC_LIMITS=window_limits JAC_LIMITS_LONGEST_WAIT=5 ./main   # [0, 0, 5]

@@ -16,9 +16,11 @@ neojac build hello.jac -o hello
 | Form | Builds | Documented in |
 |---|---|---|
 | `neojac build [<program>...] -o <out> [<option>...]` | A program: the one a Jac main module starts, or a C, C++, Rust or Python program; or several Jac programs in one executable | This page |
-| `neojac build [<app>...] [--profile <profile>] [--place <directory>]` | The apps of the project in this directory (one whose `archwire.jac` declares spaces), each into `dist/` | [Building apps](../apps/building.md) |
+| `neojac build [<app>...] [<option>...]` | The apps of the Jac project in this directory, each into `dist/` | [Building apps](../apps/building.md) |
 
-Which form runs is decided by the arguments. In a project whose `archwire.jac` declares spaces, a name with no extension or path in it is an app's; anything else names a program.
+Which form runs is decided by the arguments. In a Jac project, a name with no extension or path in it is an app's; anything else names a program.
+
+**A Jac project is built by its apps, and by nothing else.** Its `archwire.jac` says what it builds, and a module of it is not built by its path ([below](#a-module-of-a-project)).
 
 ## What a program is
 
@@ -30,8 +32,7 @@ A program is a file, known by its extension, or a directory, known by the first 
 | `hello.c`, `hello.cc`, `hello.cpp` | A C or C++ program of one file, built with its language's standard library ([C and C++](../interop/c-and-cpp.md)) |
 | `hello.rs` | A Rust program of one file ([Rust](../interop/rust.md)) |
 | `hello.py` | A Python program of one file, built into the directory `-o` names: the program, the CPython it runs on with its standard library, and a launcher of the program's name |
-| A directory whose `archwire.jac` declares spaces | The project's apps ([Building apps](../apps/building.md)). An `archwire.jac` that declares only layers and wires leaves its directory the program its other manifest names |
-| A directory with a `jac.toml` | The Jac project's `main.jac` |
+| A directory with a `jac.toml`, or an `archwire.jac` that declares spaces | The Jac project's apps ([Building apps](../apps/building.md)) |
 | A directory with a `Cargo.toml` | The Rust package |
 | A directory with a `cmodule.toml` | The C module, whose sources define `main` |
 
@@ -41,12 +42,38 @@ A manifest named itself (`app/Cargo.toml`) is the program of its directory. `-o`
 neojac build hello.c -o hello
 neojac build adder -o adder --release     # the Rust package in adder/
 neojac run hello.rs                       # build it, then run it
-neojac run -- input.txt                   # the program in this directory, with an argument
+neojac run -- input.txt                   # the Rust package in this directory, with an argument
 ```
 
 `neojac run` builds a program as `build` does, in its project's `.jac/build/` unless `-o` says where, then runs it with what follows `--` and exits with its status. It takes the options of a build for this machine that is then run: `-o`, `--release`, `--cpu`, `--gui`, `--monitor` and `--memory`. One it does not take is named with the command that does: ``it has no option '--lib' (`neojac build` and `neojac check` have it)``.
 
-What is no program is refused: a file of another extension (E5150), a directory with none of the manifests (E5151), a Jac project with no `main.jac` (E5152), and a plugin, a library, an abstraction or a contract, which the programs that use it build (E5184). A Python project (`pyproject.toml`), an npm package (`package.json`) and a JavaScript or TypeScript file are recognized and refused until their builds are made (E5090).
+What is no program is refused: a file of another extension (E5150), a directory with none of the manifests (E5151), a Jac project that declares no app (E5152), a Jac file that is a module of a project (E5153), and a plugin, a library, an abstraction or a contract, which the programs that use it build (E5184). A Python project (`pyproject.toml`), an npm package (`package.json`) and a JavaScript or TypeScript file are recognized and refused until their builds are made (E5090).
+
+### A module of a project
+
+A Jac file is built by its path where no project holds it:
+
+- with no `jac.toml` in its directory or above it: a program of one file, or of a directory of files that import each other;
+- in a project of `kind = "fixtures"`, the programs written to exercise a compiler;
+- under a directory the project's `[project] exclude` lists, or in its `.jac/`.
+
+A module of a project is not, and naming one is E5153. The project's `archwire.jac` declares the program its main module starts, as a native space whose `entry` is that module and an app that runs it:
+
+<!-- example: not checked: an archwire is one file of a project -->
+```jac
+graph spaces {
+    space cli: native { entry main; }
+
+    app cli { run cli; }
+}
+```
+
+```sh
+neojac build cli -o cli --release         # the app, where -o says
+neojac run cli -- input.txt               # build it, then run it
+```
+
+An app's program takes this page's options but `--lib` and `--c-archive` ([Building apps](../apps/building.md#an-apps-program-takes-a-programs-options)). Those two make a library of a module and not a program, so they name the module by its path in a project too, as an extension module of `[extensions]` is named. `neojac check` and `neojac test` take a file wherever it is.
 
 ## What a build does
 

@@ -7,7 +7,7 @@ be read side by side and timed against each other.
 
 | Twin | Source | neojac builds or runs it with |
 |---|---|---|
-| Jac | `shooter.jac`, `impl/shooter.impl.jac` | `neojac build shooter.jac --release` |
+| Jac | `shooter.jac`, `impl/shooter.impl.jac` | `neojac build shooter --release` |
 | C | `shooter.c` | `neojac cc -O3 shooter.c` |
 | Rust | `shooter.rs` | `neojac rustc -C opt-level=3 shooter.rs` |
 | Python | `shooter.py` | `neojac python shooter.py` |
@@ -178,7 +178,7 @@ memory profile, with no collector and nothing reference-counted
 (`neojac docs memory`):
 
 ```sh
-neojac build shooter_headless.jac --memory nogc --release -o build/shooter_headless_nogc
+neojac build headless --memory nogc --release -o build/shooter_headless_nogc
 ```
 
 It runs what `shooter.jac` runs each frame (input, the fire cooldown, the bullets and their hit
@@ -212,7 +212,8 @@ display and no raylib, so it runs anywhere.
 
 `jac.toml` makes this directory a project, which is what `vendor.raylib` is found from.
 `archwire.jac` puts the two Jac programs in one layer and has no wires: they import nothing of
-each other. `jac.toml`'s `[project] exclude` sets the C, Rust and Python twins aside: they are
+each other. It declares each as an app, `shooter` and `headless`, a native space whose `entry` is
+the program's module: a project is built by its apps, so `neojac build` takes those names. `jac.toml`'s `[project] exclude` sets the C, Rust and Python twins aside: they are
 programs of their own that stand beside them, and no modules of the project.
 
 The Jac source holds no comments and no docstrings, and each module's bodies are in its annex

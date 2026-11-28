@@ -260,7 +260,7 @@ and the second walk added to the first walk's reports.
 
 | The reference design | neojac |
 |---|---|
-| `jac run main.jac` | `neojac build main.jac -o main`, then `./main` |
+| `jac run main.jac` | `neojac build main.jac -o main`, then `./main`. In a project (a `jac.toml`), declare in `archwire.jac` the app whose space starts at `main`, then `neojac run <app>` ([Building apps](../apps/building.md)) |
 | `jac serve main.jac`, `jac start` | declare the app in `archwire.jac`, then `neojac run <app>` ([Apps](../apps/index.md), `neojac docs apps`) |
 | `jac check`, `jac test`, `jac format` | `neojac check`, `neojac test`, `neojac fmt` (`--fix` rewrites old spellings) |
 | `pip install byllm`, `jac-client`, `jac-scale` | nothing to install: `by llm()`, the server and the UI are part of neojac, each with a standard plugin behind it; Python packages are `neojac install --pypi <name>` |

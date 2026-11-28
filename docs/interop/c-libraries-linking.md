@@ -92,9 +92,12 @@ with entry {
 }
 ```
 
+The project's `archwire.jac` declares the app `tally`, whose space starts at `main`
+([Building apps](../apps/building.md)):
+
 ```sh
 neojac cc -shared -fPIC vendor/tally.c -o vendor/libtally.dylib   # libtally.so on Linux
-neojac build main.jac -o main && ./main                           # prints 42
+neojac build tally -o main && ./main                              # prints 42
 ```
 
 A dotted name that names a [C module](c-modules.md) (a directory with a `cmodule.toml`) binds
