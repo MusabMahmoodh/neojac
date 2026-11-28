@@ -389,8 +389,9 @@ when asked for, a list on the picture.
 
 ## Running an app
 
-A project whose archwire declares [apps](../apps/building.md) has **App** at the upper right of
-the picture. It opens a card there, which lists each app with what it shows:
+**App**, at the upper right of the picture, opens a card there. In a project whose archwire
+declares no [app](../apps/building.md) the card says so, with a declaration to start from. In any
+other it lists each app with what it shows:
 
 | An app that | Shows | As |
 |---|---|---|
