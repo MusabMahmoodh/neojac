@@ -832,6 +832,10 @@
           "page": "toolchain/browse.md"
         },
         {
+          "title": "code",
+          "page": "toolchain/code.md"
+        },
+        {
           "title": "arch",
           "page": "toolchain/arch.md"
         },

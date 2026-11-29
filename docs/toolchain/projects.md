@@ -216,7 +216,7 @@ A command that prints an answer shows the steps of the work the answer takes, an
 | `neojac fmt` | `formatting · <done>/<all>: <file>` |
 | `neojac fmt --fix`, `neojac precommit` | `fixing and formatting`, then the steps of each check |
 
-`neojac arch`'s viewer shows the same steps each time it reads the project again after an edit.
+[`neojac code`](code.md) shows the same steps each time it reads the project again after an edit.
 
 When the work is done, the status line is replaced by the outcome:
 

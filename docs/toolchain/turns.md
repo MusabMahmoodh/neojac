@@ -4,25 +4,27 @@ keywords: turns, protocol, json-rpc, ide, extension, tooling, events, sessions, 
 ---
 # turns: building a tool on neojac
 
-`neojac arch` is one tool made on neojac, and everything it is made on is a command another tool
-can use. An editor, a viewer of your own or an agent host starts the commands below and speaks a
-protocol to each; none of them needs `neojac arch` running.
+[`neojac code`](code.md) is one tool made on neojac, and everything it is made on is a command
+another tool can use. An editor, a viewer of your own or an agent host starts the commands below
+and speaks a protocol to each; none of them needs `neojac code` running.
 
 | To | Start | It speaks |
 |---|---|---|
 | Know what a name is, where it is used, what a file declares | [`neojac lsp`](lsp.md) | The Language Server Protocol |
-| Give an agent the project's architecture, its check and the docs | [`neojac mcp`](arch.md#neojacs-tools-for-an-agent) | The Model Context Protocol |
+| Give an agent the project's architecture, its check and the docs | [`neojac mcp`](code.md#neojacs-tools-for-an-agent) | The Model Context Protocol |
 | Run turns of a coding agent, with their checkpoints | `neojac turns` | The protocol on this page |
 | Draw the architecture, or read it as data | [`neojac arch --json`](arch.md#what-it-takes), with `--diff`, `--base`, `--at` | JSON, once |
 | List the steps of the project's history | `neojac arch --steps --json` | JSON, once |
-| List the agents, or the registry | [`neojac agent --json`](arch.md#working-with-an-agent), `neojac agent registry --json` | JSON, once |
+| List the agents, or the registry | [`neojac agent --json`](code.md#working-with-an-agent), `neojac agent registry --json` | JSON, once |
 | Run an app while it is worked on | [`neojac dev <app>`](../apps/building.md) | The app's own address |
 
 ## The protocol
 
 `neojac turns`, started in a project (or with `--project <directory>`), speaks JSON-RPC 2.0 on its
 standard input and output: one message a line, as the Agent Client Protocol and the Model Context
-Protocol do. The client sends requests; the server answers each, and sends a `session/event`
+Protocol do. A directory with no `archwire.jac` is served as it is, as
+[`neojac code` opens one](code.md#what-it-opens): its sessions work, and its picture is empty until
+one is written. The client sends requests; the server answers each, and sends a `session/event`
 notification for each thing that happens, with the session it happened in.
 
 ```text
@@ -43,7 +45,7 @@ notification for each thing that happens, with the session it happened in.
 - **An error is JSON-RPC's:** `-32601` for a method there is none of, `-32602` for a parameter
   that is missing, and `-32000`, with the reason as its message, for what is refused (`a turn is
   running`, `no agent is added`, `there is no session 'x'`).
-- **`neojac arch`'s page speaks the same protocol** to its own server, posted to `/rpc`, and asks
+- **`neojac code`'s page speaks the same protocol** to its own server, posted to `/rpc`, and asks
   `session/events` for what it has not seen in place of being sent notifications. What the page
   can do, a client of `neojac turns` can.
 
@@ -100,7 +102,7 @@ its log. A project has as many as are begun, and any number of them work at the 
 | `session/setOption` | `session`, `id`, `value` | Sets one of the agent's own options |
 | `session/close` | `session` | Puts an idle session away: its agent is stopped, and its log is kept and listed |
 | `session/remove` | `session` | Deletes an idle session's log and the images kept with it. Its checkpoints stay in git |
-| `project/picture` | `focus?`, `view?`, `profile?`, `diff?`, `base?`, `at?` | The architecture as [`--json`](arch.md#what-it-takes) prints it, as it stands or `at` a revision, marked with what changed since `base` when `diff` is true |
+| `project/picture` | `focus?`, `view?`, `profile?`, `diff?`, `base?`, `at?` | The architecture as [`--json`](arch.md#what-it-takes) prints it, as it stands or `at` a revision, marked with what changed since `base` when `diff` is true; and `wired`, false where the project has no `archwire.jac` and so nothing is drawn |
 | `project/changes` | `base?`, `at?` | What changed from `base` to `at`, or to the project as it stands: the files, lines, modules and layers, and each file with its module |
 | `project/steps` | | The steps of the project's history, as `neojac arch --steps --json` prints them |
 | `agents/list` | | The agents added, and the one in use; a variable by its name, never its value |
