@@ -220,7 +220,8 @@ Work on a project in a browser: its architecture, its code, agents and apps.
 ```sh
 neojac code [<layer> | <module>] [--listen <address>]
 neojac code --view spaces [--profile <profile>]
-neojac code [<layer> | <module>] [--diff] [--base <revision>] [--at <revision>]
+neojac code [<layer> | <module>] --diff [--base <revision>]
+neojac code [<layer> | <module>] --at <revision> [--diff]
 ```
 
 | Option | What it does |

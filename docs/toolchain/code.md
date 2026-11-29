@@ -60,7 +60,8 @@ language is taken into a project by [`neojac absorb`](packages.md#taking-in-a-re
 ```text
 neojac code [<layer> | <module>] [--listen <address>]
 neojac code --view spaces [--profile <profile>]
-neojac code [<layer> | <module>] [--diff] [--base <revision>] [--at <revision>]
+neojac code [<layer> | <module>] --diff [--base <revision>]
+neojac code [<layer> | <module>] --at <revision> [--diff]
 ```
 
 | Argument | The page opens on |
