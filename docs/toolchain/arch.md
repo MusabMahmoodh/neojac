@@ -325,13 +325,14 @@ it back:
   the plan. Nothing holds an agent to a plan but what is checked afterwards, and the viewer says
   what it finds: a plan turn that changed other files names them, and a build says whether it
   kept to the wiring the plan proposed or changed it.
-- **Every turn is two checkpoints.** As a turn begins and as it ends, the project as it stands is
-  kept as a commit under `refs/neojac/turns/`, which no branch holds and which changes neither
-  the index nor a branch. The turn's line says what it changed; **Review** marks that on the picture and steps
-  through it in the code, and **Undo** puts the files back as they stood before the turn. What is
-  put back is kept too, under `refs/neojac/undone/`. An agent cannot be made to forget a turn, so
-  after an undo the next turn starts the agent again and tells it what was said and what was
-  undone.
+- **Every turn is two checkpoints.** As a turn begins and as it ends, the project as it stands
+  is kept as a commit under `refs/neojac/turns/`, which no branch holds and which changes
+  neither the index nor a branch. The turn's line says what it changed, as it was counted when
+  the turn ended (a turn an earlier neojac kept has no count); **Review** marks that on the
+  picture and steps through it in the code, and **Undo** puts the files back as they stood
+  before the turn. What is put back is kept too, under `refs/neojac/undone/`. An agent cannot be
+  made to forget a turn, so after an undo the next turn starts the agent again and tells it what
+  was said and what was undone.
 - **The conversations are the project's.** Each session is kept in `.jac/arch/`, which git is told
   to ignore. A viewer started again lists them all, shows the one worked in last and goes on from
   it, and a page loaded again shows the session it was on. A session an earlier neojac kept is
@@ -385,7 +386,6 @@ the picture and, when asked for, a list on the picture.
   there, marked with what that step changed from the one before, and the code is that step's,
   with its changes. The picture moves from one step to the next as it does between any two
   pictures, so sliding shows the project take shape.
-- **Play** goes through the steps from where the slider is, one every two seconds or so.
 - **Back to now** leaves the history.
 
 ## Running an app

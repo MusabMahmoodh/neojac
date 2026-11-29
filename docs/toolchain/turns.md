@@ -26,8 +26,8 @@ Protocol do. The client sends requests; the server answers each, and sends a `se
 notification for each thing that happens, with the session it happened in.
 
 ```text
-> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":4}}
-< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":4,"server":{...},"project":{...},"sessions":[],...}}
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":5}}
+< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":5,"server":{...},"project":{...},"sessions":[],...}}
 > {"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"text":"Add a Clear done button"}}
 < {"jsonrpc":"2.0","id":2,"result":{"session":"20260301-101500","turn":1}}
 < {"jsonrpc":"2.0","method":"session/event","params":{"session":"20260301-101500","event":{"n":2,"kind":"turn","turn":1,...}}}
@@ -36,7 +36,7 @@ notification for each thing that happens, with the session it happened in.
 > {"jsonrpc":"2.0","id":3,"method":"session/answer","params":{"session":"20260301-101500","request":"ask5","option":"yes"}}
 ```
 
-- **The protocol has a version,** now 4, which `initialize` answers with. `neojac turns --schema`
+- **The protocol has a version,** now 5, which `initialize` answers with. `neojac turns --schema`
   prints the version, each method with its parameters and each event with its fields, as JSON; a
   name ending in `?` may be left out. Its `eventsSince` is the oldest version whose events are the
   ones this version declares ([below](#sessions)).
@@ -69,7 +69,8 @@ its log. A project has as many as are begun, and any number of them work at the 
 - **A log outlives the version that wrote it while its events are the same.** A session's first
   event says the version it was kept under, and a server reads one from `eventsSince` up to its
   own. Any other is listed with `reads` false, is refused by every method but `session/remove`,
-  and is left as it is.
+  and is left as it is. An event keeps the fields its version gave it: the `end` of a turn kept
+  under a version before 5 has no counts.
 - **Sessions share the project's files.** There is one working tree, and each agent is told when
   another is at work in it. So a turn's checkpoints, its `changed` events and what
   `project/changes` counts between them are what changed in the project in that time, whoever
@@ -130,7 +131,7 @@ were sent, one a line, the first of them `opened`.
 | `answer` | `id`, `option` | A request was answered, with that option or, where it is empty, refused |
 | `changed` | `files` | Files of the project were seen to differ from where the turn began, whatever changed them; each with its box in the picture |
 | `usage` | `used`, `size`, `cost`, `currency` | What the agent says of its context and its cost |
-| `end` | `stop`, `before`, `rev`, `how`, `outside?`, `plan?`, `drift?` | A turn ended: why, and the revisions it began and ended at. A plan turn names the files it changed `outside` the plan; a build names the `plan` it built and, as `drift`, the wiring it changed after it |
+| `end` | `stop`, `before`, `rev`, `how`, `files?`, `added?`, `removed?`, `outside?`, `plan?`, `drift?` | A turn ended: why, and the revisions it began and ended at. Where it has both, it says what changed in the project between them: how many `files`, and the lines `added` and `removed`. A plan turn names the files it changed `outside` the plan; a build names the `plan` it built and, as `drift`, the wiring it changed after it |
 | `error` | `text` | Something failed: the agent stopped, or refused |
 | `restored` | `rev`, `by?`, `of?` | The project's files were put back as they stood before the turn. In another session that worked since, `by` is the session the undo was asked in and `of` its turn |
 | `configured` | | The agent's modes or options changed: ask `session/state` |
