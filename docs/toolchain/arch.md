@@ -88,7 +88,7 @@ neojac arch [<layer> | <module>] --diff [--base <revision>] [<output>]
 | `--svg <file>` | The same picture as an SVG. It is the same bytes each time for the same project |
 | `--png <file>` | The SVG as the browser [`neojac browse`](browse.md) drives draws it. The first use fetches that browser. `--no-sandbox` starts it without its sandbox, as [`neojac browse open`](browse.md) does: a container that gives no user namespaces, or refuses the sandbox's filters, needs it |
 | `--mermaid` | A Mermaid flowchart, for a README, an issue or a pull request, where GitHub draws it |
-| `--steps` | The steps of the project's history, one a line, or with `--json` as data: where the branch left its upstream, each commit since, each turn of an agent, and the project as it stands when that is different |
+| `--steps` | The steps of the project's history, one a line, or with `--json` as data: where the branch left the main branch, each commit since, each turn of an agent, and the project as it stands when that is different |
 | `--json` | What the picture is drawn from: each box and what it holds, each arrow with its wires, the names each carries, the rule that admits it at each level of the layers (`levels`), and its file and line |
 
 The layout of `--text`, `--svg` and `--png` is neojac's own, and all three are one layout. Mermaid
@@ -104,8 +104,9 @@ A tool of your own is made on these outputs and on the protocols beside them:
 
 `--diff` draws the same picture with what has changed marked on it, so a change is read where it
 lands. It compares the project as it stands, uncommitted work included, with a git revision: the
-commit this branch left its upstream at, or `origin`'s main branch when the branch follows none.
-`--base <revision>` names another.
+commit this branch left the main branch at. The main branch is the one the branch's remote names
+as its own, `origin/main` in most repositories, so a branch that is pushed is still compared with
+the main branch and not with its own pushed copy. `--base <revision>` names another.
 
 | In the picture | What it says |
 |---|---|
@@ -354,7 +355,7 @@ server is given the command `neojac mcp`, started in the project (or with `--pro
 |---|---|
 | `architecture` | The picture as `--json` prints it: the layers, or with `focus` a layer opened or a module with everything it takes and gives; with `view` `spaces`, the spaces and the apps |
 | `find` | Where a layer, a module or a wired name is: what it is, the module that provides it, its file |
-| `changes` | What has changed since a revision (`base`, or where the branch left its upstream): the modules and layers, and each file with its module and its lines |
+| `changes` | What has changed since a revision (`base`, or where the branch left the main branch): the modules and layers, and each file with its module and its lines |
 | `check` | What `neojac check` prints for the project, and the status it ended with |
 | `symbols` | What a Jac file declares, with each name's line and column |
 | `docs` | A page of this documentation, what defines a word, or the list of pages |
@@ -363,13 +364,13 @@ Each call reads the project as it stands, so an answer is never of a file as it 
 
 ## The project over time
 
-A project in a git repository has a history: where the branch left its upstream (or the first
-commit, with no upstream), each commit since, each turn of an agent after the commit it was made
-on, what was changed by hand between two turns, what the project held when a turn began while
-another session's was running, and the project as it stands when that is not committed. The turns
-of sessions that worked at the same time are in the order they were made, each named with its
-session. Once there is more than one step it is a slider along the foot of the picture and,
-when asked for, a list on the picture.
+A project in a git repository has a history: where the branch left the main branch (or the first
+commit, where there is nothing since), each commit since, each turn of an agent after the commit
+it was made on, what was changed by hand between two turns, what the project held when a turn
+began while another session's was running, and the project as it stands when that is not
+committed. The turns of sessions that worked at the same time are in the order they were made,
+each named with its session. Once there is more than one step it is a slider along the foot of
+the picture and, when asked for, a list on the picture.
 
 - **The button at the left of the slider shows the history as a list,** a card over the
   picture's lower left, and puts it away again, as the `×` at the list's head does. The list is

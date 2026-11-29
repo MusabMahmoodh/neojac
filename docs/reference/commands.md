@@ -768,8 +768,8 @@ neojac arch --steps [--json]
 | `--svg <file>` | Write the picture as an SVG |
 | `--png <file>` | Write the picture as a PNG, drawn by the browser `neojac browse` drives |
 | `--no-sandbox` | Start the browser that draws --png without its sandbox |
-| `--diff` | Mark what has changed since the branch this one follows: the modules whose files changed, the arrows that are new, gone or carry other names, and what takes from what changed |
-| `--base <revision>` | --diff against this git revision, in place of where the branch left its upstream (or origin's main branch) |
+| `--diff` | Mark what has changed since this branch left the main branch: the modules whose files changed, the arrows that are new, gone or carry other names, and what takes from what changed |
+| `--base <revision>` | --diff against this git revision, in place of where the branch left the main branch |
 | `--at <revision>` | The project's architecture as it stood at this git revision, in place of as it stands; with --diff, what changed from the base up to it |
 | `--steps` | Print the steps of the project's history the viewer's slider goes through: where the branch began, each commit since, each turn of an agent, and the project as it stands when that is different |
 | `--listen <address>` | Where the viewer is served (default: 127.0.0.1:8090) |
@@ -805,7 +805,7 @@ neojac turns --schema
 | Option | What it does |
 |---|---|
 | `--project <directory>` | The project the session is in (default: the directory it is started in) |
-| `--base <revision>` | What the project's steps and changes are counted from, in place of where the branch left its upstream |
+| `--base <revision>` | What the project's steps and changes are counted from, in place of where the branch left the main branch |
 | `--schema` | Print the protocol as JSON: its version, each method with its parameters, and each event with its fields |
 
 A client starts it in a project and speaks JSON-RPC 2.0 to it, one message a line, on its standard input and output. It is what `neojac arch` is made on: the client asks for a turn of an agent, answers what the agent asks to do, stops or undoes a turn, plans a change and builds it, and is sent each thing that happens as a `session/event`. The same methods answer about the project: its picture, what changed between two revisions, and the steps of its history.
