@@ -38,7 +38,7 @@ Set it in `jac.toml`:
 
 ```toml
 [memory]
-profile = "nogc"     # or one build: neojac build main.jac -o main --memory rc
+profile = "nogc"     # or one build: neojac build cli -o main --memory rc
 ```
 
 To hold only some modules to the contract, stay on `managed` or `rc` and list them in
@@ -128,7 +128,8 @@ Avoid, for now, a method that adds a region's value to an outer container (`out.
 in the block): a known defect lets it compile, and it crashes. Stores (`xs[0] = ...`) are E1307.
 
 4. **Check under the profile you ship** (`neojac check main.jac` in the project applies its
-   `[memory]` table), then `neojac build main.jac -o main && ./main`.
+   `[memory]` table), then build the app the project's `archwire.jac` declares, whose space
+   starts at `main` (`starting-a-project`): `neojac build cli -o main && ./main`.
 
 ## What a correct result looks like
 

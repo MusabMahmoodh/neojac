@@ -11,8 +11,8 @@ Use it when a project should become a server, or a program that calls one: anyth
 `:prot`), `.jac/data`, or `dist/`.
 
 Load `writing-jac` first. Pages on top of the server: then `pages-and-components`. A language
-model, an agent or a chat that streams: `language-models-and-agents`. A plain program with no
-spaces: `starting-a-project`. Nodes, edges, walkers: `modelling-with-graphs`.
+model, an agent or a chat that streams: `language-models-and-agents`. A project of one program,
+with its tests and settings: `starting-a-project`. Nodes, edges, walkers: `modelling-with-graphs`.
 
 ## Before you start
 

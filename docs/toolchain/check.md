@@ -45,16 +45,15 @@ neojac check [<app>...] [--profile <profile>] [--place <directory>]
 neojac check [<app>] --space <space> [<option>...]
 ```
 
-`check` takes what [`neojac build`](build.md#what-a-program-is) takes, and reads it the same way:
+`check` reads what it is given as [`neojac build`](build.md#what-a-program-is) does, and takes a Jac file wherever it is, a module of a project too:
 
 | Named | What is checked |
 |---|---|
 | `main.jac` | The Jac program that main module starts |
-| A directory whose `archwire.jac` declares spaces | The project: every app, and every space no app holds ([below](#checking-a-project)) |
-| A directory with a `jac.toml` | The Jac project's `main.jac` |
+| A directory with a `jac.toml`, or an `archwire.jac` that declares spaces | The project: every app, every space no app holds and every module no space holds ([below](#checking-a-project)) |
 | A directory whose `jac.toml` is a plugin's, a library's, an abstraction's or a contract's | The package: every module of it that no other module of it imports ([below](#checking-a-package)) |
 | Nothing | The directory the command runs in, as above |
-| A name with no extension or path in it, in a project whose `archwire.jac` declares spaces | That app: each program it is |
+| A name with no extension or path in it, in a Jac project | That app: each program it is |
 
 A program of another language is refused (E5090): its own compiler checks it when it is built.
 
@@ -176,7 +175,7 @@ The parser recovers from a syntax error and reads on, so every syntax error in e
 
 ## Checking a project
 
-In a project whose `archwire.jac` declares spaces, a program is not a main module: a space runs on a host (native code, CPython, Node, a browser), and an app is one or more spaces built together. Its apps are its programs, and `check` names them as `build` does:
+In a Jac project, a program is not a main module: a space runs on a host (native code, CPython, Node, a browser), and an app is one or more spaces built together. Its apps are its programs, and `check` names them as `build` does. A project that declares no app yet has its modules checked, each one that no other imports as a program of its own:
 
 ```sh
 neojac check                       # the project here: every app, and every space no app holds
@@ -228,7 +227,7 @@ uses it builds it.
 | Message | Cause |
 |---|---|
 | `error[E5151]: the directory '.' holds no manifest a program is known by` | Nothing was named, in a directory that is no project |
-| `error[E5152]: the Jac project '.' has no main.jac, the program it is` | Nothing was named, in a Jac project with no `main.jac`: name its main module |
+| `there is no archwire.jac here` | Nothing was named, in a Jac project with no `archwire.jac`: write it, or name a module |
 | `it takes one program, and was given 'a.jac' and 'b.jac'` | Two files. `check` each on its own |
 | `nosuch.jac: no such file` | The main module does not exist |
 | `` `neojac check <app>` checks the apps of the project in this directory, and there is no archwire.jac here `` | A name with no extension, outside a project's root |

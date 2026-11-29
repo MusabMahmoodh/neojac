@@ -26,12 +26,13 @@ neojac run cli -- docs status      # pass the app its own arguments
 neojac run web --fresh             # run it with no data
 neojac dev web                     # build it, run it, and rebuild as you edit
 neojac build web --place ../cloud  # an app for another place than this machine
+neojac build cli -o cli --release  # an app's program, as a program's build takes its options
 ```
 
 | Command | Does |
 |---|---|
-| `neojac build [<app>...] [--profile <profile>] [--place <directory>]` | Builds the apps named, or every app, and prints each artifact's path |
-| `neojac run <app> [--fresh] [--profile <profile>] [--place <directory>] [-- <argument>...]` | Builds one app as `build` does, then runs it in its own place with the arguments after `--`; the status it ends with is the app's |
+| `neojac build [<app>...] [--profile <profile>] [--place <directory>] [<option>...]` | Builds the apps named, or every app, and prints each artifact's path |
+| `neojac run <app> [--fresh] [--profile <profile>] [--place <directory>] [<option>...] [-- <argument>...]` | Builds one app as `build` does, then runs it in its own place with the arguments after `--`; the status it ends with is the app's |
 | `neojac dev <app> [--listen <address>] [--fresh] [--profile <profile>] [--place <directory>] [-- <argument>...]` | Builds one app, starts it, and from then on builds again what each edit reaches ([below](#working-on-an-app)) |
 | `neojac check [<app>...] [--profile <profile>] [--place <directory>]` | Checks the apps named, or every app and every space no app holds: each program an app is, on its host, as its build compiles it ([check](../toolchain/check.md#checking-a-project)) |
 | `neojac check [<app>] --space <space>` | Checks one space's modules on its host: the app's program of it, with the app's plan, or the space alone |
@@ -49,13 +50,53 @@ the others have been built, and the build exits with status 1.
 |---|---|
 | No `archwire.jac` in the directory | `` `neojac build` builds the apps of the project in this directory, and there is no archwire.jac here `` |
 | An app the archwire does not declare | `this project has no app 'nope': its apps are web, desk` |
+| `neojac build` in a project that declares no app | E5152 |
+| A module of the project named by its path (`neojac build main.jac -o main`) | E5153: a project is built by its apps |
 | `neojac run` with no app, or with two | `it needs the app to run`; `it runs one app, and was given 2: what an app is given goes after --` |
 | `neojac dev` with no app, or with two | `it needs the app to work on`; `it works on one app, and was given 2: what an app is given goes after --` |
 | `--` after `neojac build` | `` `--` begins an app's arguments, which `neojac run` passes `` |
 | A profile the archwire does not declare | E1274 |
 
-An app builds for the machine neojac runs on. Building a program for another platform is
-`neojac build <main.jac> --target`, on [build](../toolchain/build.md) (`neojac docs build`).
+**A project is built by its apps, and by nothing else.** The program a main module starts is an
+app like any other, a native space whose `entry` is the module and an app that runs it:
+
+<!-- example: not checked: an archwire is one file of a project -->
+```jac
+graph spaces {
+    space cli: native { entry main; }
+
+    app cli { run cli; }
+}
+```
+
+A project with no app is refused (E5152), and so is one of its modules named by its path (E5153):
+[build](../toolchain/build.md#a-module-of-a-project) says where a file is still built by its path.
+
+## An app's program takes a program's options
+
+The app's program, its native spaces, is built as [`neojac build`](../toolchain/build.md#options)
+builds a program, and takes its options:
+
+| Option | For an app |
+|---|---|
+| `-o <out>` | Where the artifact is written instead of `dist/`: a file, or a directory where the app's [artifact](#artifacts) is one. One app's, read from the directory the command is run in |
+| `--release` | Inline more across the program's modules |
+| `--target <platform>` | Build the program for another platform, into `dist/<app>-<platform>` |
+| `--cpu`, `--memory`, `--gui`, `--monitor` | As a program's build takes them |
+| `--emit-ir <file>` | Also write the program's LLVM IR. One app's |
+| `--verify-reuse` | Check each module an earlier build made against what its sources make now |
+
+`neojac run <app>` takes those a program's run takes: `-o`, `--release`, `--cpu`, `--gui`,
+`--monitor` and `--memory`. `--lib` and `--c-archive` make a library of one module, and are no
+app's.
+
+- **An app builds for the machine neojac runs on unless `--target` names another.** One that
+  carries what is this machine's is refused for another (E5090): an app that is a Node or a
+  Python program, one that runs a node or cpython space in its process, and one whose program
+  uses Python or npm packages.
+- **`-o` never replaces what it did not write as the same kind:** a directory where the artifact
+  is a file, or a file where it is a directory, is refused, and nothing is removed.
+- **A package takes none of them:** `neojac build <package> --release` is refused.
 
 ## What a build does
 
@@ -76,6 +117,53 @@ For each app, from its archwire:
 The work in between is in `.jac/build/<app>/` in the project, and a JavaScript space's in its npm
 tree's, `.jac/build/<app>/` in the tree's directory; compiled modules are in neojac's
 build cache, shared by every project (see [build](../toolchain/build.md)).
+
+### What of an app can be called
+
+A build writes `.jac/build/<app>/calls.json`: every function and walker of the app that a caller
+may call, as the compiler decided it ([Crossings](crossings.md)).
+
+```json
+{
+  "version": 1,
+  "app": "web",
+  "calls": [
+    {
+      "space": "api",
+      "module": "svc",
+      "name": "add",
+      "kind": "function",
+      "access": "pub",
+      "by": "http",
+      "path": "/__jac/call/api/svc/add",
+      "stream": false,
+      "takes": [
+        {"name": "a", "type": "int", "required": true, "schema": {"type": "integer"}},
+        {"name": "b", "type": "int", "required": true, "schema": {"type": "integer"}}
+      ],
+      "gives": {"type": "int", "schema": {"type": "integer"}},
+      "file": "svc.jac",
+      "line": 5
+    }
+  ],
+  "defs": {}
+}
+```
+
+| Key | Is |
+|---|---|
+| `kind` | `function`, or `walker`, whose `takes` are its fields |
+| `access` | `pub`, `prot`, or empty for one only the project's own programs call |
+| `by` | `http` for an endpoint, with its `path`; `wasm` for a wasm space's function, which a page calls in itself |
+| `takes` | Each parameter: its `type` as Jac writes it, whether a caller must give it, and its `schema` |
+| `gives` | What it returns, the same way; a `stream`'s is what each event carries. Left out where it returns nothing |
+| `schema` | A JSON Schema of the value as it is sent ([Serving a space](server.md#arguments)): an enum is its members' names, `bytes` a string of hexadecimal digits, an object a `$ref` into `defs` |
+| `kinds` | Of a wasm function: how each value crosses to JavaScript, a letter for each parameter, `>`, and one for what it gives. `b` is a 64-bit int, `n` a float or a narrower int |
+| `file`, `line` | Where it is declared |
+
+`openapi.json` beside it is the calls over HTTP as an OpenAPI 3.1 document, for a tool that reads
+one: each call a `POST` of its `args` (a walker's `fields`), with the `Authorization` of a session
+where the call needs one and `x-jac-key` where it is the project's own.
 
 ## Artifacts
 
@@ -334,6 +422,14 @@ An app with no page a dev server serves runs as `neojac run` starts it, at its o
 | `JAC_DEV_LISTEN` | Where the program listens, in place of its own address |
 | `JAC_DEV_SERVED` | The page space the dev server serves, of which the program answers nothing |
 | `JAC_DEV_PAGE` | The dev server's page, which a desktop app's window opens |
+
+Two more are for a tool that runs `neojac dev` and shows the app itself, as
+[`neojac arch`](../toolchain/arch.md#running-an-app) does:
+
+| Variable | Is |
+|---|---|
+| `JAC_DEV_FRAMED` | Set to anything: a desktop app opens no window of its own, and serves its page for the tool to frame |
+| `NEOJAC_DEV_TO` | A file `neojac dev` appends what it does to, a JSON object a line: `{"at": "building"}`, `{"at": "built", "changed": <bool>}` or `{"at": "failed"}` for each build, `{"at": "serving", "space": ..., "page": ...}` when a dev server starts, `{"at": "started", "listen": ...}` when the program does and `{"at": "ended", "status": <int>}` when it ends |
 
 ## Deployment values
 

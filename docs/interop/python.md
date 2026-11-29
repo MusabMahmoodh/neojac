@@ -278,13 +278,14 @@ With `-target`, `neojac cc` builds another platform's extension from any machine
 
 ### What a program using Python carries
 
-- The interpreter is linked into the program. A program built with `neojac build main.jac`
-  reads the standard library where neojac wrote it out in its cache, and packages from the
-  project's `.jac/venv`, at the paths they had when it was built. With the cache deleted it finds
-  no standard library until a neojac command that needs Python has written it out again; an app's
-  build carries its own (next).
-- An app whose native space imports CPython's standard library ships it: `neojac build` writes the
-  program with a `lib/` of its own beside it (`dist/<app>-<platform>/`), and the directory runs
+- The interpreter is linked into the program. A program built by its path
+  (`neojac build hello.jac`, a file no project holds) reads the standard library where neojac
+  wrote it out in its cache, at the paths it had when it was built. With the cache deleted it
+  finds no standard library until a neojac command that needs Python has written it out again; an
+  app's build carries its own (next).
+- An app whose native space imports CPython's standard library ships it, with the project's
+  Python packages: `neojac build` writes the program with a `lib/` of its own beside it
+  (`dist/<app>-<platform>/`, [Building apps](../apps/building.md#artifacts)), and the directory runs
   wherever it is moved, with no toolchain. See [Apps](../apps/index.md) (`neojac docs apps`).
 - The interpreter reads CPython's environment variables as `python3` does: with
   `PYTHONMALLOC=debug` the program's Python runs under CPython's debug allocator.

@@ -88,7 +88,7 @@ neojac arch [<layer> | <module>] --diff [--base <revision>] [<output>]
 | `--svg <file>` | The same picture as an SVG. It is the same bytes each time for the same project |
 | `--png <file>` | The SVG as the browser [`neojac browse`](browse.md) drives draws it. The first use fetches that browser. `--no-sandbox` starts it without its sandbox, as [`neojac browse open`](browse.md) does: a container that gives no user namespaces, or refuses the sandbox's filters, needs it |
 | `--mermaid` | A Mermaid flowchart, for a README, an issue or a pull request, where GitHub draws it |
-| `--steps` | The steps of the project's history, one a line, or with `--json` as data: where the branch left its upstream, each commit since, each turn of an agent, and the project as it stands when that is different |
+| `--steps` | The steps of the project's history, one a line, or with `--json` as data: where the branch left the main branch, each commit since, each turn of an agent, and the project as it stands when that is different |
 | `--json` | What the picture is drawn from: each box and what it holds, each arrow with its wires, the names each carries, the rule that admits it at each level of the layers (`levels`), and its file and line |
 
 The layout of `--text`, `--svg` and `--png` is neojac's own, and all three are one layout. Mermaid
@@ -104,8 +104,9 @@ A tool of your own is made on these outputs and on the protocols beside them:
 
 `--diff` draws the same picture with what has changed marked on it, so a change is read where it
 lands. It compares the project as it stands, uncommitted work included, with a git revision: the
-commit this branch left its upstream at, or `origin`'s main branch when the branch follows none.
-`--base <revision>` names another.
+commit this branch left the main branch at. The main branch is the one the branch's remote names
+as its own, `origin/main` in most repositories, so a branch that is pushed is still compared with
+the main branch and not with its own pushed copy. `--base <revision>` names another.
 
 | In the picture | What it says |
 |---|---|
@@ -324,13 +325,14 @@ it back:
   the plan. Nothing holds an agent to a plan but what is checked afterwards, and the viewer says
   what it finds: a plan turn that changed other files names them, and a build says whether it
   kept to the wiring the plan proposed or changed it.
-- **Every turn is two checkpoints.** As a turn begins and as it ends, the project as it stands is
-  kept as a commit under `refs/neojac/turns/`, which no branch holds and which changes neither
-  the index nor a branch. The turn's line says what it changed; **Review** marks that on the picture and steps
-  through it in the code, and **Undo** puts the files back as they stood before the turn. What is
-  put back is kept too, under `refs/neojac/undone/`. An agent cannot be made to forget a turn, so
-  after an undo the next turn starts the agent again and tells it what was said and what was
-  undone.
+- **Every turn is two checkpoints.** As a turn begins and as it ends, the project as it stands
+  is kept as a commit under `refs/neojac/turns/`, which no branch holds and which changes
+  neither the index nor a branch. The turn's line says what it changed, as it was counted when
+  the turn ended (a turn an earlier neojac kept has no count); **Review** marks that on the
+  picture and steps through it in the code, and **Undo** puts the files back as they stood
+  before the turn. What is put back is kept too, under `refs/neojac/undone/`. An agent cannot be
+  made to forget a turn, so after an undo the next turn starts the agent again and tells it what
+  was said and what was undone.
 - **The conversations are the project's.** Each session is kept in `.jac/arch/`, which git is told
   to ignore. A viewer started again lists them all, shows the one worked in last and goes on from
   it, and a page loaded again shows the session it was on. A session an earlier neojac kept is
@@ -354,7 +356,7 @@ server is given the command `neojac mcp`, started in the project (or with `--pro
 |---|---|
 | `architecture` | The picture as `--json` prints it: the layers, or with `focus` a layer opened or a module with everything it takes and gives; with `view` `spaces`, the spaces and the apps |
 | `find` | Where a layer, a module or a wired name is: what it is, the module that provides it, its file |
-| `changes` | What has changed since a revision (`base`, or where the branch left its upstream): the modules and layers, and each file with its module and its lines |
+| `changes` | What has changed since a revision (`base`, or where the branch left the main branch): the modules and layers, and each file with its module and its lines |
 | `check` | What `neojac check` prints for the project, and the status it ended with |
 | `symbols` | What a Jac file declares, with each name's line and column |
 | `docs` | A page of this documentation, what defines a word, or the list of pages |
@@ -363,13 +365,13 @@ Each call reads the project as it stands, so an answer is never of a file as it 
 
 ## The project over time
 
-A project in a git repository has a history: where the branch left its upstream (or the first
-commit, with no upstream), each commit since, each turn of an agent after the commit it was made
-on, what was changed by hand between two turns, what the project held when a turn began while
-another session's was running, and the project as it stands when that is not committed. The turns
-of sessions that worked at the same time are in the order they were made, each named with its
-session. Once there is more than one step it is a slider along the foot of the picture and,
-when asked for, a list on the picture.
+A project in a git repository has a history: where the branch left the main branch (or the first
+commit, where there is nothing since), each commit since, each turn of an agent after the commit
+it was made on, what was changed by hand between two turns, what the project held when a turn
+began while another session's was running, and the project as it stands when that is not
+committed. The turns of sessions that worked at the same time are in the order they were made,
+each named with its session. Once there is more than one step it is a slider along the foot of
+the picture and, when asked for, a list on the picture.
 
 - **The button at the left of the slider shows the history as a list,** a card over the
   picture's lower left, and puts it away again, as the `×` at the list's head does. The list is
@@ -384,16 +386,56 @@ when asked for, a list on the picture.
   there, marked with what that step changed from the one before, and the code is that step's,
   with its changes. The picture moves from one step to the next as it does between any two
   pictures, so sliding shows the project take shape.
-- **Play** goes through the steps from where the slider is, one every two seconds or so.
 - **Back to now** leaves the history.
 
 ## Running an app
 
-A project whose archwire declares [apps](../apps/building.md) has **App** beside **Agent** in
-the panel, with a button for each. Pressing one runs `neojac dev <app>` at a free port and shows
-the app's page there, beside the picture; what the build says is shown until the page is up, and again when a build fails. The
-page is loaded again each time the app starts again, so what an agent changes is seen running.
-**Stop** ends it.
+**App**, at the upper right of the picture, opens a card there. In a project whose archwire
+declares no [app](../apps/building.md) the card says so, with a declaration to start from. In any
+other it lists each app with what it shows:
+
+| An app that | Shows | As |
+|---|---|---|
+| serves a browser space | **Page**, one for each | The page, in a frame |
+| runs a browser space (a desktop app) | **Window** | The page in a window of the size `[apps.<app>.window]` gives, with its title, made smaller where the card is |
+| runs a space with an `entry` | **Terminal** | The program on a terminal: what it prints, and what you type |
+| runs a native, node or cpython space with no `entry`, or serves a wasm space | **Calls** | Every function and walker a caller may call, each with a form |
+| runs a hermes space (a phone app) | **Phone** | What Expo says: the address a phone or an emulator loads it from. Its screen is not drawn |
+
+**Run** runs `neojac dev <app>` at a free port, on a terminal of its own, and the card follows it:
+
+- **Its state is beside its name:** building, starting, running, the build failed, how the
+  program ended. A line runs under the card's head while it builds.
+- **Output is that terminal.** It shows the build's steps as they are made, its diagnostics in
+  their colors, and what the program prints. It is shown until the app answers; the card then
+  goes to the app's page. A click on a tab keeps the card on it.
+- **An edit is built as you make it,** or as an agent does. A page is loaded again when its app
+  starts again. A build that fails says so, marks Output, and leaves the last build running.
+- **Stop** ends it, and the arrow beside it stops it, builds it and starts it again.
+- **The card is put away with its ×,** and what is running goes on: **App** then carries its
+  name and its state. The arrows at the card's head give it the picture's whole right side,
+  and give it back; its left edge drags to size it.
+
+**A program's terminal** is a terminal: colors, a cursor, a program that draws its own screen,
+and the keys it reads. The field above it is the program's arguments, and **Run again** starts it
+with them. Ctrl-C is what it is on any terminal `neojac dev` runs on: it ends `neojac dev`.
+
+**Calls** lists what the build says of the app ([Building apps](../apps/building.md#what-of-an-app-can-be-called)):
+
+- **Each call says who may call it:** open (`:pub`), signed in (`:prot`), the project's own
+  (untagged, which another space of the project calls), or in the page (a wasm space's).
+- **A click opens its form:** a field for each parameter, by its type. A number, a text, a
+  switch for a `bool`, a list for an enum; anything else is JSON, begun with the type's shape. A
+  parameter with a default is left out when its field is left empty.
+- **Call sends it** and shows the status, the time and the answer. A call that needs a signed-in
+  caller is sent with the session token written at the head of the list, and one of the
+  project's own with the deployment's key, which the viewer gives the app it runs.
+- **A wasm space's function runs in the viewer's page,** loaded as a page of the app loads it. It
+  takes and gives numbers.
+- **The address beside a call is where it is declared:** a click shows the code.
+- **OpenAPI** is the calls over HTTP as an OpenAPI 3.1 document.
+
+On Windows the app is given no terminal: Output shows what it prints, and it reads nothing.
 
 `--listen <address>` says where it serves (`127.0.0.1:8090` when not given; port 0 is any free
 port). It serves until it is interrupted. It opens no browser: open the address in one, or have

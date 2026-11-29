@@ -144,12 +144,18 @@ with entry {
 }
 ```
 
-`archwire.jac`, at the root, puts every module in a layer and states each import as a wire:
+`archwire.jac`, at the root, puts every module in a layer, declares the program as an app, and states each import as a wire:
 
 <!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
 ```jac
 graph layers {
     layer shelf { main | store; }
+}
+
+graph spaces {
+    space shelf: native { entry main; }
+
+    app shelf { run shelf; }
 }
 
 graph import {
@@ -160,6 +166,7 @@ graph import {
 - Every project has one, and every command holds the whole project to it: a module in no layer is E2201, and an import of a project module written in a module is E1144, which gives the wire to add.
 - A subdirectory is a dotted path: `lib/money.jac` is `lib.money`, as in `lib.money ++> main { Price }`.
 - Imports of anything else stay in the module: `import os;`, a Python or npm package.
+- **A project is built by its apps.** The space `shelf` is the program `main.jac` starts, and the app `shelf` runs it: `neojac build` and `neojac run` take the app's name, never the module's path (E5153), and a project that declares no app has nothing to build (E5152). `neojac build shelf -o shelf --release` writes the program where `-o` says.
 - Wires between two layers need an edge rule (`neojac docs language/modules-layers`). One layer needs none, which is enough to start.
 - `neojac arch` draws the project from it.
 
@@ -181,7 +188,7 @@ Run from the root:
 ```sh
 neojac check main.jac                 # quiet, status 0: main and what it imports, with the lint rules
 neojac check store.jac                # quiet: store's own tests are checked here, not from main
-neojac build main.jac -o shelf && ./shelf
+neojac run shelf                      # build the app shelf, then run it
 neojac test                           # every module with tests under [test] directories
 neojac fmt --check .                  # quiet, status 0
 ```
