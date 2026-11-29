@@ -213,6 +213,38 @@ An app's page is served by its bundler's dev server instead of a bundle, when th
 
 Its guide: [apps/building](../apps/building.md) (`neojac docs apps/building`).
 
+### `neojac code`
+
+Work on a project in a browser: its architecture, its code, agents and apps.
+
+```sh
+neojac code [<layer> | <module>] [--listen <address>]
+neojac code --view spaces [--profile <profile>]
+neojac code [<layer> | <module>] [--diff] [--base <revision>] [--at <revision>]
+```
+
+| Option | What it does |
+|---|---|
+| `--listen <address>` | Where the page is served (default: 127.0.0.1:8090) |
+| `--view <view>` | Open on the layers (the default), or on the spaces: the spaces on their hosts, the apps that run and serve them, and the crossings between them |
+| `--profile <profile>` | Open on the spaces as the archwire's profile of that name arranges them |
+| `--diff` | Open with what has changed since this branch left the main branch marked on the picture |
+| `--base <revision>` | Count what changed, and the steps of the history, from this git revision, in place of where the branch left the main branch |
+| `--at <revision>` | Open on the project as it stood at this git revision |
+
+Run from inside a project, or in a directory that is to become one. A page is served that follows the project as it is edited, and its address is printed. The page shows the project's architecture as `neojac arch` draws it, and a click on a layer or a module opens it; a module opened shows its code beside the picture, read by the language server. Its side panel is a session of work with a coding agent, any number of them side by side (`neojac agent` adds one), and its App card builds and runs the project's apps and shows each where it is.
+
+A directory with no archwire.jac is opened as it is, with nothing drawn and nothing written: the picture is drawn once an archwire.jac is written, by hand or by an agent asked for the project. A project whose wiring has errors is opened too, with each error drawn where it is.
+
+| Example | What it does |
+|---|---|
+| `neojac code` | Open the project, or an empty directory |
+| `neojac code backends` | Open it on one layer |
+| `neojac code --listen 127.0.0.1:9090` | Serve it at another address |
+| `neojac code --diff` | Open it on what the branch changed |
+
+Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
+
 ### `neojac check`
 
 Check a program, or a project's apps, for errors without building.
@@ -750,7 +782,7 @@ Its guide: [toolchain/browse](../toolchain/browse.md) (`neojac docs toolchain/br
 Draw a project's architecture from its archwire.jac.
 
 ```sh
-neojac arch [<layer> | <module>] [--mermaid | --json | --text]
+neojac arch [<layer> | <module>] [--mermaid | --json]
 neojac arch [<layer> | <module>] --svg <file> | --png <file>
 neojac arch --view spaces [--profile <profile>] [<output>]
 neojac arch [<layer> | <module>] --diff [--base <revision>] [<output>]
@@ -764,28 +796,25 @@ neojac arch --steps [--json]
 | `--profile <profile>` | The spaces view as the archwire's profile of that name arranges it |
 | `--mermaid` | Print the picture as a Mermaid flowchart |
 | `--json` | Print the picture's content: its boxes, its arrows, the names each wire carries and where it is written |
-| `--text` | Print the picture on the terminal |
 | `--svg <file>` | Write the picture as an SVG |
 | `--png <file>` | Write the picture as a PNG, drawn by the browser `neojac browse` drives |
 | `--no-sandbox` | Start the browser that draws --png without its sandbox |
 | `--diff` | Mark what has changed since this branch left the main branch: the modules whose files changed, the arrows that are new, gone or carry other names, and what takes from what changed |
 | `--base <revision>` | --diff against this git revision, in place of where the branch left the main branch |
 | `--at <revision>` | The project's architecture as it stood at this git revision, in place of as it stands; with --diff, what changed from the base up to it |
-| `--steps` | Print the steps of the project's history the viewer's slider goes through: where the branch began, each commit since, each turn of an agent, and the project as it stands when that is different |
-| `--listen <address>` | Where the viewer is served (default: 127.0.0.1:8090) |
+| `--steps` | Print the steps of the project's history, which the slider of `neojac code` goes through: where the branch began, each commit since, each turn of an agent, and the project as it stands when that is different |
 | `--diagnostics <form>` | How diagnostics are written on stderr: human (the default), or json, one record a line |
 
 Run from inside a project. The picture is drawn from archwire.jac and from nothing else: its layers are the boxes, its wires the arrows, each labelled with the edge rule that admits it.
 
-With no output option, the picture is served as a page that follows the project as it is edited: its address is printed, a click on a layer or a module opens it, a click on an arrow lists the names it carries, and a module opened shows its code beside the picture. An output option prints one picture and exits, and refuses a project whose wiring has errors: it prints them and writes nothing.
+With no output option, the picture is printed on the terminal. A project whose wiring has errors is refused: they are printed, and nothing is drawn or written. `neojac code` shows the same picture as a page that follows the project as it is edited, with its code, its agents and its apps beside it.
 
 Every module archwire.jac names is read, whether or not a program loads it, and every target's wires are checked, so what is drawn holds for the whole project.
 
 | Example | What it does |
 |---|---|
-| `neojac arch` | Serve the project's picture |
-| `neojac arch --text` | Print it on the terminal |
-| `neojac arch backends --text` | One layer, opened |
+| `neojac arch` | Print the project's picture on the terminal |
+| `neojac arch backends` | One layer, opened |
 | `neojac arch compiler.gen --json` | One module: what it takes and gives |
 | `neojac arch --mermaid` | A flowchart for a README or a pull request |
 | `neojac arch --diff --mermaid` | What a branch changes, for its pull request |
@@ -808,7 +837,7 @@ neojac turns --schema
 | `--base <revision>` | What the project's steps and changes are counted from, in place of where the branch left the main branch |
 | `--schema` | Print the protocol as JSON: its version, each method with its parameters, and each event with its fields |
 
-A client starts it in a project and speaks JSON-RPC 2.0 to it, one message a line, on its standard input and output. It is what `neojac arch` is made on: the client asks for a turn of an agent, answers what the agent asks to do, stops or undoes a turn, plans a change and builds it, and is sent each thing that happens as a `session/event`. The same methods answer about the project: its picture, what changed between two revisions, and the steps of its history.
+A client starts it in a project and speaks JSON-RPC 2.0 to it, one message a line, on its standard input and output. It is what `neojac code` is made on: the client asks for a turn of an agent, answers what the agent asks to do, stops or undoes a turn, plans a change and builds it, and is sent each thing that happens as a `session/event`. The same methods answer about the project: its picture, what changed between two revisions, and the steps of its history.
 
 The protocol has a version, and --schema prints it. The session's log, in the project's `.jac/arch/`, is its events as they were sent.
 
@@ -833,17 +862,17 @@ neojac mcp [--project <directory>]
 
 An agent starts it and speaks the Model Context Protocol to it, on its standard input and output. Its tools answer about the project: `architecture` is the picture `neojac arch` draws, as its boxes and its arrows with the names each wire carries; `find` says where a layer, a module or a wired name is; `changes` says what has changed since a revision; `check` checks the project; `symbols` lists what a file declares; `docs` prints the documentation.
 
-`neojac arch` gives it to the agent it works with. Any other agent or editor that takes an MCP server is given the command `neojac mcp`.
+`neojac code` gives it to the agent it works with. Any other agent or editor that takes an MCP server is given the command `neojac mcp`.
 
 | Example | What it does |
 |---|---|
 | `neojac mcp` | What an agent is configured to run, in a project |
 
-Its guide: [toolchain/arch](../toolchain/arch.md) (`neojac docs toolchain/arch`).
+Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
 
 ### `neojac agent`
 
-Add the coding agents `neojac arch` works with, or list them.
+Add the coding agents `neojac code` works with, or list them.
 
 ```sh
 neojac agent [--json]
@@ -859,7 +888,7 @@ neojac agent registry [<word>] [--json]
 | `--json` | Print the agents added, or what the registry has, as JSON; a variable is listed by its name, never with its value |
 | `-- <command>...` | The agent is this command, which speaks the Agent Client Protocol on its standard input and output, in place of one the ACP registry names |
 
-An agent is a program that speaks the Agent Client Protocol: `neojac arch` starts it in the project, sends it what is asked for in the viewer, and shows what it does on the picture. add takes one the ACP registry lists by its name there, fetched and checked against the digest the registry pins, or a command of your own after `--`. With no command, agent lists the ones that are added, the one in use marked.
+An agent is a program that speaks the Agent Client Protocol: `neojac code` starts it in the project, sends it what is asked for in its page, and shows what it does on the picture. add takes one the ACP registry lists by its name there, fetched and checked against the digest the registry pins, or a command of your own after `--`. With no command, agent lists the ones that are added, the one in use marked.
 
 An agent signs in by itself and keeps its own credentials. One that takes a key from its environment is given it with --env; the agents and their variables are kept in a file only you can read, in neojac's configuration directory, never in the project.
 
@@ -870,7 +899,7 @@ An agent signs in by itself and keeps its own credentials. One that takes a key 
 | `neojac agent add mine -- ./my-agent --acp` | Add a command of your own |
 | `neojac agent use mine` | Work with that one |
 
-Its guide: [toolchain/arch](../toolchain/arch.md) (`neojac docs toolchain/arch`).
+Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
 
 ### `neojac parse`
 

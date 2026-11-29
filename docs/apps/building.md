@@ -424,7 +424,7 @@ An app with no page a dev server serves runs as `neojac run` starts it, at its o
 | `JAC_DEV_PAGE` | The dev server's page, which a desktop app's window opens |
 
 Two more are for a tool that runs `neojac dev` and shows the app itself, as
-[`neojac arch`](../toolchain/arch.md#running-an-app) does:
+[`neojac code`](../toolchain/code.md#running-an-app) does:
 
 | Variable | Is |
 |---|---|
