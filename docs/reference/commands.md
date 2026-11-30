@@ -26,7 +26,7 @@ neojac docs [--json]
 neojac docs section <heading> [--json]
 neojac docs <page | word> [--json]
 neojac docs search <text> [-n <count>] [--json]
-neojac docs [<page | word>] --serve [--listen <address>]
+neojac docs [<page | word>] --serve [--listen <address | port>]
 neojac docs --path
 neojac docs --check
 ```
@@ -38,7 +38,7 @@ neojac docs --check
 | `--check` | List what of neojac the pages leave out, and what in them leads nowhere |
 | `-n <count>` | How many pages a search shows (default: 10) |
 | `--serve` | Serve the pages to a browser, opened at the page or the word given |
-| `--listen <address>` | Where --serve serves them (default: 127.0.0.1:8091) |
+| `--listen <address \| port>` | Where --serve serves them, or the port alone (default: 127.0.0.1:8091) |
 
 Alone, prints the map: every section, and under its heading its pages, each by its path and title. `docs section <heading>` prints a section's pages, each with what it covers. The pages are Markdown, for this version of neojac, and need no network.
 
@@ -196,7 +196,7 @@ neojac dev <app> [<option>...] [-- <argument>...]
 
 | Option | What it does |
 |---|---|
-| `--listen <address>` | Where the app is while it is worked on (default: 127.0.0.1:8000) |
+| `--listen <address \| port>` | Where the app is while it is worked on, or the port alone (default: 127.0.0.1:8000) |
 | `--fresh` | Start the app with no data, as `neojac run --fresh` does |
 | `--profile <profile>` | Build the app as the archwire's profile of that name arranges it |
 | `--place <directory>` | The place the program is for: the directory whose jac.toml provides the plugin of each abstraction the project leaves open (default: this machine, each abstraction's standard plugin) |
@@ -209,7 +209,8 @@ An app's page is served by its bundler's dev server instead of a bundle, when th
 | Example | What it does |
 |---|---|
 | `neojac dev web` | Work on the app `web` |
-| `neojac dev web --listen 127.0.0.1:9000` | Work on it with its page at another address |
+| `neojac dev web --listen 9000` | Work on it with its page at another port |
+| `neojac dev web --listen 0.0.0.0:9000` | Work on it with its page at another address |
 
 Its guide: [apps/building](../apps/building.md) (`neojac docs apps/building`).
 
@@ -218,7 +219,7 @@ Its guide: [apps/building](../apps/building.md) (`neojac docs apps/building`).
 Work on a project in a browser: its architecture, its code, agents and apps.
 
 ```sh
-neojac code [<layer> | <module>] [--listen <address>]
+neojac code [<layer> | <module>] [--listen <address | port>]
 neojac code --view spaces [--profile <profile>]
 neojac code [<layer> | <module>] --diff [--base <revision>]
 neojac code [<layer> | <module>] --at <revision> [--diff]
@@ -226,7 +227,7 @@ neojac code [<layer> | <module>] --at <revision> [--diff]
 
 | Option | What it does |
 |---|---|
-| `--listen <address>` | Where the page is served (default: 127.0.0.1:8090) |
+| `--listen <address \| port>` | Where the page is served, or the port alone (default: 127.0.0.1:8090) |
 | `--view <view>` | Open on the layers (the default), or on the spaces: the spaces on their hosts, the apps that run and serve them, and the crossings between them |
 | `--profile <profile>` | Open on the spaces as the archwire's profile of that name arranges them |
 | `--diff` | Open with what has changed since this branch left the main branch marked on the picture |
@@ -241,7 +242,7 @@ A directory with no archwire.jac is opened as it is, with nothing drawn and noth
 |---|---|
 | `neojac code` | Open the project, or an empty directory |
 | `neojac code backends` | Open it on one layer |
-| `neojac code --listen 127.0.0.1:9090` | Serve it at another address |
+| `neojac code --listen 9090` | Serve it at another port |
 | `neojac code --diff` | Open it on what the branch changed |
 
 Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
