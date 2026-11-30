@@ -1075,6 +1075,10 @@
           "page": "skills/building-an-app/SKILL.md"
         },
         {
+          "title": "Building a game",
+          "page": "skills/building-a-game/SKILL.md"
+        },
+        {
           "title": "Pages and components",
           "page": "skills/pages-and-components/SKILL.md"
         },

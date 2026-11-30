@@ -1,0 +1,221 @@
+---
+name: building-a-game
+description: Use when making a game or anything that draws in a window of its own - a platformer, a shooter, a puzzle, a simulation, a visualiser - with raylib, as a neojac project that is one desktop program and one page in the browser from the same main.jac, laid out in layers, tested without a window, and run from neojac code's Apps card.
+---
+# Building a game
+
+## When to use this
+
+Use it when what is asked for is played or watched in a window: "a game like ...", "an
+animation", "a simulation I can see", "a level editor". The game is a neojac project whose one
+`main.jac` is a desktop program and a page in the browser, drawn with
+[raylib](../../library/raylib.md) (`neojac docs raylib`).
+
+For a page of forms, lists and buttons use `pages-and-components` instead, and for a server use
+`building-an-app`.
+
+## Before you start
+
+- **Make an original game.** "Like" a known game means its genre and feel: your own name,
+  characters, art and levels.
+- **raylib is already there.** `import from raylib { InitWindow }` needs no install, no
+  declaration and no line in `jac.toml`. Its functions, records and constants are raylib 6.0's
+  own names.
+- **Draw everything in code.** A page has none of the project's files, so a game that loads
+  images or sounds from disk works as a desktop program and not in the browser. Shapes, text
+  and images made in code (`GenImageColor`, `LoadTextureFromImage`) are the same in both.
+- **Three rules of the language that a game meets at once:**
+  1. A record's `float` fields and raylib's results are `f32`; Jac's `float` is 64 bits, and
+     the two do not mix or assign (E1128, E1001). Keep the game's own numbers `float` and
+     convert at the edge: `dt = float(GetFrameTime());` coming in,
+     `Vector2(x=f32(x), y=f32(y))` or a literal going out. An integer or a literal is taken
+     wherever raylib wants a number.
+  2. Many natural names are reserved (E0013): `edge`, `node`, `walker`, `root`, `entry`,
+     `exit`, `here`, `spawn`, `visit`, `wait`, `skip`, `flow`, `match`, `case`, `switch`,
+     `default`, `report`, `test`, `type`, `set`, `by`. Say `brink`, `tile`, `hero`, `start`,
+     `gate`, `born`, `pause`, `kind`.
+  3. Declarations go in `<module>.jac` and bodies in `impl/<module>.impl.jac` beside it;
+     tests in `test/<module>.test.jac`. `neojac fmt --fix .` moves what is misplaced.
+
+## Steps
+
+### 1. Lay the project out in layers
+
+Keep what the game *is* apart from how it is drawn. Only the top layer imports raylib, so the
+rules can be tested with no window.
+
+| Layer | Holds | Imports raylib |
+|---|---|---|
+| `world` | The level: tiles, the stages' maps, what is solid | No |
+| `play` | The rules: the hero, enemies, physics, score, the game's state and its one `advance(input, dt)` | No |
+| `screen` | Drawing each thing, the HUD, and `main`: the window, the keys, the loop | Yes |
+
+`jac.toml`:
+
+```toml
+[project]
+name = "lantern-run"
+
+[test]
+directories = ["."]
+```
+
+`archwire.jac`. Write the spaces and apps first; add a wire each time a module uses a name of
+another, in the commit that uses it (a name wired and not used is E1146, and an `edge` rule
+that no wire fits yet is E2205):
+
+<!-- example: not checked: an archwire is one file of a project -->
+```jac
+graph layers {
+    layer world { world.*; }
+    layer play { play.*; }
+    layer screen { screen.* | main; }
+}
+
+graph spaces {
+    space desktop: native { entry main; }
+    space web: wasm { entry main; }
+
+    app game { run desktop; }
+    app page { serve web; }
+}
+
+graph import {
+    edge Terrain: world --> play;
+    edge State: play --> screen;
+
+    world.tiles ++> play.physics { Level, is_solid }
+    play.game ++> main { Game, Pad }
+}
+```
+
+`space desktop` and `space web` name the same `main`: one source, two programs.
+
+### 2. Write the loop once
+
+`main.jac`:
+
+<!-- example: not checked: it opens a window, and needs the project's own modules -->
+```jac
+import from raylib {
+    BLACK,
+    BeginDrawing,
+    ClearBackground,
+    CloseWindow,
+    EndDrawing,
+    GetFrameTime,
+    InitWindow,
+    IsKeyDown,
+    IsKeyPressed,
+    KEY_LEFT,
+    KEY_RIGHT,
+    KEY_SPACE,
+    LOG_WARNING,
+    SetTargetFPS,
+    SetTraceLogLevel,
+    WindowShouldClose,
+}
+
+with entry {
+    SetTraceLogLevel(LOG_WARNING);
+    InitWindow(800, 480, "Lantern Run");
+    SetTargetFPS(60);
+    game = Game();
+    while not WindowShouldClose() {
+        pad = Pad(
+            left=IsKeyDown(KEY_LEFT), right=IsKeyDown(KEY_RIGHT), jump_now=IsKeyPressed(KEY_SPACE)
+        );
+        game.advance(pad, float(GetFrameTime()));
+        BeginDrawing();
+        ClearBackground(BLACK);
+        draw_frame(game);
+        EndDrawing();
+    }
+    CloseWindow();
+}
+```
+
+- This loop runs as it is in the page: `EndDrawing` waits there for the page's next frame.
+  Never write a second loop, a frame callback or a different entry for the browser.
+- Read the keys in `main` into a small record of the game's own (`Pad`), so that `play` never
+  imports raylib and a test can press keys by making one.
+- Step the rules by time (`dt`), in fixed small steps if they are physics, so the game plays
+  the same at any frame rate.
+- Start on a key a page receives without a click being lost: say on the title screen which key
+  starts, and take Enter or Space.
+
+### 3. Check, test, then look
+
+Run these after each layer, not only at the end:
+
+```sh
+neojac fmt --fix .       # the one layout; moves bodies and tests where they belong
+neojac check             # every error of the project, with its code
+neojac test              # the rules, with no window
+neojac build             # both apps, into dist/
+```
+
+Test the rules through `play`: make a `Game`, feed it `Pad`s and steps, and assert where the
+hero is, what was collected, that a stage can be crossed. That is where a game's mistakes are,
+and it needs no screen.
+
+To see a frame without putting a window on the user's screen, look at the page:
+
+```sh
+neojac dev page --listen 127.0.0.1:8123 &          # serves the page, rebuilding as you edit
+neojac browse --session game open http://127.0.0.1:8123/
+neojac browse --session game press Enter
+neojac browse --session game keydown ArrowRight
+neojac browse --session game screenshot /tmp/frame.png
+neojac browse --session game keyup ArrowRight
+neojac browse --session game close                 # your session only: never `close --all`
+```
+
+- Name your own session and close only it. `close --all` ends every browser session on the
+  machine, the user's among them. Stop the server you started by its own process id, not by a
+  pattern that matches others.
+- A key reaches the game while the canvas has the focus, which it takes when the page opens and
+  at a click. Hold a key across frames (`keydown`, then `keyup`): one pressed and released
+  inside a single frame is never seen held.
+- Running `neojac run game` opens a real window on the user's desktop. Do it once, at the end,
+  if at all.
+
+### 4. Hand it over
+
+The user is looking at the project in `neojac code`. Tell them what the game is and its
+controls, and that it is in the **App** card at the top right of the picture: **Run** on `page`
+plays it there, and **Run** on `game` opens it in a window. Give `neojac dev page` and `neojac
+run game` as the same two from a terminal. Say plainly what you did not verify.
+
+## What a correct result looks like
+
+- `neojac check` prints nothing, `neojac fmt --check .` passes, `neojac test` passes, and
+  `neojac build` writes `dist/game-<platform>` and `dist/page-<platform>/`.
+- The page shows the game, a held arrow key moves the hero, and no error is in
+  `neojac browse errors`.
+- `archwire.jac` has the three layers, the two spaces on one `main`, the two apps, and a wire
+  for each name a module takes from another. Nothing below `screen` imports raylib.
+- No file outside the source is needed to run it.
+
+## Mistakes to expect
+
+| Seen | Cause |
+|---|---|
+| E1001 `expected float, found f32`, or E1128 `mixes f32 and float` | raylib's number met the game's: `float(...)` coming in, `f32(...)` going out |
+| E0013 `'edge' is a keyword` | A reserved word as a name: rename it |
+| E1146 `is wired into ..., which never uses it` | A wire written ahead of the code: wire a name when a module uses it |
+| E2205 `edge rule ... admits nothing` | An `edge` rule with no wire under it yet: add it with its first wire |
+| E1145 `module 'raylib' has no ...` | Not a name of raylib 6.0: `neojac docs raylib` |
+| The page stays on its title screen | The start key was pressed and released inside one frame, or the canvas has no focus: click it, then hold the key |
+| The game works in the window and the page is blank or stops | It reads a file. Draw it in code |
+| Another program's browser closed | `neojac browse close --all` |
+
+## Where to look things up
+
+- `neojac docs raylib`: the module, its types in Jac, a window and a page from one source.
+- `neojac docs wasm`: a program in a page, and what raylib's window is there.
+- `neojac docs archwire`: layers, wires, spaces and apps.
+- `neojac skills starting-a-project`, `neojac skills testing-and-formatting`,
+  `neojac skills resolving-diagnostics`.
+- raylib's own [cheatsheet](https://www.raylib.com/cheatsheet/cheatsheet.html) for what each
+  function does.
