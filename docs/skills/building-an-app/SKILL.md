@@ -11,8 +11,8 @@ Use it when a project should become a server, or a program that calls one: anyth
 `:prot`), `.jac/data`, or `dist/`.
 
 Load `writing-jac` first. Pages on top of the server: then `pages-and-components`. A language
-model, an agent or a chat that streams: `language-models-and-agents`. A plain program with no
-spaces: `starting-a-project`. Nodes, edges, walkers: `modelling-with-graphs`.
+model, an agent or a chat that streams: `language-models-and-agents`. A project of one program,
+with its tests and settings: `starting-a-project`. Nodes, edges, walkers: `modelling-with-graphs`.
 
 ## Before you start
 
@@ -224,6 +224,8 @@ kill $API_PID
 
 8. **Deploy** the artifact in `dist/`; it needs nothing installed. Set per machine
    `JAC_<APP>_LISTEN`, `JAC_<APP>_DATA`, `JAC_REMOTE_<SPACE>` (names uppercased), `JAC_DEPLOY_KEY`.
+   An app of native spaces alone is one file: the sign-in pages at `/__jac/auth/` (a program's
+   sign-in, mailed links), and any library's pages, are inside the program.
 
 ## What a correct result looks like
 

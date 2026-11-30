@@ -37,7 +37,8 @@ impl claim_address(window: bool) -> Claim {
     address: str = os.environ.get(DEV_LISTEN, "");
     elsewhere = "";
     if address != "" and os.environ.get(DEV_SERVED, "") != "" {
-        elsewhere = "`neojac dev` chose that address, behind its page's dev server: start it again for another.";
+        elsewhere = "`neojac dev` chose that address, behind its page's dev server: start it again "
+            "for another.";
     } elif address != "" {
         elsewhere = f"To listen elsewhere, run `neojac dev {p.app}` with another --listen.";
     } elif not window {
@@ -101,7 +102,8 @@ impl open_data(callers: bool) {
     if os.environ.get(env_name(p.app, "DATA"), "") != "" {
         out += "To start empty, move that directory aside.";
     } else {
-        out += f"To set that data aside and start empty, run `neojac run {p.app} --fresh` in the project, or start the program with {FRESH}=1.";
+        out += f"To set that data aside and start empty, run `neojac run {p.app} --fresh` in the "
+            f"project, or start the program with {FRESH}=1.";
     }
     raise CannotStart(why=out);
 }
@@ -123,7 +125,8 @@ impl set_aside(d: str) {
     told = env_name(p.app, "DATA");
     if os.environ.get(told, "") != "" {
         raise CannotStart(
-            why=f"{p.app} keeps its data where {told} says, in {shown_path(d)}: only a project's own data is set aside for a fresh start. Move that directory yourself.",
+            why=f"{p.app} keeps its data where {told} says, in {shown_path(d)}: only a project's "
+                f"own data is set aside for a fresh start. Move that directory yourself.",
         );
     }
     if not os.path.isdir(d) or len(os.listdir(d)) == 0 {
@@ -253,8 +256,9 @@ impl dispatch(r: Request, caller: str, trusted: bool) -> Response {
             ),
         );
     }
-    if r.path.startswith("/__jac/auth") {
-        return auth_route(r);
+    answered = auth_route(r) if r.path.startswith("/__jac/auth") else None;
+    if answered is not None {
+        return answered;
     }
     if r.method == "POST" and call and space not in p.spaces {
         return json_fail(404, "failed", "no such endpoint");
@@ -283,16 +287,23 @@ impl dispatch(r: Request, caller: str, trusted: bool) -> Response {
     pages = sorted(p.pages, key=lambda (g: Page) -> int { return -len(g.base); });
     served = os.environ.get(DEV_SERVED, "");
     for g in pages {
-        if g.space == served {
+        if g.space == served
+            or not (g.base == "/" or r.path.startswith(g.base) or r.path == g.base.rstrip("/"))
+        {
             continue;
         }
-        files = os.path.join(os.path.dirname(sys.executable), "pages", g.space);
-        if g.base == "/" {
-            return static_file(files, r.path);
+        rest = r.path
+            if g.base == "/"
+            else r.path[len(g.base):] if len(r.path) > len(g.base) else "/";
+        if g.held {
+            return held_file(g.space, rest, g.headers, g.routes);
         }
-        if r.path.startswith(g.base) or r.path == g.base.rstrip("/") {
-            return static_file(files, r.path[len(g.base):] if len(r.path) > len(g.base) else "/");
-        }
+        return static_file(
+            os.path.join(os.path.dirname(sys.executable), "pages", g.space),
+            rest,
+            g.headers,
+            g.routes,
+        );
     }
     return Response(status=404, ctype="text/plain", body=b"not found");
 }
@@ -305,12 +316,15 @@ impl refuse_unserved {
     wants = [f"`{r.module}.{r.name}` at {r.path}" for r in routes()] + [
         f"the page space `{g.space}` at {g.base}"
         for g in p.pages
+        if not g.held
     ];
     if len(wants) == 0 {
         return;
     }
     raise CannotStart(
-        why=f"{p.app} can't start with the transport it was given: it serves {', '.join(wants)}, and that transport carries calls and serves no paths. Bind one that serves them in jac.toml's [transport], or pick it where the program runs with JAC_TRANSPORT.",
+        why=f"{p.app} can't start with the transport it was given: it serves {', '.join(wants)}, "
+            f"and that transport carries calls and serves no paths. Bind one that serves them in "
+            f"jac.toml's [transport], or pick it where the program runs with JAC_TRANSPORT.",
     );
 }
 

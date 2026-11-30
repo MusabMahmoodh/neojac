@@ -101,6 +101,52 @@ def:pub page(a: str, b: str) -> JsxPage {
 - What the `wasm32-wasi` target cannot build is refused as it is for any program built with
   `--target wasm32-wasi` (see `neojac docs build`).
 
+### What a wasm space takes from its page
+
+A WebAssembly module reaches nothing but what the page that loads it hands it. A wasm space's
+module asks for two kinds of thing, and the page answers both from one object, the space's
+**host**:
+
+<!-- example: not checked: a page is a module of a browser space, and a host is the page's own object -->
+```jac
+import from "@jac/wasm_host" { bind_na_host }
+
+with entry {
+    bind_na_host(add, host);
+}
+```
+
+`bind_na_host(<a function of the space>, host)` names the space by one of its functions. The page
+binds the host before its first call of the space, which is when the module is loaded. Once it is,
+`host.exports` is the module's exports and `host.mem` its memory.
+
+- **Functions of a C library that is not WASI's.** An import block of any library but `c`, `m`
+  and a [library the project provides](../interop/c-libraries-linking.md#a-library-the-project-provides)
+  declares functions the module imports: `import from scene { def draw(x: f64, y: f64); }` is
+  `host.draw`, called with numbers and answering one. A function the host has none of throws
+  when it is called (`the wasm space's host has no draw`), not when the module loads.
+- **WASI.** The module's C library is wasi-libc, and the page is its system:
+
+  | The module | Is, in the page |
+  |---|---|
+  | Its standard output and error | The console, a line at a time |
+  | Its clocks, `random` and `sched_yield` | The page's |
+  | Its files | `host.files`, a `Map` of each file's path to its bytes (a `Uint8Array`). Paths are from `/`, written without it: `/assets/pak0.pak` is `assets/pak0.pak` |
+  | Its directories | Every directory a file's path passes through, and each path in `host.dirs`, a `Set`, for one that holds nothing yet |
+  | `os.environ` | `host.env`, an object of strings |
+
+  A file the module writes, renames or removes is written, renamed or removed in `host.files`,
+  where the page reads it; nothing is kept when the page goes. With no host, or a host with no
+  `files`, the module has an empty `/`. A call WASI has and a page has no answer for (a socket, a
+  link) fails as WASI says an unimplemented one does (`ENOSYS`), which the standard library raises
+  as `OSError`.
+- **A library the project provides is not the host's.** It is an archive, linked into the module
+  ([A library the project provides](../interop/c-libraries-linking.md#a-library-the-project-provides)),
+  built with [`neojac cc -target wasm32-wasi`](../interop/c-and-cpp.md). What the archive leaves
+  undefined, the host gives by name, as it gives an import block's functions: a C library written
+  for a window and a graphics API (raylib, SDL) is compiled with a platform of the page's, whose
+  functions the page answers with a canvas.
+
 ## node
 
 A node space is Jac compiled to JavaScript and run on Node, the one neojac ships. Its imports
@@ -156,10 +202,11 @@ A node space refuses, with E5090, what Node cannot do yet:
 | A `:prot` function | `` `:prot` in a node space `` |
 | A walker as an endpoint | `a walker endpoint in a node space` |
 
-**JSX in a node space** is made by the JSX runtime its `ui` plugin names in `[ui.jsx]`'s
-`source` ([UI bindings](ui-bindings.md)): with `source = "react"`, `<ul>{[<Item name={x} /> for
-x in names]}</ul>` is `_jsx("ul", { children: [...] })` of `react/jsx-runtime`, which renders on
-the server. A plugin that names no `source`, as the standard `none`, refuses JSX there (E5178).
+**JSX in a node space** is calls of the JSX runtime its `ui` plugin's `[ui.jsx]` names
+([UI bindings](ui-bindings.md#a-projects-own-ui-plugin)), which the compiler writes itself: under
+`react`, `<ul>{[<Item name={x} /> for x in names]}</ul>` is `jsx("ul", { children: [...] })` of
+`react/jsx-runtime`, which renders on the server. A plugin with no `[ui.jsx]` table, as the
+standard `none`, refuses JSX (E5178).
 
 A node space may call another space's stream, and reads it with `async for`
 ([Crossings](crossings.md#calling-a-stream)).
@@ -474,5 +521,5 @@ defect.
 | E1540 | In a cpython, node, browser or hermes space: a use of C, a C function, record or global ([C libraries](../interop/c-libraries.md)). In a node space: a standard-library module or function only the native runtime defines. In a hermes space: anything that needs a graph. In a browser, hermes or node space: a stdjac name, built in or imported, whose module needs the native runtime (`stdjac.remote`, `stdjac.graph`, `stdjac.plan`, and the modules of the server's words: `stdjac.auth`, `stdjac.jobs`, `stdjac.limits`, `stdjac.routes`, `stdjac.schedule`, `stdjac.static_files`) |
 | E1210 | A browser, hermes or node space calls an untagged function or walker of another space |
 | E1220, E1221 | Text or a lowercase tag React Native does not show |
-| E5178 | In a node space, JSX where its `ui` plugin names no JSX runtime |
+| E5178 | JSX in a space whose `ui` plugin has no `[ui.jsx]` table |
 | E5090 | In a node space: `:prot`, a walker endpoint. In a cpython space: an import by path. In a node or wasm space: `File` and `@accepts` ([Files](files.md#by-host)). In an app: a wasm space in `run` beside native spaces, a wasm space naming no module, two cpython or two node spaces in one process, an app that runs no space (one that only serves pages), an app whose `profiles` hold no arrangement that runs every space the others run |

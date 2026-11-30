@@ -28,7 +28,7 @@ Every language page ends with how it differs from the reference design; read tha
 5. **Let the formatter rewrite the old spellings:** `neojac fmt --fix .` (or the files you are porting). It rewrites `def f()`, `def __init__`, `@staticmethod`, `@property`, stray `;`, `case (a, b):`, `sem x is`, missing enum commas, `hasattr`/`getattr` null tests and the rest, then formats. In a project it also applies the rules every project keeps: it moves each body into `impl/<module>.impl.jac` and deletes every comment and docstring. Before it does, put what they say that is worth keeping in the commit message or the project's README or docs. Where `jac.toml` says `notes = true` under `[fmt]`, the fix keeps what each said in `notes/<module>.md` instead.
 6. **Check again and fix the rest by hand,** first error first, using the table below and `neojac docs <code>`. Repeat until `check` is quiet.
 7. **Review the silent changes** (below): code that compiles in both and means something else.
-8. **Build, run and compare** with the reference design's output on the same input: `neojac build main.jac -o main && ./main`.
+8. **Build, run and compare** with the reference design's output on the same input. A project is built by its apps: its `archwire.jac` declares the app `cli`, whose space starts at `main` (`starting-a-project`), then `neojac build cli -o main && ./main`.
 9. **Run the program's tests:** `neojac test` (`testing-and-formatting`). A test's name is a string: `test adds_up {` is `test "adds up" {`.
 
 A file in the reference design's spellings. Its first report:

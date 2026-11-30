@@ -39,7 +39,7 @@ Look up, do not guess: `neojac docs lambda`, `neojac docs glob`, `neojac docs in
 3. **Check it.** `neojac check <main.jac>` checks that module, everything it imports, and the main module's own tests. It prints nothing and exits 0 when the program is right.
 4. **Resolve every error**, first to last, with `neojac docs <code>` for each code you do not know. Run `check` again until it is quiet. The skill `resolving-diagnostics` has the method.
 5. **Format what you changed:** `neojac fmt <files>`. Never hand-format; `fmt` decides all spacing.
-6. **Build and run:** `neojac run main.jac` builds the program and runs it; `neojac build main.jac -o main && ./main` keeps the executable.
+6. **Build and run.** A project is built by its apps: its `archwire.jac` declares the app whose space starts at the main module (`starting-a-project`). `neojac run <app>` builds it and runs it; `neojac build <app> -o main && ./main` keeps the executable. A module of a project is not built by its path (E5153). A file no project holds is: `neojac run main.jac`, `neojac build main.jac -o main`.
 7. **Test:** `neojac test <module.jac>` for the module you changed (`testing-and-formatting`).
 
 A program that shows most of the rules at once:
@@ -124,8 +124,7 @@ test "farthest picks the longest" {
 ```sh
 neojac check main.jac              # no output, exit status 0
 neojac fmt --check main.jac        # no output, exit status 0
-neojac build main.jac -o main      # no output off a terminal, exit status 0
-./main                             # what the program prints
+neojac run <app>                   # what the program prints
 neojac test main.jac               # "N passed" for each module, exit status 0
 ```
 

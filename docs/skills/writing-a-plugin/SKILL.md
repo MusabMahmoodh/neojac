@@ -15,6 +15,9 @@ model's API, its components compiled for another UI library.
 - **Write a library** when code should call it: a function, a class, a client of some service that
   a module imports and uses by name. A library is declared in `[packages]`,
   as a plugin is (`neojac docs toolchain/packages`). A package is one or the other, never both.
+  A library may also hold pages, a browser space its own archwire declares, whose `ui` plugin is
+  one neojac ships: the one binding a library makes (`neojac docs apps/archwire`, section "A
+  package's browser spaces").
 - **Neither** adds an abstraction. Those are the language's and stdjac's (E2217).
 
 Load `writing-jac` first. Using the plugins neojac ships, in an app: `building-an-app`.
@@ -201,8 +204,11 @@ with entry {
 }
 ```
 
+   The project's `archwire.jac` declares the app `shop`, whose space starts at `main`
+   (`starting-a-project`):
+
 ```sh
-neojac build main.jac -o main
+neojac build shop -o main
 ./main                                                   # [0, 0, 60]: memory_limits
 JAC_LIMITS=window_limits ./main                          # [0, 0, 30]: yours, as jac.toml set it
 JAC_LIMITS=window_limits JAC_LIMITS_LONGEST_WAIT=5 ./main   # [0, 0, 5]

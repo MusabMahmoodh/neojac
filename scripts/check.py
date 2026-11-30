@@ -172,7 +172,7 @@ def planned(n):
     examples = projects(EXAMPLES)
     for d in packages:
         if os.path.isfile(os.path.join(ROOT, d, "archwire.jac")):
-            out.append(Job(f"{d}: neojac arch", d, ["arch", "--text"]))
+            out.append(Job(f"{d}: neojac arch", d, ["arch", "--json"]))
         for m in modules(d):
             module = f"{d}/{m}"
             if module in MODULES_LEFT_OUT:
