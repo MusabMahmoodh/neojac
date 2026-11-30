@@ -750,8 +750,11 @@ curl 'http://127.0.0.1:8000/add?b=3'                        # 400: add: missing 
 
 Its arguments are checked as the program compiles: a missing `method` is E1050, an `envelope`
 that is not a `bool` is E1053, an unknown keyword is E1052, and a path that does not start with
-`/` is E0109. It decorates a function: on a walker or a class it is E1247. Each is reported at
-the `@restspec` that is wrong, with the line of stdjac that refused it as the report's frame.
+`/` is E0109. So is a parameter whose type is not
+[sendable](crossings.md#what-crosses-and-in-what-form), such as an `any`: the message names the
+parameter, and a `:pub` or `:prot` function is E1308 too. It decorates a function: on a walker or
+a class it is E1247. Each but E1308 is reported at the `@restspec` that is wrong, with the line of
+stdjac that refused it as the report's frame.
 
 A path is served by a transport that serves paths, as the standard one, `http`, does. Under one
 that carries calls between apps and nothing else, a program with a `@restspec` function (or a

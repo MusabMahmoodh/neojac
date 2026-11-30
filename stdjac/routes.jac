@@ -1,6 +1,16 @@
 import json;
 import urllib.parse;
-import from jaclang.comptime { Kind, apply, args_type, kind, note, noted, params, returns }
+import from jaclang.comptime {
+    Kind,
+    apply,
+    args_type,
+    kind,
+    note,
+    noted,
+    params,
+    returns,
+    sendable,
+}
 import from markup { Markup }
 
 enum HTTPMethod {

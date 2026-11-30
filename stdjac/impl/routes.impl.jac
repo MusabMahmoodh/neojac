@@ -7,6 +7,11 @@ impl restspec(
     headers: dict[str, str] | None = None,
 ) {
     comptime assert len(path) > 0 and path[0] == "/", "@restspec's path starts with '/'";
+    comptime for p in params(f) {
+        comptime assert sendable(p.type), "@restspec's parameter '"
+            + p.name
+            + "' must be sendable, which an `any` and a function value are not";
+    }
     markup = returns(f) == Markup;
     note(
         f,
