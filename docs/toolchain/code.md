@@ -11,7 +11,7 @@ agents, the project's history, and its apps as they run.
 ```sh
 neojac code                          # open the project, or a directory that is to become one
 neojac code platform                 # open it on one layer
-neojac code --listen 127.0.0.1:9090  # serve it at another address
+neojac code --listen 9090            # serve it at another port
 ```
 
 It serves a page and prints where:
@@ -58,7 +58,7 @@ language is taken into a project by [`neojac absorb`](packages.md#taking-in-a-re
 ## What it takes
 
 ```text
-neojac code [<layer> | <module>] [--listen <address>]
+neojac code [<layer> | <module>] [--listen <address | port>]
 neojac code --view spaces [--profile <profile>]
 neojac code [<layer> | <module>] --diff [--base <revision>]
 neojac code [<layer> | <module>] --at <revision> [--diff]
@@ -75,8 +75,11 @@ neojac code [<layer> | <module>] --at <revision> [--diff]
 | `--base <revision>` | What changed, and the steps of the history, counted from that revision |
 | `--at <revision>` | The project as it stood at that revision |
 
-`--listen <address>` says where the page is served (`127.0.0.1:8090` when not given; port 0 is
-any free port).
+`--listen <address | port>` says where the page is served (`127.0.0.1:8090` when not given; port 0
+is any free port). A port alone is that port at `127.0.0.1`: `--listen 9090`. An address is a host
+and a port, `0.0.0.0:9090`. Anything else is refused (`--listen takes an address and a port, as
+127.0.0.1:8090, or a port alone, not localhost`), and so is a port past 65535. There is no `--port`
+and no `--host`: either is answered with `--listen`.
 
 ## The picture and the code
 
