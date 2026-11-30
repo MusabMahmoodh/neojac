@@ -37,7 +37,7 @@ graph import {
     edge Bound: bound --> apps | auth | files | jobs | limits | llm | mail | remote | schedule;
     edge By: byllm --> llm;
     edge Codec: codec --> bound | byllm | crossing | files | graphs | jobs | plan | remote | routes;
-    edge Files: files --> apps | graphs | remote;
+    edge Files: files --> apps | graphs | remote | routes;
     edge Graph: graphs --> apps | auth | remote | routes | schedule;
     edge Hosts: hosts --> apps | cpython_space | desktop | jobs | node_space;
     edge Jobs: jobs --> apps | cpython_space | node_space;
@@ -92,6 +92,7 @@ graph import {
         app { asked, files_route, open_files },
         graph { File, files_in, holds_files, sweep_files },
         remote { File, also_held, arrive, takes_files },
+        routes { File, arrive, takes_files },
     ]
     page_files ++> crossing { File }
     graph ++> [

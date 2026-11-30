@@ -747,6 +747,10 @@ curl 'http://127.0.0.1:8000/add?b=3'                        # 400: add: missing 
   with the JSON envelope, as an endpoint's are.
 - **A body that is not a JSON object** is 400, `the request is not JSON` or `the request is not a
   JSON object`, after the access tag is checked.
+- **A `File` is given as its fields,** and is looked up and held to the function's `@accepts` as one
+  given to an endpoint is ([Files](files.md#what-an-endpoint-accepts)). Its bytes are sent for an
+  endpoint. An untagged function that no other space is wired to is none, so its route takes a
+  file the app already keeps.
 
 Its arguments are checked as the program compiles: a missing `method` is E1050, an `envelope`
 that is not a `bool` is E1053, an unknown keyword is E1052, and a path that does not start with

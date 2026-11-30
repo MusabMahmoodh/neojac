@@ -4,6 +4,7 @@ import from jaclang.comptime {
     Kind,
     apply,
     args_type,
+    holds,
     kind,
     note,
     noted,
