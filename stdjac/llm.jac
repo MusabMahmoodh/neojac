@@ -68,3 +68,4 @@ def llm(
 def kept_message(m: Message) -> Message;
 def opens_turn(m: Message) -> bool;
 def latest_turns(history: list[Message], most: int) -> list[Message];
+def tool_args(u: Part) -> any;
