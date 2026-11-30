@@ -56,7 +56,7 @@ declaration takes:
 
 | Rust | Jac |
 |---|---|
-| `#[unsafe(no_mangle)] pub extern "C" fn` | A function. `i64` is `int`, `u64` is `u64`, `i32` is `i32`, `f64` is `float`, `*const c_char` is `str`, another `*const T` / `*mut T` is `ptr[T]` (which also takes `&x`), an `extern "C" fn` pointer a `Callable` |
+| `#[unsafe(no_mangle)] pub extern "C" fn` | A function. `i64` is `int`, `u64` is `u64`, `i32` is `i32`, `f64` is `float`, `*const c_char` is `str`, another `*mut T` is `ptr[T]` (which also takes `&mut x`, and `None`) and another `*const T` is `ptr[T] \| &T` (which takes `&x` as well), an `extern "C" fn` pointer a `Callable` |
 | `#[unsafe(no_mangle)] pub static` (or `static mut`) | A global, read in place |
 | `#[repr(C)] pub struct` | A record, constructed by keyword and passed by value |
 | Any other `pub struct` | An opaque type, held as `ptr[T]` |

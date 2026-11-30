@@ -304,9 +304,13 @@ URL is given.
 Combinations the build does not make yet are refused with E5090: two `cpython` spaces, or two
 `node` spaces, in one native app's process, a `wasm` or `hermes` space in `run` beside native
 spaces (a web app lists its `wasm` space under `serve`), and a node space whose npm tree is a
-member of a workspace: an artifact does not carry a member's packages yet. So is an app that runs no space: what it
-serves needs a program to serve it, so `app web { serve site; }` is refused as
-`an app 'web' that serves site and runs no space`.
+member of a workspace: an artifact does not carry a member's packages yet. So is an app that
+neither runs nor serves a space.
+
+An app that serves and runs nothing is neojac's server alone: `app page { serve site; }` is a
+program that serves the page. A `wasm` space under `serve` is a library its pages call, or, where
+it has an `entry`, a program with a page of its own
+([A program in a page](hosts.md#a-program-in-a-page)).
 
 ## Packages
 

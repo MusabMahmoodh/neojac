@@ -40,8 +40,14 @@ either **serves** it, handing it to browsers from its own address ([Pages](pages
 ## wasm
 
 A wasm space is one module, the first its patterns name, and what it imports, compiled to
-WebAssembly for `wasm32-wasi` as a library of its `:pub` functions. A page loads it and calls its
-functions as it calls any other space's, with `await`:
+WebAssembly for `wasm32-wasi`. It is one of two things, by whether it has an `entry`:
+
+| The space | Is | Its page |
+|---|---|---|
+| `space calc: wasm { calc; }` | A library of its `:pub` functions | A browser space of the project's, whose pages call them |
+| `space web: wasm { entry main; }` | A program: its `with entry` code | Its own: a canvas, which is the program's window ([below](#a-program-in-a-page)) |
+
+A page loads a library and calls its functions as it calls any other space's, with `await`:
 
 `archwire.jac`:
 
@@ -95,6 +101,7 @@ def:pub page(a: str, b: str) -> JsxPage {
 
 - The app lists the wasm space under `serve`, beside the browser space whose pages call it. Its
   module is in the bundle as `static/<space>.wasm`, which the page loads.
+- An app may serve and run nothing: it is then neojac's server alone, serving its pages.
 - A wasm space cannot be in `run` beside native spaces (E5090). A desktop app may run one beside
   its browser space.
 - A wasm space whose patterns name no module is E5090.
@@ -140,12 +147,163 @@ binds the host before its first call of the space, which is when the module is l
   `files`, the module has an empty `/`. A call WASI has and a page has no answer for (a socket, a
   link) fails as WASI says an unimplemented one does (`ENOSYS`), which the standard library raises
   as `OSError`.
-- **A library the project provides is not the host's.** It is an archive, linked into the module
-  ([A library the project provides](../interop/c-libraries-linking.md#a-library-the-project-provides)),
-  built with [`neojac cc -target wasm32-wasi`](../interop/c-and-cpp.md). What the archive leaves
-  undefined, the host gives by name, as it gives an import block's functions: a C library written
-  for a window and a graphics API (raylib, SDL) is compiled with a platform of the page's, whose
-  functions the page answers with a canvas.
+- **A library the project provides is not the host's, and neither is a C module.** A
+  [library the project provides](../interop/c-libraries-linking.md#a-library-the-project-provides)
+  is an archive built with [`neojac cc -target wasm32-wasi`](../interop/c-and-cpp.md), and a
+  [C module](../interop/c-modules.md) is compiled with the program; both are linked into the
+  module. What they leave undefined, the host gives by name, as it gives an import block's
+  functions.
+- **An `async` function of the host answers later.** The module is suspended in the call until
+  the function's promise settles, and the page goes on meanwhile: its events run, its frames are
+  drawn. So a module can wait for its page, for the next frame, a time, a file still on its way:
+
+  <!-- example: not checked: a host is the page's own object, in JavaScript -->
+  ```js
+  export const host = {
+      next_frame: async () => { await new Promise((next) => requestAnimationFrame(next)); },
+  };
+  ```
+
+  The browser suspends the module with WebAssembly's JavaScript Promise Integration, which
+  Chrome and Edge have. In a browser without it every other host works as before, and a call
+  of an async function throws, saying so
+  (`this browser cannot suspend a WebAssembly module while it does`). While a module is
+  suspended the page may call its functions, and such a call must not itself wait.
+
+### A program in a page
+
+A wasm space with an `entry` is a program. An app that serves it has a page for it, which
+neojac makes: one canvas, and the program's `with entry` code run on it. With
+[raylib](../library/raylib.md) (`neojac docs raylib`) one module is a desktop program and that
+page:
+
+`archwire.jac`:
+
+<!-- example: not checked: an archwire is one file of a project -->
+```jac
+graph layers {
+    layer game { main; }
+}
+
+graph spaces {
+    space desktop: native { entry main; }
+    space web: wasm { entry main; }
+
+    app game { run desktop; }
+    app page { serve web; }
+}
+```
+
+`main.jac`:
+
+<!-- example: not checked: it opens a window -->
+```jac
+import from raylib {
+    BeginDrawing,
+    ClearBackground,
+    CloseWindow,
+    DrawText,
+    EndDrawing,
+    InitWindow,
+    RAYWHITE,
+    DARKGRAY,
+    WindowShouldClose,
+}
+
+with entry {
+    InitWindow(800, 450, "hello");
+    while not WindowShouldClose() {
+        BeginDrawing();
+        ClearBackground(RAYWHITE);
+        DrawText("the same loop, in a window and in a page", 190, 200, 20, DARKGRAY);
+        EndDrawing();
+    }
+    CloseWindow();
+}
+```
+
+```sh
+neojac run game       # a window
+neojac dev page       # a page, rebuilt as the source changes
+```
+
+- **The loop is the one a desktop program writes.** `EndDrawing` waits for the page's next
+  frame, and `WaitTime` for its time, each as an async function of the host: the program never
+  hands its loop to the page as a callback.
+- **The page is at the space's `base`** (`/` unless `[spaces.<name>] base` says another), with
+  the title `[spaces.<name>.document]` gives it until the program names its window. `neojac
+  code` shows it in the app's card as it shows any page.
+- **When the entry code ends, the page says so** (`The program ended.`), and a program that
+  stops on an error says the error.
+- **The page's files are the module's own `/`, which starts with what `jac.toml` lists for the
+  space.** A program that opens a file of the project (`LoadTexture("assets/hero.png")`,
+  `open("levels/one.txt")`) finds it beside the desktop program, and in the page where the
+  project says the space carries it:
+
+  ```toml
+  [spaces.web]
+  files = ["assets", "levels/one.txt"]
+  ```
+
+  Each is a file or a directory of the project, a path from its top, and a directory is carried
+  whole. The build puts them beside the page (`static/<space>.files/`), and the page fetches
+  every one before the program's entry runs, saying how many it has, so the program opens them
+  by the paths it uses on a desktop. A file that is not listed is not there. A path that names
+  nothing, or leads out of the project, and a list for a space that is not a wasm space with an
+  entry, are E5158. A page of the project's own may fill the host's `files` itself (below).
+
+**A page of the project's own** hosts the program instead, where it has more to show than a
+canvas. The wasm space is then a library with no `entry`, whose `:pub` function holds the loop,
+and a browser space gives it a canvas with `canvas_host`:
+
+<!-- example: not checked: a module of a browser space, with the wasm space's function wired in -->
+```jac
+import from "@jac/runtime" { mount }
+import from "@jac/wasm_host" { bind_na_host, canvas_host }
+
+async def start {
+    host = canvas_host(document.getElementById("game"), {});
+    bind_na_host(play, host);
+    frames = await play(800);
+    document.getElementById("said").textContent = f"played {frames} frames";
+}
+
+def Page -> JsxElement {
+    return <main><canvas id="game" /><p id="said" /></main>;
+}
+
+with entry {
+    mount(lambda -> any { return <Page />; }, document.getElementById("root"));
+    await start();
+}
+```
+
+`await play(800)` settles when `play`, in the wasm space, returns: after its loop has ended.
+`canvas_host(canvas, options)` is a host as above, with these options:
+
+| Option | Is |
+|---|---|
+| `files` | The module's files: a `Map` of each path to its bytes |
+| `env` | Its environment, an object of strings |
+| `sized(width, height)` | Told the size of a window that is not the page's to lay out, when the program opens it and when it changes it |
+| `titled(title)` | Told the window's title |
+
+`host.close()` stops telling the module what its user does, once its program has ended.
+
+**What raylib's window is in a page:**
+
+| In the program | In the page |
+|---|---|
+| `InitWindow(width, height, title)` | The canvas, `width` by `height` pixels. The page neojac makes scales it to fit, keeping its shape |
+| `FLAG_WINDOW_RESIZABLE` | The canvas is as large as the page lays it out, and `IsWindowResized` says when that changes |
+| `SetWindowSize` | Resizes a canvas that is not resizable |
+| Keys, the pointer, its buttons and the wheel | The canvas's, while it has the focus: a click gives it |
+| `DisableCursor` | The pointer is captured at the user's next click, and let go by Escape |
+| `ToggleFullscreen` | The canvas fills the screen, where the browser allows it: soon after a key or a click |
+| `SetTargetFPS` | The program waits out the rest of each frame's time. With none, a frame is the display's |
+| Sound | The page's audio output, which a browser starts at the user's first key or click |
+| Files | The host's `files` |
+| The clipboard, gamepads, monitors, the window's place, icon and opacity | Not there: each answers as a window with none does |
 
 ## node
 
@@ -522,4 +680,4 @@ defect.
 | E1210 | A browser, hermes or node space calls an untagged function or walker of another space |
 | E1220, E1221 | Text or a lowercase tag React Native does not show |
 | E5178 | JSX in a space whose `ui` plugin has no `[ui.jsx]` table |
-| E5090 | In a node space: `:prot`, a walker endpoint. In a cpython space: an import by path. In a node or wasm space: `File` and `@accepts` ([Files](files.md#by-host)). In an app: a wasm space in `run` beside native spaces, a wasm space naming no module, two cpython or two node spaces in one process, an app that runs no space (one that only serves pages), an app whose `profiles` hold no arrangement that runs every space the others run |
+| E5090 | In a node space: `:prot`, a walker endpoint. In a cpython space: an import by path. In a node or wasm space: `File` and `@accepts` ([Files](files.md#by-host)). In an app: a wasm space in `run` beside native spaces, a wasm space naming no module, two cpython or two node spaces in one process, an app that neither runs nor serves a space, an app whose `profiles` hold no arrangement that runs every space the others run |

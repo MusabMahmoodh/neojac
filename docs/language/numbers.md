@@ -193,7 +193,8 @@ result there.
 | A `u64`, `i128` or `u128` and an `int` variable | error E1128 |
 | Any int and a `float` | `float` |
 | Any int and a narrow float | that narrow float |
-| Two different float types | error E1128, see [Narrow floats](numbers-floats.md) |
+| Two float types, one of which holds every value of the other (`f32` and `float`, `f16` and `f32`) | the wider one, see [Narrow floats](numbers-floats.md) |
+| `f16` and `bf16`, neither holding the other | error E1128 |
 
 An unsigned type is held by a signed type only when the signed one is
 strictly wider: `u8` fits `i16`, and `u64` fits no signed type but `i128`.
@@ -368,7 +369,7 @@ with entry {
 | Code | Meaning |
 |---|---|
 | E1126 | A literal does not fit the type wanted of it (`300` in a `u8`, a literal past 2**63 - 1 as an `int`). |
-| E1128 | An operator mixes two int types of which neither holds the other, or two float types. Convert one side by name. |
+| E1128 | An operator mixes two int types, or two float types, of which neither holds the other. Convert one side by name. |
 | E1001 | A value of one number type is given where another is wanted and no widening applies. |
 | E1203 | `as` is asked to turn a float into an int, or an int type into one that does not hold all of its values. |
 

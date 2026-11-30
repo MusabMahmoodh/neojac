@@ -13,7 +13,8 @@ A Jac program compiled by neojac has three layers of library:
 | The standard library | Modules a program imports by Python's names: `os`, `json`, `re`, ... | [Standard-library modules](stdlib.md) |
 
 Beside those, a few modules are neojac's own and have no Python counterpart: see
-[Jac's own modules](jaclang.md).
+[Jac's own modules](jaclang.md). And one is a C library's: [raylib](raylib.md), the library a
+program's window is, as a desktop program and as a page.
 
 ## A native program does not run on CPython
 

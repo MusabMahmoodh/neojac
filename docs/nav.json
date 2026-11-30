@@ -498,6 +498,10 @@
               "page": "library/random.md"
             },
             {
+              "title": "raylib",
+              "page": "library/raylib.md"
+            },
+            {
               "title": "re",
               "page": "library/re.md"
             },
@@ -940,7 +944,7 @@
               "page": "reference/diagnostics/e13-1.md"
             },
             {
-              "title": "E1313-E1330: parallel loops, views and borrowed places",
+              "title": "E1313-E1331: parallel loops, views and borrowed places",
               "page": "reference/diagnostics/e13-2.md"
             },
             {
@@ -1000,7 +1004,7 @@
               "page": "reference/diagnostics/e22-3.md"
             },
             {
-              "title": "E2240 to E2345: imports in code, a place's plugins, defaults, JavaScript classes, unions, bit-fields, crates, comptime if, Python names, quoted paths, JavaScript's faces, classes over values, TypeScript faces, C tags, C++ bases and a package's browser spaces",
+              "title": "E2240 to E2346: imports in code, a place's plugins, defaults, JavaScript classes, unions, bit-fields, crates, comptime if, Python names, quoted paths, JavaScript's faces, classes over values, TypeScript faces, C tags, C++ bases and a package's browser spaces, a name used without its wire",
               "page": "reference/diagnostics/e22-4.md"
             },
             {
@@ -1069,6 +1073,10 @@
         {
           "title": "Building an app from spaces",
           "page": "skills/building-an-app/SKILL.md"
+        },
+        {
+          "title": "Building a game",
+          "page": "skills/building-a-game/SKILL.md"
         },
         {
           "title": "Pages and components",

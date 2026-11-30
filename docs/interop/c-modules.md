@@ -135,11 +135,15 @@ headers (`<stdio.h>`, `<stdint.h>`) are not part of the module.
 | `double`, `float` | `float`, `f32` |
 | `const char *` parameter | `str \| bytes \| bytearray \| ptr[i8] \| None`: the text, the bytes of a buffer, a pointer passed as it is, or `NULL` |
 | `const unsigned char *` parameter | `str \| bytes \| bytearray \| ptr[u8] \| None`, as a `const char *` is, with a pointer to bytes passed as it is: `shape_octet_sum(b"\x01\x02\x03", 3)` |
+| `const void *` parameter | `bytes \| bytearray \| ptr \| None`: the bytes of a buffer, a pointer passed as it is, `NULL`, or `&x` of a variable of any C plain data: `UpdateTexture(texture, pixels)` with `pixels` a `bytes`, `SetShaderValue(shader, at, &level, kind)` with `level` an `f32` |
 | `const char *` result | `str \| None`, `None` for `NULL`; a C++ class's member gives `ptr[i8]` instead ([below](#what-jac-uses-of-c)) |
 | `char *` | `ptr[i8]`, whatever the target's `char` signedness |
-| Any other pointer `T *` | `ptr[T]`; a parameter also takes `&x` or `&mut x` of a `T` variable, its address for the call |
+| Any other pointer `T *` | `ptr[T]`. A parameter is `ptr[T] \| None`: a pointer, `None` for `NULL`, or `&mut x` of a `T` variable, its address for the call |
+| A `const T *` parameter | `ptr[T] \| &T \| None`: as a `T *` is, and `&x` as well, since the function only reads through it |
+| A `void *` parameter | `ptr \| None`: a pointer, `None`, or `&mut x` of a variable of any C plain data |
 | A pointer to a function | `Callable[[P, ...], R] \| None`, which a named Jac function is passed as, or `None` for `NULL`; a C function of a module is passed as its own address, to a parameter or a record's field: with `int64_t pick(int64_t (*f)(int64_t), int64_t x)` and `twice` of one module wired in, `pick(twice, 21)` is C's `pick(twice, 21)` |
 | A `struct` | A record, constructed by keyword (`point(x=1.0, y=2.0)`, fields left out are zero), passed and returned by value |
+| A `typedef` that gives a record another name (`typedef Texture Texture2D;`) | A type alias of the record: `Texture2D` is the type and its constructor, as `Texture` is |
 | A `struct` declared but not defined (`typedef struct polygon polygon;`) | An opaque type, held as `ptr[polygon]`; its name is importable |
 | A `struct` holding bit-fields, or arrays of numbers, pointers or records | A record with [bit-fields and arrays](c-libraries.md#bit-fields-and-arrays), checked against Clang's layout |
 | A trailing array of no length (`int32_t data[];`) | Left out of the record, whose size stays C's: it is the memory past the record |
@@ -149,6 +153,7 @@ headers (`<stdio.h>`, `<stdint.h>`) are not part of the module.
 | A record whose tag is also a function's name (`struct extent` beside `int64_t extent(struct extent *e)`) | A record named `struct_` and its tag, `obj extent as struct_extent` in the interface: `struct_extent(w=i32(6), h=i32(7))`. It is the one type `struct extent` is across the program, and a wire names it `struct_extent` (see [A record named in Jac other than by its tag](c-libraries.md#a-record-named-in-jac-other-than-by-its-tag)) |
 | An `extern` variable | A global the program reads and assigns in place; one of an opaque type is used through `addressof()` |
 | An enum constant, an integer `#define` | An `int` constant; a sign and a suffix (`(-17)`, `0xff00u`) are kept |
+| A `#define` that is any other constant: an expression of integers (`(FLAG_A \| 1 << 4)`), a floating-point number (`3.14159265f`, `(PI/180.0f)`), a record's value (`(Color){ 245, 245, 245, 255 }`) | A constant of its type: an `int`; an `f32` for a `float` and a `float` for a `double`; the record, with each field's value |
 | A `static inline` function of a header | A function of its C name, called through a C shim the module compiles |
 
 **A header's `static inline` function** defines no symbol, so neojac writes a shim for it: a C
@@ -157,6 +162,13 @@ call costs nothing once LLVM inlines it). The interface declares it under its ow
 program calls it as any C function: `shapes_point_sum(&pt)`. Only the shims of the functions a
 Jac module imports are compiled, those of an included header (`Py_INCREF` of `<Python.h>`)
 among them.
+
+**A macro is a constant when Clang says it is.** A macro whose expansion could be one
+expression is given to Clang's evaluator as the value of a variable of the macro's own type. One
+that is an integer, a floating-point number or a record of those (a record's fields may be
+records) is bound, and so `ClearBackground(RAYWHITE)` and `angle * DEG2RAD` are written in Jac as
+in C. A macro that is no constant is no name of the module (E1145): one that calls a function,
+names a type, is a string, or is a record with a bit-field, a pointer or an array in it.
 
 A declaration the interface cannot express is left out, and a module that imports it is told why
 (E5133):
@@ -236,8 +248,8 @@ frameworks = ["CoreFoundation"]    # macOS frameworks its code calls
   and its `include` are relative to the module's directory, and may climb out of it
   (`archives = ["../../api/libplain.a"]`). A files table's `include` must name a directory
   (E5132).
-- A target table is named by an operating system (`darwin`, `linux`, `windows`), an architecture
-  (`x86_64`, `aarch64`) or both (`"darwin.aarch64"`). What it holds is added to the module's lists
+- A target table is named by an operating system (`darwin`, `linux`, `windows`, `wasi`), an
+  architecture (`x86_64`, `aarch64`, `wasm32`) or both (`"darwin.aarch64"`). What it holds is added to the module's lists
   when the program is built for that target; it may hold files tables too.
 - `frameworks` names the macOS frameworks the module's code calls, so it belongs in
   `[target.darwin]`. At the top level it
@@ -1686,8 +1698,12 @@ with entry {
   directories enter the key as what they are, not where they are. So an unchanged file compiles
   once, for every neojac with the same Clang, every install of the toolchain and every copy of the
   project; a new neojac with the same Clang compiles no C again.
-- C modules build for every target [`neojac cc`](c-and-cpp.md) builds for. `wasm32-wasi` takes none
-  yet (E5090).
+- C modules build for every target [`neojac cc`](c-and-cpp.md) builds for. In a build for
+  `wasm32-wasi` (a [wasm space](../apps/hosts.md#wasm)) a module's C is compiled into the
+  WebAssembly module and its archives are linked into it; what they leave undefined the page
+  that hosts the module gives, by name. Two things of a module are refused there (E5090): C++,
+  since no C++ runtime is built for the target, and `shared` or `prebuilt_shared`, since a
+  WebAssembly module loads no library.
 - `neojac build --c-archive` writes a program's C modules as one static library for another build
   system to link; see [Building programs](../toolchain/build.md) (`neojac docs build`).
 
@@ -1712,7 +1728,7 @@ with entry {
 | E1237 | C data a Jac module gives C of a type C cannot read |
 | E1637 | A C++ value whose destructor runs code, taken from a managed place into an `own` binding |
 | E1639 | What is given for a C++ pointer to a function is no def of exactly its signature, given by its name: a lambda, a bound method, another signature |
-| E5090 | A C module in a build for `wasm32-wasi` |
+| E5090 | In a build for `wasm32-wasi`: a C++ module, or a C module's `shared` or `prebuilt_shared` library |
 
 `neojac docs E5133` prints any of these with its message.
 

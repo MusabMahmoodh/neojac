@@ -49,7 +49,7 @@ anything else is refused where it is indexed (E1152).
 | Expression | Meaning |
 |---|---|
 | `ptr[T](x)` | `x` as a `ptr[T]`: `x` is an `int` address, another pointer (a cast), or a `str` (the address of its UTF-8 bytes, for as long as the program holds the str) |
-| `ptr[T]()`, `ptr()` | The null pointer |
+| `ptr[T]()`, `ptr()` | The null pointer, as a value. An argument to a C function's pointer parameter is written `None` |
 | `p[i]` | The `T` at `p + i`. `i` may be negative. Unchecked |
 | `p[i] = v`, `p[i] += v` | Writes the `T` at `p + i`. The index is evaluated once |
 | `p + n`, `p - n` | The pointer `n` items on: the address moves by `n` times the size of `T` |
@@ -160,7 +160,9 @@ b'\x00\x00\xc0?'
 
 ## Addresses C keeps: `pin`
 
-A `&x` or `&mut x` argument lends C the address of a variable for one call. Where C keeps the
+A `&x` or `&mut x` argument lends C the address of a variable for one call: `&mut x` to a
+pointer the function may write through, either to one it only reads through
+([Passing addresses](c-libraries.md#passing-addresses)). Where C keeps the
 address after the call returns (a callback's context, a buffer a library fills later), the
 storage must stay where it is. `pin(x)` makes that storage: a cell holding `x` at a stable
 address, of type `Pinned[T]`. `T` is C plain data (E1152).

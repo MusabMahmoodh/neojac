@@ -1,5 +1,5 @@
 ---
-description: The narrow float types f32, f16 and bf16: their formats and arithmetic, why float types do not mix, how to convert between them, and where they are available.
+description: The narrow float types f32, f16 and bf16: their formats and arithmetic, which float type widens to which, how to convert between them, and where they are available.
 keywords: f32, f16, bf16, narrow float, binary32, binary16, brain float
 ---
 # Narrow floats
@@ -24,7 +24,7 @@ with entry {
     b: float = 1.1;
     print(a * a);
     print(b * b);
-    print(f64(a) * b);
+    print(a * b);
     h: f16 = 1.1;
     g: bf16 = 1.1;
     print(h * h, h / 3, h + 1000);
@@ -40,20 +40,34 @@ with entry {
 1.21 0.367 1000.0
 ```
 
-`a * a` is binary32's product. `f64(a) * b` is a `float`: one side was
-converted by name, and the conversion shows the value the `f32` really
-holds. `g + 1000` is 1000.0 because `bf16`'s 8 bits of precision cannot
+`a * a` is binary32's product. `a * b` is a `float`: the `f32` widens to
+meet the `float`, exactly, which shows the value the `f32` really holds. `g + 1000` is 1000.0 because `bf16`'s 8 bits of precision cannot
 hold 1001.1.
 
-## Float types do not mix
+## A narrower float widens
 
-An operator takes two floats of the same type. Two different float types
-(`f32` and `float`, `f32` and `f16`) are an error (E1128), and so is giving
-one where another is wanted: an `f32` where a `float` is wanted or the
-other way round is E1001 (E1053 for a call's argument). Convert one side by
-name. Only where C takes an `f32`, a C function's parameter or a C record's
-field, does a `float` round to it by itself, as `f32(x)` rounds it (see
-[C libraries](../interop/c-libraries.md#types-in-a-declaration)).
+A float type widens, by itself, to one that holds its every value: `f16`
+and `bf16` to `f32`, and each of the three to `float`. Widening is exact,
+so nothing is lost by it.
+
+- **An operator or a comparison of two float types** computes in the wider
+  one: `a * b` of an `f32` and a `float` is a `float`, and `h < a` of an
+  `f16` and an `f32` compares two `f32`s.
+- **A narrower float is given where a wider one is wanted**: assigned to a
+  `float` variable or field, passed to a `float` parameter, returned from a
+  function that gives a `float`, put in a `list[float]`.
+- **`f16` and `bf16` do not mix** (E1128): neither holds the other's every
+  value. Convert one side by name.
+- **Narrowing is written.** A `float` where an `f32` is wanted, or an `f32`
+  where an `f16` is, is E1001 (E1053 for a call's argument): `f32(x)` says
+  where the value is rounded. Only where C takes an `f32`, a C function's
+  parameter or a C record's field, does a `float` round to it by itself, as
+  `f32(x)` rounds it (see
+  [C libraries](../interop/c-libraries.md#types-in-a-declaration)).
+- **A literal is the type it meets**: `a * 2.0` of an `f32` is an `f32`.
+- **A place keeps its own width.** A variable lent with `&` or `&mut` is
+  lent as the type it is (an `f32` variable is not lent where a `float`'s
+  address is wanted, E1001), and a `list[f32]` is not a `list[float]`.
 
 | Conversion | What it does |
 |---|---|
@@ -149,7 +163,7 @@ generator does not convert to the format.
 
 ```jac
 # expect: E1128 x2, E1001 x2, E1053, E1110
-def takes_float(x: float) -> float {
+def takes_f32(x: f32) -> f32 {
     return x;
 }
 
@@ -157,20 +171,21 @@ with entry {
     a: f32 = 1.5;
     b: float = 2.5;
     h: f16 = 0.5;
-    print(a + b);
-    print(a < h);
+    g: bf16 = 0.5;
+    print(h + g);
+    print(g < h);
     c: f32 = b;
-    d: float = a;
-    takes_float(a);
+    d: f16 = a;
+    takes_f32(b);
     print(a & 1);
 }
 ```
 
 | Code | Meaning |
 |---|---|
-| E1128 | An operator or a comparison mixes two float types. Convert one side: `f64(a) + b` or `a + f32(b)`. |
-| E1001 | A float of one type is assigned where another float type is wanted. |
-| E1053 | A float of one type is passed where a parameter wants another, or a float conversion is given something that is not a number (`f32("1.5")`). |
+| E1128 | An operator or a comparison mixes `f16` and `bf16`, of which neither holds the other. Convert one side: `f32(h) + g`. |
+| E1001 | A float is assigned where a narrower float type is wanted. Narrow it by name: `f32(b)`. |
+| E1053 | A float is passed where a parameter wants a narrower one, or a float conversion is given something that is not a number (`f32("1.5")`). |
 | E1110 | A bitwise operator is applied to a float. |
 | E1540 | A narrow float is used in a space whose host has only the one float. |
 | E5090 | `bf16` is used in a WebAssembly program. |
