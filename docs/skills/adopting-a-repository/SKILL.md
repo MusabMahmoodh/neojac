@@ -151,7 +151,7 @@ its build backend writes into the metadata directory (setuptools' `top_level.txt
 7. **Draw it.**
 
 ```sh
-neojac arch --text
+neojac arch
 ```
 
 ## When the repository is to stay on neojac
@@ -209,7 +209,7 @@ each ported file's place.
   new, and nothing else.
 - `neojac test` passes the tests the repository's own run passes, for each Python project.
 - A second `neojac absorb` prints `nothing changed`.
-- `neojac arch --text` draws the project, with one layer, `all`.
+- `neojac arch` draws the project, with one layer, `all`.
 - Every open item is either closed, or listed in your report with what the repository says
   about it.
 

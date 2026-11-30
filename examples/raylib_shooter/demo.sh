@@ -16,7 +16,7 @@
 #
 # neojac is the only tool it needs, and builds and runs all four:
 #
-#   Jac     neojac build shooter.jac --release
+#   Jac     neojac build shooter --release
 #   C       neojac cc shooter.c
 #   Rust    neojac rustc shooter.rs
 #   Python  neojac python shooter.py
@@ -105,8 +105,8 @@ arch="$(uname -m)"
 if [ "$MODE" = "headless" ]; then
   profiles="nogc rc managed"
   for profile in $profiles; do
-    echo ">> building : neojac build shooter_headless.jac --memory $profile --release"
-    "$NEOJAC" build shooter_headless.jac --memory "$profile" --release -o "$OUT/shooter_headless_$profile"
+    echo ">> building : neojac build headless --memory $profile --release"
+    "$NEOJAC" build headless --memory "$profile" --release -o "$OUT/shooter_headless_$profile"
   done
 
   echo ">> running  : $HEADLESS_FRAMES frames for each build, at a 240 Hz game tick ..."
@@ -190,8 +190,8 @@ echo ">> raylib   : $RAYLIB_VERSION, in vendor/"
 # build finds vendor/'s library by that name and gives the program a run path
 # to it.
 build_jac() {
-  echo ">> building : neojac build shooter.jac --release"
-  "$NEOJAC" build shooter.jac --release -o "$OUT/shooter_jac"
+  echo ">> building : neojac build shooter --release"
+  "$NEOJAC" build shooter --release -o "$OUT/shooter_jac"
 }
 
 # shooter.c, with the Clang and the linker neojac carries. It declares the
