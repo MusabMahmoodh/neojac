@@ -17,6 +17,11 @@ impl restspec(
     comptime assert holes_distinct(
         path_holes(path)
     ), "each {name} in @restspec's path is named once";
+    comptime for p in params(f) {
+        comptime assert sendable(p.type), "@restspec's parameter '"
+            + p.name
+            + "' must be sendable, which an `any` and a function value are not";
+    }
     markup = returns(f) == Markup;
     note(
         f,
@@ -41,6 +46,9 @@ impl routes -> list[RestRoute] {
             sent_with: dict[str, str] | None = n.value[4];
             takes: list[str] = [];
             texts: list[str] = [];
+            comptime if holds(args_type(n.decl), File) {
+                takes_files(n.module, n.name);
+            }
             comptime for p in params(n.decl) {
                 takes.append(p.name);
                 comptime if kind(p.type) == Kind.STR {
@@ -63,6 +71,7 @@ impl routes -> list[RestRoute] {
                     run=lambda (given: dict[str, any]) -> any {
                         refuse_unknown[args_type(n.decl)](given);
                         a = decode[args_type(n.decl)](given);
+                        arrive[args_type(n.decl)](a, n.module, n.name);
                         return apply(n.decl, a);
                     },
                 ),

@@ -759,11 +759,18 @@ curl 'http://127.0.0.1:8000/add?b=3'                        # 400: add: missing 
   route's path is matched before a page's files, so `GET /{slug}` answers `/robots.txt` too.
 - **A body that is not a JSON object** is 400, `the request is not JSON` or `the request is not a
   JSON object`, after the access tag is checked.
+- **A `File` is given as its fields,** and is looked up and held to the function's `@accepts` as one
+  given to an endpoint is ([Files](files.md#what-an-endpoint-accepts)). Its bytes are sent for an
+  endpoint. An untagged function that no other space is wired to is none, so its route takes a
+  file the app already keeps.
 
 Its arguments are checked as the program compiles: a missing `method` is E1050, an `envelope`
 that is not a `bool` is E1053, an unknown keyword is E1052, and a path that does not start with
-`/` is E0109. It decorates a function: on a walker or a class it is E1247. Each is reported at
-the `@restspec` that is wrong, with the line of stdjac that refused it as the report's frame.
+`/` is E0109. So is a parameter whose type is not
+[sendable](crossings.md#what-crosses-and-in-what-form), such as an `any`: the message names the
+parameter, and a `:pub` or `:prot` function is E1308 too. It decorates a function: on a walker or
+a class it is E1247. Each but E1308 is reported at the `@restspec` that is wrong, with the line of
+stdjac that refused it as the report's frame.
 
 A path is served by a transport that serves paths, as the standard one, `http`, does. Under one
 that carries calls between apps and nothing else, a program with a `@restspec` function (or a
