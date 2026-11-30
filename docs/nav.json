@@ -944,7 +944,7 @@
               "page": "reference/diagnostics/e13-1.md"
             },
             {
-              "title": "E1313-E1330: parallel loops, views and borrowed places",
+              "title": "E1313-E1331: parallel loops, views and borrowed places",
               "page": "reference/diagnostics/e13-2.md"
             },
             {

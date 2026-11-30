@@ -21,16 +21,18 @@ For a page of forms, lists and buttons use `pages-and-components` instead, and f
 - **raylib is already there.** `import from raylib { InitWindow }` needs no install, no
   declaration and no line in `jac.toml`. Its functions, records and constants are raylib 6.0's
   own names.
-- **Draw everything in code.** A page has none of the project's files, so a game that loads
-  images or sounds from disk works as a desktop program and not in the browser. Shapes, text
-  and images made in code (`GenImageColor`, `LoadTextureFromImage`) are the same in both.
+- **Draw in code unless the game has art.** Shapes, text and images made in code
+  (`GenImageColor`, `LoadTextureFromImage`) need no file. A game that opens files (images,
+  sounds, levels) keeps them in a directory of the project and lists it for the wasm space, so
+  the page has them as the desktop program does: `[spaces.web]` with `files = ["assets"]` in
+  `jac.toml`. A file that is not listed is not in the page.
 - **Three rules of the language that a game meets at once:**
-  1. A record's `float` fields and raylib's results are `f32`; Jac's `float` is 64 bits, and
-     the two do not mix or assign (E1128, E1001). Keep the game's own numbers `float`.
-     Going out needs nothing: a `float` given to a raylib function or to a record's field is
-     rounded to it (`Vector2(x=x, y=y)`, `DrawCircleV(at, radius, RED)`). Coming in is
-     converted: `dt = float(GetFrameTime());`, `float(v.x)`. An integer or a literal is taken
-     wherever raylib wants a number.
+  1. A record's `float` fields and raylib's results are `f32`; Jac's `float` is 64 bits.
+     Keep the game's own numbers `float` and write no conversion: an `f32` widens to meet a
+     `float` (`self.x += self.speed * GetFrameTime();`), and a `float` given to a raylib
+     function or to a record's field is rounded to it (`Vector2(x=x, y=y)`). Only a variable
+     you annotate `f32` wants `f32(...)` of a `float` (E1001), so do not annotate one unless
+     you lend it to C: `level: f32 = 0.5; SetShaderValue(shader, at, &level, kind);`.
   2. Many natural names are reserved (E0013), for a variable, a parameter or a field: `edge`,
      `node`, `walker`, `root`, `entry`, `exit`, `here`, `spawn`, `visit`, `wait`, `skip`,
      `flow`, `match`, `case`, `switch`, `default`, `report`, `test`, `type`, `set`, `by`. Say
@@ -165,17 +167,17 @@ To see a frame without putting a window on the user's screen, look at the page:
 
 ```sh
 neojac dev page --listen 127.0.0.1:8123 &          # serves the page, rebuilding as you edit
-neojac browse --session game open http://127.0.0.1:8123/
-neojac browse --session game press Enter
-neojac browse --session game keydown ArrowRight
-neojac browse --session game screenshot /tmp/frame.png
-neojac browse --session game keyup ArrowRight
-neojac browse --session game close                 # your session only: never `close --all`
+neojac browse open http://127.0.0.1:8123/
+neojac browse press Enter
+neojac browse keydown ArrowRight
+neojac browse screenshot /tmp/frame.png
+neojac browse keyup ArrowRight
+neojac browse close
 ```
 
-- Name your own session and close only it. `close --all` ends every browser session on the
-  machine, the user's among them. Stop the server you started by its own process id, not by a
-  pattern that matches others.
+- The browser session is your own: an agent `neojac code` started has one of its own, which
+  these commands use and `close` ends, and it cannot reach another's. Stop the server you
+  started by its own process id, not by a pattern that matches others.
 - A key reaches the game while the canvas has the focus, which it takes when the page opens and
   at a click. Hold a key across frames (`keydown`, then `keyup`): one pressed and released
   inside a single frame is never seen held.
@@ -203,7 +205,8 @@ run game` as the same two from a terminal. Say plainly what you did not verify.
 
 | Seen | Cause |
 |---|---|
-| E1001 `expected float, found f32`, or E1128 `mixes f32 and float` | raylib's number met the game's: `float(...)` where it comes in. Going out to a raylib function or a record's field, a `float` needs nothing |
+| E1001 `expected f32, found float` | A variable annotated `f32` was given a `float`: drop the annotation, or write `f32(...)` |
+| E1328 `borrows mutably; lend it with &mut` | `&x` given to a raylib function that writes through the pointer: `UpdateCamera(&mut camera, mode)` |
 | E0013 `'edge' is a keyword` | A reserved word as a name: rename it |
 | E2346 `is a name of ..., and no wire brings it` | A module uses another's name with no wire: the message gives the wire to add |
 | E1146 `is wired into ..., which never uses it` | A wire written ahead of the code: wire a name when a module uses it |
@@ -211,8 +214,8 @@ run game` as the same two from a terminal. Say plainly what you did not verify.
 | E1145 `module 'raylib' has no ...` | Not a name of raylib 6.0: `neojac docs raylib` |
 | E1452 `'s' is Spark, ... and is bound here to Shot` | One local name for two types, often a loop variable used again: a local has one type, so name each (`spark`, `shot`) |
 | The page stays on its title screen | The start key was pressed and released inside one frame, or the canvas has no focus: click it, then hold the key |
-| The game works in the window and the page is blank or stops | It reads a file. Draw it in code |
-| Another program's browser closed | `neojac browse close --all` |
+| The game works in the window and the page is blank or stops | It opens a file the page does not have: list it in `jac.toml`'s `[spaces.<space>] files` |
+| `the session '...' is not this agent's` | A `--session` name another started: leave `--session` out |
 
 ## Where to look things up
 

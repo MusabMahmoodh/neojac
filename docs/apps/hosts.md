@@ -235,11 +235,22 @@ neojac dev page       # a page, rebuilt as the source changes
   code` shows it in the app's card as it shows any page.
 - **When the entry code ends, the page says so** (`The program ended.`), and a program that
   stops on an error says the error.
-- **The page's files are the module's own `/`, which starts empty.** A program that reads a file
-  of the project (`LoadTexture("assets/hero.png")`) finds it in the desktop app and not in this
-  page. Draw with shapes and text, or make images in code (`GenImageColor`, `ImageDrawRectangle`,
-  `LoadTextureFromImage`), and the two are the same. A page of the project's own may fill the
-  host's `files` before the program starts (below).
+- **The page's files are the module's own `/`, which starts with what `jac.toml` lists for the
+  space.** A program that opens a file of the project (`LoadTexture("assets/hero.png")`,
+  `open("levels/one.txt")`) finds it beside the desktop program, and in the page where the
+  project says the space carries it:
+
+  ```toml
+  [spaces.web]
+  files = ["assets", "levels/one.txt"]
+  ```
+
+  Each is a file or a directory of the project, a path from its top, and a directory is carried
+  whole. The build puts them beside the page (`static/<space>.files/`), and the page fetches
+  every one before the program's entry runs, saying how many it has, so the program opens them
+  by the paths it uses on a desktop. A file that is not listed is not there. A path that names
+  nothing, or leads out of the project, and a list for a space that is not a wasm space with an
+  entry, are E5158. A page of the project's own may fill the host's `files` itself (below).
 
 **A page of the project's own** hosts the program instead, where it has more to show than a
 canvas. The wasm space is then a library with no `entry`, whose `:pub` function holds the loop,

@@ -91,17 +91,16 @@ A name raylib has none of is E1145. How C declarations become Jac in general is 
 
 - **An `int` parameter takes an integer** and a `float` parameter a number of either kind:
   `DrawCircle(400, 225, 30, RED)`.
-- **A record's `float` fields are `f32`**, raylib's own width, and Jac's `float` is 64 bits. A
-  literal is whichever is asked for, so `player.x += 240.0 * dt` needs nothing, and a `float`
-  given to a raylib function or assigned to a record's field is rounded to `f32` by itself. A
-  variable or a parameter that meets one in an expression is annotated `f32`, or converted
-  where the two meet (`dt = float(GetFrameTime());`): otherwise the two widths mix (E1128), or
-  an `f32` is assigned where a `float` is declared (E1001, `expected float, found f32`):
+- **A record's `float` fields are `f32`**, raylib's own width, and Jac's `float` is 64 bits.
+  The two meet with nothing written: an `f32` widens to a `float` it meets
+  ([Narrow floats](../language/numbers-floats.md#a-narrower-float-widens)), and a `float` given
+  to a raylib function or assigned to a record's field is rounded to `f32` by itself. So a
+  program keeps its own numbers `float`:
 
   ```jac
   import from raylib { Rectangle }
 
-  def moved(box: Rectangle, speed: f32, dt: f32) -> Rectangle {
+  def moved(box: Rectangle, speed: float, dt: float) -> Rectangle {
       return Rectangle(x=box.x + speed * dt, y=box.y, width=box.width, height=box.height);
   }
 
@@ -116,8 +115,13 @@ A name raylib has none of is E1145. How C declarations become Jac in general is 
 
 - **A `const char *` parameter takes a `str`**, an f-string among them:
   `DrawText(f"score {score}", 10, 10, 20, DARKGRAY)`.
-- **A parameter that is a pointer to a record takes the record's address**:
+- **A pointer parameter takes a variable's address, or `None` for C's `NULL`.** One raylib
+  writes through takes the variable lent with `&mut`:
   `ImageDrawRectangle(&mut image, 2, 1, 3, 2, RED)`, `UpdateCamera(&mut camera, CAMERA_ORBITAL)`.
+  One it only reads through (a `const` pointer) takes `&` as well, a `const void *` of a variable
+  of any plain type: `SetShaderValue(shader, at, &level, SHADER_UNIFORM_FLOAT)` with
+  `level: f32`, and `LoadFontEx(path, 32, None, 0)` for no list of code points. Hover says which
+  a parameter is: `ptr[Camera3D] | None` is written through, `ptr[i32] | &i32 | None` only read.
 - **A record is a value.** Assigning one copies it, as C does; a program's own `obj` may hold
   them as fields. `print` takes a record's fields, not the record (E5090).
 - **What raylib loads is unloaded by the program**: `UnloadTexture`, `UnloadImage`,
@@ -193,11 +197,13 @@ where `EndDrawing` waits for the page's next frame.
 |---|---|---|
 | The window | The system's, drawn with OpenGL 3.3 | A canvas, drawn with WebGL 2 |
 | What it needs to run | macOS, Windows, or Linux with X11 and OpenGL, which it loads as it starts | A browser that can suspend a WebAssembly module (Chrome, Edge) |
-| Files | The machine's, from the directory it is started in | The page's own, none unless a page of the project's gives them |
+| Files | The machine's, from the directory it is started in | The ones `jac.toml` lists for the space: `[spaces.web]` with `files = ["assets"]` |
 | The clipboard, gamepads, monitors | There | Not there |
 
-So that one program is right in both, draw with shapes and text or make images in code
-(`GenImageColor`, `ImageDrawRectangle`, `LoadTextureFromImage`), and keep what the game is (its
+So that one program is right in both, list the files it opens for the page's space
+([A program in a page](../apps/hosts.md#a-program-in-a-page)), or draw with shapes and text and
+make images in code (`GenImageColor`, `ImageDrawRectangle`, `LoadTextureFromImage`), and keep
+what the game is (its
 rules, its level, what moves) in modules that import nothing of raylib, where a test reaches
 them. What a page has of the window, option by option, is in
 [Hosts](../apps/hosts.md#a-program-in-a-page).
@@ -207,11 +213,12 @@ them. What a page has of the window, option by option, is in
 | Seen | Cause |
 |---|---|
 | E1145, `module 'raylib' has no '...'` | The name is not raylib 6.0's, or it is a macro that is no constant: `GetMouseRay` is a macro for `GetScreenToWorldRay`, which is the name to import |
-| E1128, `mixes f32 and float`; E1001, `expected float, found f32` | A `float` variable met a record's field or raylib's result in an expression, or was assigned one: annotate it `f32`, or convert what comes in with `float(...)` |
+| E1001, `expected f32, found float` | A variable annotated `f32` was given a `float`: narrowing is written, `f32(...)` |
+| E1328, `borrows mutably; lend it with &mut` | `&x` was lent to a pointer the function writes through: `UpdateCamera(&mut camera, CAMERA_ORBITAL)` |
 | The window opens and closes at once | The loop's condition is false at the start: `WindowShouldClose()` is true only after the user closes the window or presses Escape |
 | A key is seen held and never pressed | `IsKeyPressed` is true for one frame, the first the key is down in: test it once a frame, in the loop |
 | The page says `this browser cannot suspend a WebAssembly module` | The browser has no JavaScript Promise Integration |
-| A texture loads in the window and not in the page | The page has none of the project's files: see the table above |
+| A texture loads in the window and not in the page | Its file is not listed for the page's space: `[spaces.<space>] files` in `jac.toml` |
 | Lines beginning `INFO:` on the output | raylib's own log: `SetTraceLogLevel(LOG_WARNING)` before `InitWindow` keeps the warnings alone |
 
 ## See also

@@ -135,10 +135,12 @@ headers (`<stdio.h>`, `<stdint.h>`) are not part of the module.
 | `double`, `float` | `float`, `f32` |
 | `const char *` parameter | `str \| bytes \| bytearray \| ptr[i8] \| None`: the text, the bytes of a buffer, a pointer passed as it is, or `NULL` |
 | `const unsigned char *` parameter | `str \| bytes \| bytearray \| ptr[u8] \| None`, as a `const char *` is, with a pointer to bytes passed as it is: `shape_octet_sum(b"\x01\x02\x03", 3)` |
-| `const void *` parameter | `bytes \| bytearray \| ptr \| None`: the bytes of a buffer, a pointer passed as it is, or `NULL`: `UpdateTexture(texture, pixels)` with `pixels` a `bytes` |
+| `const void *` parameter | `bytes \| bytearray \| ptr \| None`: the bytes of a buffer, a pointer passed as it is, `NULL`, or `&x` of a variable of any C plain data: `UpdateTexture(texture, pixels)` with `pixels` a `bytes`, `SetShaderValue(shader, at, &level, kind)` with `level` an `f32` |
 | `const char *` result | `str \| None`, `None` for `NULL`; a C++ class's member gives `ptr[i8]` instead ([below](#what-jac-uses-of-c)) |
 | `char *` | `ptr[i8]`, whatever the target's `char` signedness |
-| Any other pointer `T *` | `ptr[T]`; a parameter also takes `&x` or `&mut x` of a `T` variable, its address for the call |
+| Any other pointer `T *` | `ptr[T]`. A parameter is `ptr[T] \| None`: a pointer, `None` for `NULL`, or `&mut x` of a `T` variable, its address for the call |
+| A `const T *` parameter | `ptr[T] \| &T \| None`: as a `T *` is, and `&x` as well, since the function only reads through it |
+| A `void *` parameter | `ptr \| None`: a pointer, `None`, or `&mut x` of a variable of any C plain data |
 | A pointer to a function | `Callable[[P, ...], R] \| None`, which a named Jac function is passed as, or `None` for `NULL`; a C function of a module is passed as its own address, to a parameter or a record's field: with `int64_t pick(int64_t (*f)(int64_t), int64_t x)` and `twice` of one module wired in, `pick(twice, 21)` is C's `pick(twice, 21)` |
 | A `struct` | A record, constructed by keyword (`point(x=1.0, y=2.0)`, fields left out are zero), passed and returned by value |
 | A `typedef` that gives a record another name (`typedef Texture Texture2D;`) | A type alias of the record: `Texture2D` is the type and its constructor, as `Texture` is |
