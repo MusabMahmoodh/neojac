@@ -2,7 +2,8 @@ impl cron_fields(at: str) -> list[list[int]] {
     parts = at.split();
     if len(parts) != 5 {
         raise ValueError(
-            "a time to run at is five fields: minute, hour, day of the month, month and day of the week",
+            "a time to run at is five fields: minute, hour, day of the month, month and day of the "
+            "week",
         );
     }
     days_of_week = cron_field(parts[4], 0, 7, "day of the week");

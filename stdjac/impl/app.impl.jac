@@ -337,7 +337,8 @@ impl refuse_untimed(work: list[Scheduled]) {
             next_at(s.at, time.time());
         } except ValueError as e {
             raise CannotStart(
-                why=f"{plan().app} can't start: {s.name} is scheduled at '{s.at}', which is no time to run at: {e}.",
+                why=f"{plan().app} can't start: {s.name} is scheduled at '{s.at}', which is no "
+                    f"time to run at: {e}.",
             );
         }
     }
