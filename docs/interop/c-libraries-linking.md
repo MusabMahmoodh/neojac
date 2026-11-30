@@ -36,7 +36,8 @@ An unquoted single name is `lib<name>.so` on Linux, `/usr/lib/lib<name>.dylib` o
 A library linked statically from the toolchain is part of the program: the parts it calls are in the executable, it needs nothing installed where it runs, and an update of the system's copy does not reach it, so a fix to one of these libraries takes a rebuild with a newer neojac. On Linux that is every library of the table but the C library's own.
 
 A library the target does not have is an error where it is imported (W5021). On
-`wasm32-wasi` only `c`, `m` and `wasi_*` host modules exist.
+`wasm32-wasi` only `c`, `m` and `wasi_*` host modules exist, and
+[a library the project provides](#a-library-the-project-provides).
 
 On Windows the C library's functions that take C's 32-bit `long` are bound to their 64-bit
 counterparts, so one declaration serves every platform: `labs` binds `llabs`, `strtol` binds
@@ -69,6 +70,7 @@ part the library's own name. `import from vendor.raylib { ... }` binds:
 | macOS | `vendor/libraylib.dylib` |
 | Linux | `vendor/libraylib.so` |
 | Windows | `vendor/raylib.dll` |
+| WASI | `vendor/libraylib.a` |
 
 The program finds the library through a run path that leads from its own directory to the
 library's: `@loader_path/vendor` (macOS) or `$ORIGIN/vendor` (Linux) for a program built at the
@@ -77,6 +79,12 @@ root, `@loader_path/../vendor` for one built into a directory beside `vendor/`, 
 found wherever in the project the program is built, as long as program and library keep their
 places relative to each other. Windows has no run path: it looks for the DLL beside the program
 or on `PATH`.
+
+A WebAssembly module has no shared libraries, so on `wasm32-wasi` the library is an archive and
+the build links it into the module: its functions are the module's own, and nothing is found
+when the module runs. A build with no archive there stops and names the file. What the archive
+itself leaves undefined is, in a [wasm space](../apps/hosts.md#wasm), what the page that hosts
+the module gives it.
 
 `vendor/tally.c`, built into a library with [`neojac cc`](c-and-cpp.md):
 
@@ -92,9 +100,12 @@ with entry {
 }
 ```
 
+The project's `archwire.jac` declares the app `tally`, whose space starts at `main`
+([Building apps](../apps/building.md)):
+
 ```sh
 neojac cc -shared -fPIC vendor/tally.c -o vendor/libtally.dylib   # libtally.so on Linux
-neojac build main.jac -o main && ./main                           # prints 42
+neojac build tally -o main && ./main                              # prints 42
 ```
 
 A dotted name that names a [C module](c-modules.md) (a directory with a `cmodule.toml`) binds

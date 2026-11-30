@@ -29,14 +29,16 @@ directories = ["."]
 ```sh
 cd shop
 neojac check main.jac
-neojac build main.jac -o shop
+neojac build shop -o shop
 neojac test
 neojac fmt .
 ```
 
+A project is built by its apps: its `archwire.jac` declares the app `shop`, whose space starts at `main`, and a module of the project is not built by its path ([build](build.md#a-module-of-a-project)).
+
 ## The project's root
 
-For a program, the root is the nearest directory at or above the main module's that holds a `jac.toml`, wherever neojac is run from. `neojac build app/main.jac -o x` and `cd app && neojac build main.jac -o x` read the same `jac.toml`. A main module with no `jac.toml` above it is a project of its own directory, with no settings.
+A module's root is the nearest directory at or above its own that holds a `jac.toml`, wherever neojac is run from. `neojac check app/main.jac` and `cd app && neojac check main.jac` read the same `jac.toml`. A main module with no `jac.toml` above it has its own directory as its root, with no settings, and is built by its path.
 
 The root decides:
 
@@ -97,6 +99,7 @@ kind = "fixtures"
 ```
 
 - It needs no `archwire.jac`. Its modules that none governs write their own `import` statements, of each other too, and nothing judges which imports which.
+- Each of its programs is built by its main module's path ([build](build.md#a-module-of-a-project)).
 - An `archwire.jac` in one of its directories still governs that directory and what is below it.
 - No lint rule judges it but those its `[check.lint] select` names ([Lint rules](lint.md#a-project-of-fixtures)).
 - It is neither a library nor a plugin, so no project declares it as a package.
@@ -179,7 +182,7 @@ A module may have a file for each platform it differs on, `fs.linux.jac`, `fs.da
 | `.jac/data/<app>/` | An app's graph, accounts and jobs, when it runs on this machine | the app ([Apps](../apps/data.md)) |
 | `jac.lock` | What each ecosystem's resolver pinned for `jac.toml`: Python distributions, and each npm tree's lock ([Packages](packages.md)) | `install`, `npm`, `absorb` |
 | An npm tree's `package.json`, `package-lock.json`, `node_modules/`, `.jac/`, in its directory (`eco/web/`) | An npm tree as its tools read it, written from `jac.toml` and `jac.lock`, its installed packages, and its spaces as compiled | `install`, `npm`, `build` |
-| `dist/` | Each app's artifact | `build` with no main module ([Building apps](../apps/building.md)) |
+| `dist/` | Each app's artifact | `build` of an app with no `-o` ([Building apps](../apps/building.md)) |
 | `-o <out>` | The program, wherever `-o` names | `build` |
 
 `.jac/`, `dist/` and what neojac writes under `eco/` are made again by the commands that wrote them, so they do not belong in version control. `jac.lock` does. The compiled code itself is not in the project: it is in the [build cache](cache.md), shared by every project.
@@ -213,7 +216,7 @@ A command that prints an answer shows the steps of the work the answer takes, an
 | `neojac fmt` | `formatting · <done>/<all>: <file>` |
 | `neojac fmt --fix`, `neojac precommit` | `fixing and formatting`, then the steps of each check |
 
-`neojac arch`'s viewer shows the same steps each time it reads the project again after an edit.
+[`neojac code`](code.md) shows the same steps each time it reads the project again after an edit.
 
 When the work is done, the status line is replaced by the outcome:
 

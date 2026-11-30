@@ -105,21 +105,25 @@ with entry {
    - Python's exceptions are caught by their Python class (`except pickle.UnpicklingError`)
      or by the builtin they derive from (`except ValueError`).
 
-4. **Check, build, run:**
+4. **Check, build, run.** A project is built by its apps: its `archwire.jac` declares a native
+   space with the program as its `entry`, and an app that runs it (`neojac docs graph spaces`):
+
+<!-- example: not checked: an archwire is one file of a project -->
+```jac
+graph spaces {
+    space cli: native { entry main; }
+
+    app cli { run cli; }
+}
+```
 
 ```sh
 neojac check main.jac
-neojac build main.jac -o main && ./main
+neojac run cli                      # build the app, then run it
 ```
 
-The program embeds CPython and reads its standard library from the toolchain and the packages
-from the project's `.jac/venv`, at the paths they had at build time: it runs on this machine.
-
-5. **Ship it** as an app when it must run elsewhere: a native space with the program as its
-   `entry` (`neojac docs graph spaces`); `neojac build <app>` writes
-   `dist/<app>-<platform>/` with CPython's library in `lib/`. Avoid importing a PyPI package
-   in an app's native space for now: a known defect makes the app build report W1100 for it,
-   though `neojac build main.jac` finds it. Standard-library modules (`pickle`) ship fine.
+5. **Ship it:** `neojac build cli` writes `dist/cli-<platform>/`, the program with CPython's
+   library and the project's packages in `lib/`, which runs wherever it is moved.
 
 6. **Try things in Python itself** with the project's environment:
    `.jac/venv/bin/python -c 'import tabulate'`. Avoid `neojac python` for that for now: it does
