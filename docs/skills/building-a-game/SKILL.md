@@ -30,10 +30,11 @@ For a page of forms, lists and buttons use `pages-and-components` instead, and f
      convert at the edge: `dt = float(GetFrameTime());` coming in,
      `Vector2(x=f32(x), y=f32(y))` or a literal going out. An integer or a literal is taken
      wherever raylib wants a number.
-  2. Many natural names are reserved (E0013): `edge`, `node`, `walker`, `root`, `entry`,
-     `exit`, `here`, `spawn`, `visit`, `wait`, `skip`, `flow`, `match`, `case`, `switch`,
-     `default`, `report`, `test`, `type`, `set`, `by`. Say `brink`, `tile`, `hero`, `start`,
-     `gate`, `born`, `pause`, `kind`.
+  2. Many natural names are reserved (E0013), for a variable, a parameter or a field: `edge`,
+     `node`, `walker`, `root`, `entry`, `exit`, `here`, `spawn`, `visit`, `wait`, `skip`,
+     `flow`, `match`, `case`, `switch`, `default`, `report`, `test`, `type`, `set`, `by`. Say
+     `brink`, `tile`, `hero`, `start`, `gate`, `born`, `pause`, `kind`; and for two points
+     `x1, y1, x2, y2`, since `bx, by` ends in one.
   3. Declarations go in `<module>.jac` and bodies in `impl/<module>.impl.jac` beside it;
      tests in `test/<module>.test.jac`. `neojac fmt --fix .` moves what is misplaced.
 
@@ -203,6 +204,7 @@ run game` as the same two from a terminal. Say plainly what you did not verify.
 |---|---|
 | E1001 `expected float, found f32`, or E1128 `mixes f32 and float` | raylib's number met the game's: `float(...)` coming in, `f32(...)` going out |
 | E0013 `'edge' is a keyword` | A reserved word as a name: rename it |
+| E2346 `is a name of ..., and no wire brings it` | A module uses another's name with no wire: the message gives the wire to add |
 | E1146 `is wired into ..., which never uses it` | A wire written ahead of the code: wire a name when a module uses it |
 | E2205 `edge rule ... admits nothing` | An `edge` rule with no wire under it yet: add it with its first wire |
 | E1145 `module 'raylib' has no ...` | Not a name of raylib 6.0: `neojac docs raylib` |
