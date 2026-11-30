@@ -951,7 +951,7 @@ nothing else (E1154).
 ## Naming the library, and how a program links
 
 What follows `import from` names the library: `z` by the platform's convention, `"libz.so.1"` as
-a file, `vendor.raylib` as a library the project provides. How each is found on each platform, and
+a file, `vendor.chipmunk` as a library the project provides. How each is found on each platform, and
 how a program links the libraries it binds, is in
 [Naming and linking a C library](c-libraries-linking.md) (`neojac docs project library`).
 

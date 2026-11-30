@@ -498,6 +498,10 @@
               "page": "library/random.md"
             },
             {
+              "title": "raylib",
+              "page": "library/raylib.md"
+            },
+            {
               "title": "re",
               "page": "library/re.md"
             },
