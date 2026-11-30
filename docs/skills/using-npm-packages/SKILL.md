@@ -136,16 +136,17 @@ ENOENT
      TypeScript, held to the module by `neojac check`: E2313 for a name the module does not give,
      E2314 for one it gives and the face lacks, E2315 for a value declared as a type.
 
-4. **Check, build, run.**
+4. **Check, build, run.** A project is built by its apps. With `space cli: native { entry main; }`
+   and `app cli { run cli; }` in the archwire's `graph spaces`, the app `cli` is the program:
 
 ```sh
 neojac check main.jac
-neojac build main.jac -o main && ./main
+neojac run cli                      # build the app, then run it
 ```
 
 A native program that imports JavaScript links Node, so it is over 100 MB, and builds only for
-the platform neojac runs on. It reads its packages from the tree's `node_modules` as
-it runs.
+the platform neojac runs on. `neojac build cli` writes it in `dist/cli-<platform>/`, with the
+packages its code requires beside it.
 
 5. **In an app's space**, import the same way. A node space serves its `:pub` functions:
 

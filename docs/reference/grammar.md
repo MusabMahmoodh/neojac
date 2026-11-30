@@ -57,7 +57,7 @@ archetype ::= decorators "async"? ("union" | "struct" | "class" | "walker" | "ed
 
 enum_decl ::= decorators "enum" access_tag NAME (":" atomic_chain | "(" atomic_chain ("," atomic_chain)* ")")? ("{" (enum_member "," | module_code)* "}" | ";")
 
-test_decl ::= decorators "test" STRING? block
+test_decl ::= decorators "test" STRING* block
 
 docstring_target ::= STRING (test_decl | enum_decl | type_alias | global_vars | comptime_element | impl_def | module_code | default_element | decorated)
 
@@ -237,7 +237,7 @@ func_params ::= (("*" | "/" | param) ("," ("*" | "/" | param))* ","?)?
 
 lambda_expr ::= "lambda" ("(" func_params ")")? ("->" expression)? ("{" expression "}" | block)
 
-concurrent ::= ("flow" | "wait") walrus | walrus
+concurrent ::= ("flow" | "wait") concurrent | walrus
 
 ownership_prefix ::= ("own" | "lin" | "imm" | "&" "mut"?)?
 

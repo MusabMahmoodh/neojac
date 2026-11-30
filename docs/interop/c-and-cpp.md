@@ -15,6 +15,7 @@ neojac cc -target x86_64-linux-musl hello.c -o hello        # a static Linux pro
 neojac cc -target aarch64-linux-gnu.2.28 hello.c -o hello   # Linux, glibc 2.28 and later
 neojac c++ -target x86_64-windows-gnu app.cpp -o app.exe    # Windows
 neojac c++ -target aarch64-macos.15.0 app.cpp -o app        # macOS 15 and later
+neojac cc -target wasm32-wasi hello.c -o hello.wasm         # WebAssembly, for WASI
 ```
 
 These are the same compiler and linker `neojac build` uses for a program's [C modules](c-modules.md)
@@ -28,15 +29,24 @@ and its link. A program built with them is an ordinary native program for its ta
 | `x86_64-linux-gnu[.2.N]`, `aarch64-linux-gnu[.2.N]` | glibc | Dynamic, for glibc 2.N and later; 2.N from 2.17 (the default) to 2.44 |
 | `x86_64-windows-gnu` | mingw-w64 with the Universal CRT | `-mwindows` for a GUI program, `-municode` for `wmain`, `-shared` for a DLL |
 | `aarch64-macos[.N.M]`, `x86_64-macos[.N.M]` | libSystem | For macOS N.M and later; 14.0 is the default and the oldest |
+| `wasm32-wasi` | wasi-libc | C alone. A WASI command module (preview 1), which any WASI runtime runs |
 
 - `-target` also takes LLVM triples (`x86_64-unknown-linux-gnu`, `x86_64-w64-mingw32`,
-  `arm64-apple-macosx14.0`) and neojac's platform names (`linux-x86_64`).
+  `arm64-apple-macosx14.0`, `wasm32-wasip1`) and neojac's platform names (`linux-x86_64`).
 - Without `-target`, `cc` compiles for this machine; on Linux that is glibc 2.17.
 - A glibc version selects that release's headers and its link stubs: a function newer than the
   version asked for is not declared, and a program built for 2.17 references no symbol version
   newer than 2.17. It runs on that glibc and every later one.
 - C++ uses LLVM's libc++, linked statically: the program needs no C++ runtime on the machine it
-  runs on. `-std=c++23` with `<format>` and `<filesystem>` works on every target.
+  runs on. `-std=c++23` with `<format>` and `<filesystem>` works on every target but
+  `wasm32-wasi`, which no C++ runtime is built for.
+- WebAssembly has no shared libraries. C for a module that something else links, a
+  [wasm space](../apps/hosts.md#wasm) among them, is compiled with `-c` and archived with
+  `neojac ar`: `neojac cc -target wasm32-wasi -c tally.c -o tally.o`, then
+  `neojac ar rcs libtally.a tally.o`. What wasi-libc emulates and WASI lacks (signals, `mmap`,
+  `getpid`, process clocks) is declared once the source asks for it, as wasi-libc's headers say:
+  `-D_WASI_EMULATED_SIGNAL`, `-D_WASI_EMULATED_MMAN`, `-D_WASI_EMULATED_GETPID`,
+  `-D_WASI_EMULATED_PROCESS_CLOCKS`.
 - On macOS the toolchain carries stubs of libSystem and of the CoreFoundation, Foundation, Security
   and SystemConfiguration frameworks. For other frameworks, name an SDK to compile and link
   against: `-isysroot <sdk>`, or the `SDKROOT` environment variable. `SDKROOT` is taken by a
@@ -45,7 +55,11 @@ and its link. A program built with them is an ordinary native program for its ta
 
 | Message | Cause |
 |---|---|
-| `unsupported target '<t>': the architecture is x86_64 or aarch64` | Another architecture, or `wasm32-wasi`, which `cc` does not target |
+| `unsupported target '<t>': the architecture is x86_64, aarch64 or wasm32` | Another architecture |
+| `unsupported target '<t>': the OS is linux, windows, macos or wasi` | Another system |
+| `unsupported target '<t>': wasm32 is wasm32-wasi, and WASI is wasm32` | `wasm32` with another system, or WASI with another architecture |
+| `WASI has no shared libraries; link a module, or archive the objects` | `-shared` for `wasm32-wasi` |
+| `C++ is not built for wasm32-wasi` | A C++ link for `wasm32-wasi` |
 | `the oldest glibc neojac cc targets is 2.17` | A glibc version before 2.17 |
 | `glibc 2.N is not a glibc release neojac cc knows (2.17 to 2.44)` | A version past the newest |
 | `the oldest macOS neojac cc targets is 14.0` | A macOS version before 14.0 |
