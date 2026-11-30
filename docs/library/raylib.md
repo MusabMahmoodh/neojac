@@ -73,6 +73,17 @@ what differs where the window is a page.
 | A number: `PI`, `DEG2RAD`, `RAD2DEG`, `EPSILON` | An `f32` |
 | An enum's constant: `KEY_RIGHT`, `MOUSE_BUTTON_LEFT`, `FLAG_WINDOW_RESIZABLE`, `LOG_WARNING` | An `int`, given where the function takes one |
 
+To see what a function takes, import its name and ask for it where it stands, by line and
+column:
+
+```sh
+neojac query hover main.jac:9:5
+```
+
+```text
+(function) def DrawText(text: str | bytes | bytearray | ptr[i8] | None, posX: i32, posY: i32, fontSize: i32, color: Color) -> None
+```
+
 A name raylib has none of is E1145. How C declarations become Jac in general is in
 [C modules](../interop/c-modules.md#what-jac-binds-from-the-headers).
 

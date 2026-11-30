@@ -208,6 +208,7 @@ run game` as the same two from a terminal. Say plainly what you did not verify.
 | E1146 `is wired into ..., which never uses it` | A wire written ahead of the code: wire a name when a module uses it |
 | E2205 `edge rule ... admits nothing` | An `edge` rule with no wire under it yet: add it with its first wire |
 | E1145 `module 'raylib' has no ...` | Not a name of raylib 6.0: `neojac docs raylib` |
+| E1452 `'s' is Spark, ... and is bound here to Shot` | One local name for two types, often a loop variable used again: a local has one type, so name each (`spark`, `shot`) |
 | The page stays on its title screen | The start key was pressed and released inside one frame, or the canvas has no focus: click it, then hold the key |
 | The game works in the window and the page is blank or stops | It reads a file. Draw it in code |
 | Another program's browser closed | `neojac browse close --all` |
@@ -215,6 +216,8 @@ run game` as the same two from a terminal. Say plainly what you did not verify.
 ## Where to look things up
 
 - `neojac docs raylib`: the module, its types in Jac, a window and a page from one source.
+- `neojac query hover main.jac:<line>:<column>` on a raylib name you have imported: its
+  parameters and result, as Jac has them. There is no need to find raylib's header.
 - `neojac docs wasm`: a program in a page, and what raylib's window is there.
 - `neojac docs archwire`: layers, wires, spaces and apps.
 - `neojac skills starting-a-project`, `neojac skills testing-and-formatting`,
