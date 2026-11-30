@@ -26,9 +26,10 @@ For a page of forms, lists and buttons use `pages-and-components` instead, and f
   and images made in code (`GenImageColor`, `LoadTextureFromImage`) are the same in both.
 - **Three rules of the language that a game meets at once:**
   1. A record's `float` fields and raylib's results are `f32`; Jac's `float` is 64 bits, and
-     the two do not mix or assign (E1128, E1001). Keep the game's own numbers `float` and
-     convert at the edge: `dt = float(GetFrameTime());` coming in,
-     `Vector2(x=f32(x), y=f32(y))` or a literal going out. An integer or a literal is taken
+     the two do not mix or assign (E1128, E1001). Keep the game's own numbers `float`.
+     Going out needs nothing: a `float` given to a raylib function or to a record's field is
+     rounded to it (`Vector2(x=x, y=y)`, `DrawCircleV(at, radius, RED)`). Coming in is
+     converted: `dt = float(GetFrameTime());`, `float(v.x)`. An integer or a literal is taken
      wherever raylib wants a number.
   2. Many natural names are reserved (E0013), for a variable, a parameter or a field: `edge`,
      `node`, `walker`, `root`, `entry`, `exit`, `here`, `spawn`, `visit`, `wait`, `skip`,
@@ -202,7 +203,7 @@ run game` as the same two from a terminal. Say plainly what you did not verify.
 
 | Seen | Cause |
 |---|---|
-| E1001 `expected float, found f32`, or E1128 `mixes f32 and float` | raylib's number met the game's: `float(...)` coming in, `f32(...)` going out |
+| E1001 `expected float, found f32`, or E1128 `mixes f32 and float` | raylib's number met the game's: `float(...)` where it comes in. Going out to a raylib function or a record's field, a `float` needs nothing |
 | E0013 `'edge' is a keyword` | A reserved word as a name: rename it |
 | E2346 `is a name of ..., and no wire brings it` | A module uses another's name with no wire: the message gives the wire to add |
 | E1146 `is wired into ..., which never uses it` | A wire written ahead of the code: wire a name when a module uses it |

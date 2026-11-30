@@ -92,10 +92,11 @@ A name raylib has none of is E1145. How C declarations become Jac in general is 
 - **An `int` parameter takes an integer** and a `float` parameter a number of either kind:
   `DrawCircle(400, 225, 30, RED)`.
 - **A record's `float` fields are `f32`**, raylib's own width, and Jac's `float` is 64 bits. A
-  literal is whichever is asked for, so `player.x += 240.0 * dt` needs nothing. A variable or a
-  parameter that meets one is annotated `f32`, or converted where the two meet
-  (`dt = float(GetFrameTime());`): otherwise the two widths mix (E1128), or one is assigned
-  where the other is declared (E1001, `expected float, found f32`):
+  literal is whichever is asked for, so `player.x += 240.0 * dt` needs nothing, and a `float`
+  given to a raylib function or assigned to a record's field is rounded to `f32` by itself. A
+  variable or a parameter that meets one in an expression is annotated `f32`, or converted
+  where the two meet (`dt = float(GetFrameTime());`): otherwise the two widths mix (E1128), or
+  an `f32` is assigned where a `float` is declared (E1001, `expected float, found f32`):
 
   ```jac
   import from raylib { Rectangle }
@@ -206,7 +207,7 @@ them. What a page has of the window, option by option, is in
 | Seen | Cause |
 |---|---|
 | E1145, `module 'raylib' has no '...'` | The name is not raylib 6.0's, or it is a macro that is no constant: `GetMouseRay` is a macro for `GetScreenToWorldRay`, which is the name to import |
-| E1128, `mixes f32 and float`; E1001, `expected float, found f32` | A `float` variable met a record's field or raylib's result: annotate it `f32`, or convert with `float(...)` or `f32(...)` |
+| E1128, `mixes f32 and float`; E1001, `expected float, found f32` | A `float` variable met a record's field or raylib's result in an expression, or was assigned one: annotate it `f32`, or convert what comes in with `float(...)` |
 | The window opens and closes at once | The loop's condition is false at the start: `WindowShouldClose()` is true only after the user closes the window or presses Escape |
 | A key is seen held and never pressed | `IsKeyPressed` is true for one frame, the first the key is down in: test it once a frame, in the loop |
 | The page says `this browser cannot suspend a WebAssembly module` | The browser has no JavaScript Promise Integration |
