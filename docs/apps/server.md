@@ -705,7 +705,7 @@ compiles, and nothing is registered as the module starts.
 | Argument | Meaning |
 |---|---|
 | `method` | `HTTPMethod.GET`, `POST`, `PUT`, `PATCH` or `DELETE`, its five members: another is E1030. One path may have a function for each method. A request with a method the path has no function for is answered as one no route takes: a served page's file where a page is served at that path, else 404. |
-| `path` | Absolute: one that does not start with `/` does not compile |
+| `path` | Absolute: one that does not start with `/` does not compile. A segment written `{name}` takes that segment of a request's path, which is the parameter `name`'s value: `/orders/{id}` answers `/orders/42` |
 | `envelope` | `True`: the reply is the JSON envelope. `False`: the body is the function's result, which must be a `str` or a `Markup`. Left out, `False` for a function declared to return `Markup` and `True` for any other |
 | `produces` | The `Content-Type` of an unenveloped body. Left out, `text/html; charset=utf-8` for a function declared to return `Markup` and `text/plain` for any other |
 | `headers` | Headers an unenveloped body is sent with, a dict written at the decorator: what a page says of where it may be shown and what it may load (`Content-Security-Policy`, `X-Frame-Options`, `Cache-Control`). A refusal and a failure are the JSON envelope, sent with none of them |
@@ -745,6 +745,18 @@ curl 'http://127.0.0.1:8000/add?b=3'                        # 400: add: missing 
   `?utm_source=`) reaches a route as it reaches a page. A body's field that is no parameter's, a
   parameter with no default that is given no value, and a value of the wrong type are each 400,
   with the JSON envelope, as an endpoint's are.
+- **A segment of the path written `{name}`** gives the parameter `name` that segment of the
+  request's path, decoded (`%20` is a space), by the rule a query's value is given by; it is the
+  value whatever the query or the body says of the name. Each `{name}` is a parameter of the
+  function, or the program does not compile (E0109). A segment matches one that is not empty, so
+  `/orders/{id}` answers neither `/orders/` nor `/orders/4/2`, and a path written without one is
+  matched first: `/items/special` beside `/items/{n}` answers `/items/special` itself. Of two
+  paths with segments that both match, the one declared first answers. A `{` or `}` that is not a
+  whole segment `{name}`, or a name given twice, does not compile (E0109).
+- **What a segment gives is the caller's:** `%2F` decodes to a `/` inside the value and `..` is a
+  value like any, so a value used as a file's name is checked first. A parameter that is not a
+  `str`, `str | None` among them, is given the JSON the segment reads as (`null` is `None`). A
+  route's path is matched before a page's files, so `GET /{slug}` answers `/robots.txt` too.
 - **A body that is not a JSON object** is 400, `the request is not JSON` or `the request is not a
   JSON object`, after the access tag is checked.
 - **A `File` is given as its fields,** and is looked up and held to the function's `@accepts` as one

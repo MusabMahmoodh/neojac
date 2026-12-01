@@ -7,6 +7,16 @@ impl restspec(
     headers: dict[str, str] | None = None,
 ) {
     comptime assert len(path) > 0 and path[0] == "/", "@restspec's path starts with '/'";
+    comptime for hole in path_holes(path) {
+        comptime assert hole
+            != "", "a { or } in @restspec's path is a whole segment {name}: /orders/{id}";
+        comptime assert takes_param(
+            f, hole
+        ), "each {name} in @restspec's path is a parameter of the function";
+    }
+    comptime assert holes_distinct(
+        path_holes(path)
+    ), "each {name} in @restspec's path is named once";
     comptime for p in params(f) {
         comptime assert sendable(p.type), "@restspec's parameter '"
             + p.name
@@ -55,6 +65,7 @@ impl routes -> list[RestRoute] {
                     markup=n.value[5],
                     module=n.module,
                     name=n.name,
+                    parts=n.value[1].split("/"),
                     takes=takes,
                     texts=texts,
                     run=lambda (given: dict[str, any]) -> any {
@@ -76,11 +87,16 @@ impl route_of(method: str, path: str) -> RestRoute | None {
             return r;
         }
     }
+    for r in routes() {
+        if r.method.value == method and "{" in r.path and path_args(r, path) is not None {
+            return r;
+        }
+    }
     return None;
 }
 
 impl route_answer(
-    r: RestRoute, query: str, body: bytes, caller: str, trusted: bool
+    r: RestRoute, path: str, query: str, body: bytes, caller: str, trusted: bool
 ) -> tuple[int, str, bytes, dict[str, str]] {
     e = endpoint_named(r.module, r.name);
     no = refused(r.module, r.name, caller, trusted) if e is not None else None;
@@ -94,6 +110,9 @@ impl route_answer(
         (status, reply) = route_run(r, e, {}, caller, trusted);
     } else {
         (given, problem) = route_args(r, query, body);
+        for (name, text) in (path_args(r, path) or {}).items() {
+            given[name] = given_value(r, name, text);
+        }
         if problem != "" {
             (status, reply) = reply_fail(400, "rejected", problem);
         } else {
@@ -125,15 +144,7 @@ impl route_args(r: RestRoute, query: str, body: bytes) -> tuple[dict[str, any], 
         if name not in r.takes {
             continue;
         }
-        if name in r.texts {
-            given[name] = text;
-        } else {
-            try {
-                given[name] = json.loads(text);
-            } except (ValueError, RecursionError) {
-                given[name] = text;
-            }
-        }
+        given[name] = given_value(r, name, text);
     }
     if len(body) == 0 {
         return (given, "");
@@ -173,4 +184,89 @@ impl route_run(
         print(f"route {r.path} failed: {type(x).__name__}: {x}{raised_at(x)}");
         return reply_fail(500, "failed", r.path + " failed");
     }
+}
+
+impl path_args(r: RestRoute, path: str) -> dict[str, str] | None {
+    asked = path.split("/");
+    if len(asked) != len(r.parts) {
+        return None;
+    }
+    out: dict[str, str] = {};
+    for (mine, theirs) in zip(r.parts, asked) {
+        if len(mine) > 2 and mine[0] == "{" and mine[len(mine) - 1] == "}" {
+            if theirs == "" {
+                return None;
+            }
+            out[mine[1:len(mine) - 1]] = urllib.parse.unquote(theirs);
+        } elif mine != theirs {
+            return None;
+        }
+    }
+    return out;
+}
+
+impl given_value(r: RestRoute, name: str, text: str) -> any {
+    if name in r.texts {
+        return text;
+    }
+    try {
+        return json.loads(text);
+    } except (ValueError, RecursionError) {
+        return text;
+    }
+}
+
+impl path_holes(path: str) -> list[str] {
+    holes: list[str] = [];
+    seg = "";
+    braces = 0;
+    i = 0;
+    while i <= len(path) {
+        if i == len(path) or path[i] == "/" {
+            if braces == 2 and len(seg) > 2 and seg[0] == "{" and seg[len(seg) - 1] == "}" {
+                name = "";
+                k = 1;
+                while k < len(seg) - 1 {
+                    name = name + seg[k];
+                    k += 1;
+                }
+                holes = holes + [name];
+            } elif braces > 0 {
+                holes = holes + [""];
+            }
+            seg = "";
+            braces = 0;
+        } else {
+            seg = seg + path[i];
+            if path[i] == "{" or path[i] == "}" {
+                braces += 1;
+            }
+        }
+        i += 1;
+    }
+    return holes;
+}
+
+impl holes_distinct(holes: list[str]) -> bool {
+    a = 0;
+    while a < len(holes) {
+        b = a + 1;
+        while b < len(holes) {
+            if holes[a] == holes[b] {
+                return False;
+            }
+            b += 1;
+        }
+        a += 1;
+    }
+    return True;
+}
+
+impl takes_param(f: Callable, name: str) -> bool {
+    comptime for p in params(f) {
+        if p.name == name {
+            return True;
+        }
+    }
+    return False;
 }
