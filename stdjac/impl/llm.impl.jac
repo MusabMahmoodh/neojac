@@ -45,6 +45,17 @@ impl opens_turn(m: Message) -> bool {
     return m.role == "user" and not any([p.kind == PartKind.TOOL_RESULT for p in m.parts]);
 }
 
+impl tool_args(u: Part) -> any {
+    if u.input == "" {
+        return {};
+    }
+    try {
+        return json.loads(u.input);
+    } except json.JSONDecodeError {
+        return None;
+    }
+}
+
 impl latest_turns(history: list[Message], most: int) -> list[Message] {
     cut = len(history);
     used = 0;
@@ -131,7 +142,7 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
         uses = [p for p in said.parts if p.kind == PartKind.TOOL_CALL];
         if len(uses) > 0 {
             for u in uses {
-                given: any = json.loads(u.input) if u.input != "" else {};
+                given = tool_args(u);
                 yield ByEvent(
                     kind=ByEventKind.TOOL_CALL,
                     tool=u.name,
@@ -306,8 +317,13 @@ impl LLM.run_tool(named: dict[str, ByTool], u: Part) -> Part {
         out.failed = True;
         return out;
     }
+    given = tool_args(u);
+    if given is None {
+        out.text = "the tool was not run: its arguments are not JSON";
+        out.failed = True;
+        return out;
+    }
     try {
-        given: any = json.loads(u.input) if u.input != "" else {};
         r = named[u.name].call(given);
         out.text = r if isinstance(r, str) else json.dumps(r);
     } except Exception as e {
