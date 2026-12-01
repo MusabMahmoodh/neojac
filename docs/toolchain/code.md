@@ -37,6 +37,7 @@ It serves until it is interrupted. It opens no browser: open the address in one,
 | At or under a directory with an `archwire.jac` | That project, from the directory that holds the `archwire.jac` |
 | Under a `jac.toml` with no `archwire.jac` | The directory that holds the `jac.toml`, with nothing drawn |
 | Anywhere else | The directory it is run in, with nothing drawn |
+| [Hosted](#hosted-for-someone-elses-browser), with `--secret` | The directory it is run in, and never one above it: its host says where the workspace is. With no `archwire.jac` there, nothing is drawn |
 
 **A directory with no `archwire.jac` is opened as it is.** Nothing is written: no `jac.toml`, no
 `archwire.jac`, no module. The page says there is no architecture yet, and everything else of it
