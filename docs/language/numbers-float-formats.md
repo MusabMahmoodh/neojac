@@ -121,7 +121,7 @@ with entry {
     t[0] = 0.5;
     t[1] = t[0];
     t[2] = f8e5m2(0.5);
-    y: float = t[0];
+    y: f16 = t[0];
 }
 ```
 
@@ -130,5 +130,5 @@ with entry {
 | E1475 | A format is used as the type of something other than a tensor's or a `ptr`'s element. |
 | E1476 | A conversion's value is used other than by storing it as an element. |
 | E1477 | An element is given something other than its own format's conversion. |
-| E1001 | An element, which reads as an `f32`, is given where a `float` is wanted. Write `float(t[0])`. |
+| E1001 | An element, which reads as an `f32`, is given where a narrower float is wanted. Write `f16(t[0])`. |
 | E1540 | A format is used in a space whose host does not have it. |

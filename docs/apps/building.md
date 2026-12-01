@@ -33,7 +33,7 @@ neojac build cli -o cli --release  # an app's program, as a program's build take
 |---|---|
 | `neojac build [<app>...] [--profile <profile>] [--place <directory>] [<option>...]` | Builds the apps named, or every app, and prints each artifact's path |
 | `neojac run <app> [--fresh] [--profile <profile>] [--place <directory>] [<option>...] [-- <argument>...]` | Builds one app as `build` does, then runs it in its own place with the arguments after `--`; the status it ends with is the app's |
-| `neojac dev <app> [--listen <address>] [--fresh] [--profile <profile>] [--place <directory>] [-- <argument>...]` | Builds one app, starts it, and from then on builds again what each edit reaches ([below](#working-on-an-app)) |
+| `neojac dev <app> [--listen <address \| port>] [--fresh] [--profile <profile>] [--place <directory>] [-- <argument>...]` | Builds one app, starts it, and from then on builds again what each edit reaches ([below](#working-on-an-app)) |
 | `neojac check [<app>...] [--profile <profile>] [--place <directory>]` | Checks the apps named, or every app and every space no app holds: each program an app is, on its host, as its build compiles it ([check](../toolchain/check.md#checking-a-project)) |
 | `neojac check [<app>] --space <space>` | Checks one space's modules on its host: the app's program of it, with the app's plan, or the space alone |
 | `neojac emit-js <space> -o <dir> [--app <app>]` | Writes a JavaScript space's compiled modules (browser, node, hermes); with `--app`, as that app's build writes them, with its plan |
@@ -368,7 +368,8 @@ style sheet, so an edit to its backend bundles nothing.
 
 ```sh
 neojac dev web                           # the page is at http://127.0.0.1:8000/
-neojac dev web --listen 127.0.0.1:9000   # somewhere else
+neojac dev web --listen 9000             # at another port
+neojac dev web --listen 0.0.0.0:9000     # at another address
 neojac dev web --fresh -- --verbose      # no data, and the app's own arguments
 ```
 
@@ -401,7 +402,8 @@ does when its plugin names a `serve` script. The page served is the space whose 
 app serves; its other pages are bundled, and served by the program, as in the built app.
 
 - **Where things are.** The dev server listens at `--listen` (`127.0.0.1:8000` without it), and
-  the app's program at a free port of its own.
+  the app's program at a free port of its own. `--listen` takes an address with its port, or a
+  port alone, which is that port at `127.0.0.1`.
 - **What the program still answers.** The dev server asks the program first for every request that
   is not its own, and serves what the program answers 404 to a GET for. So the app's endpoints,
   routes and other pages answer as in the built app.
@@ -490,7 +492,7 @@ local_users = true
 | `[apps.<app>]` | `profiles` | [Above](#several-arrangements-in-one-artifact) |
 | `[apps.<app>.remote]` | A URL for each space the app reaches and does not run | [Crossings](crossings.md#where-the-other-space-is) |
 | `[apps.<app>.window]` | `title`, `width`, `height`, `min_width`, `min_height` | [Hosts](hosts.md#desktop-apps) |
-| `[spaces.<space>]` | `base`, `npm` | [UI plugins and bundlers](ui-bindings.md#choosing-a-spaces-plugins), [Packages](../toolchain/packages.md#which-tree-a-spaces-imports-use) |
+| `[spaces.<space>]` | `base`, `npm`, `files` | [UI plugins and bundlers](ui-bindings.md#choosing-a-spaces-plugins), [Packages](../toolchain/packages.md#which-tree-a-spaces-imports-use) |
 | `[spaces.<space>.ui]`, `[spaces.<space>.bundler]` | The `ui` plugin and the `bundler` plugin a JavaScript space is built with, and the bundler's settings | [UI plugins and bundlers](ui-bindings.md#choosing-a-spaces-plugins) |
 | `[<abstraction>]`, `[<abstraction>.<plugin>]` | The plugin that carries out an abstraction (`store`, `auth`, `transport`, `llm`, `jobs`, `schedule`, `limits`, `files`, `mail`), the abstraction's own settings (`[auth] local_users`), and each listed plugin's settings | [Plugins](plugins.md) |
 

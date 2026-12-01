@@ -72,6 +72,9 @@ moves.
 - **A borrowing parameter takes a borrow or a bare name**: `peek(&a)` and
   `peek(a)` both lend `a` to `def peek(b: &Buffer)`. Lending `&a` to a
   `&mut` parameter is E1328: write `&mut a`.
+- **A shared borrow is not lent on mutably** (E1331): with `b: &Buffer`,
+  `bump(&mut b)` and `bump(b)` to `def bump(b: &mut Buffer)` would change
+  what `b` was lent to read.
 - **A mutable borrow reaches storage**: `&mut x` of an `int` local is E1330,
   since a scalar is copied. Lend what holds it (an object, a list, a struct
   variable).
@@ -441,6 +444,7 @@ def cut_by_call(head: Link, other: Link) -> Link | None {
 | E1323 | A borrow starts at a managed local. |
 | E1328 | `&x` is lent to a `&mut` parameter. |
 | E1330 | `&mut` of a scalar, which is copied. |
+| E1331 | A shared borrow is lent on mutably. |
 
 ## Differences from Python and the reference design
 

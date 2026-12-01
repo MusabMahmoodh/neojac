@@ -53,19 +53,22 @@ Any other function of `math` is not a kernel's:
 In a kernel these names are generic over the float type. Of a `float` argument
 a function is computed in binary64. Of an `f32` it is computed in binary32, by
 musl's single-precision routine (some of which use a double inside, as
-musl's do).
+musl's do), where the function has an `f32` form and every float argument is an
+`f32`.
 
-| Has an `f32` form | No `f32` form (`E1431`) |
+| Has an `f32` form | No `f32` form |
 |---|---|
 | the instructions: `sqrt`, `fabs`, `copysign`, `fma`, `floor`, `ceil`, `trunc` | |
 | `exp`, `expm1`, `log`, `pow`, `sin`, `cos`, `tanh` | `log1p`, `log2`, `log10`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `hypot` |
 
-Where a function has no `f32` form, convert: `f32(math.tan(float(x)))`. The two
-float types do not mix in one call: `math.pow(x, d)` of an `f32` and a `float`
-is `E1128`.
+Any other call is the `float` function: an `f32` given to a function with no
+`f32` form widens, as it does to any `float` parameter
+([Narrow floats](../language/numbers-floats.md#a-narrower-float-widens)), and so
+do the arguments of a call that has an `f32` and a `float` among them. It gives
+a `float`, which an `f32` takes narrowed by name: `f32(math.tan(x))`.
 
 ```jac
-# expect: E1431, E1128, E5090, E1540
+# expect: E1001 x2, E5090, E1540
 import math;
 import from accel { tensor, kernel }
 
@@ -82,8 +85,8 @@ with entry {
 ```
 
 ```text
-main.jac:6:14: error[E1431]: math.log1p() has no form for f32: math's functions take floats, and f32s where they have an f32 form (float(x) converts)
-main.jac:7:31: error[E1128]: 'math.pow()' mixes f32 and float; convert one side
+main.jac:6:14: error[E1001]: expected f32, found float
+main.jac:7:14: error[E1001]: expected f32, found float
 main.jac:8:15: error[E5090]: neojac does not support a kernel calling math.log() of these arguments yet
 main.jac:9:15: error[E1540]: gamma() needs module state that can change, which a kernel run for each index does not provide (in narrow)
 ```
@@ -152,8 +155,8 @@ with entry {
 5.479184 True
 ```
 
-A function with no `f32` form is refused of an `f32` in ordinary code too
-(`E1431`).
+Ordinary code calls them the same way: an `f32` form of `f32`s, and the `float`
+function of anything else.
 
 ## Accuracy
 

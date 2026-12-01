@@ -5,7 +5,7 @@ impl static_file(
         raise ValueError("static_file needs the directory it serves");
     }
     served = os.path.realpath(top);
-    full = os.path.realpath(os.path.join(served, path.lstrip("/")));
+    full = os.path.realpath(os.path.join(served, urllib.parse.unquote(path).lstrip("/")));
     under = False;
     try {
         under = os.path.commonpath([served, full]) == served;
@@ -34,7 +34,7 @@ impl held_file(
     space: str, path: str, headers: dict[str, str] = {}, routes: list[str] = []
 ) -> Response {
     kept: list[str] = [];
-    for part in path.split("/") {
+    for part in urllib.parse.unquote(path).split("/") {
         if part == ".." {
             if len(kept) == 0 {
                 return page_answer("", None, None, path, headers, []);

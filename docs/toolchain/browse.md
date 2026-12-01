@@ -33,6 +33,12 @@ A page that renders in JavaScript shows nothing to `curl`. `snapshot` shows what
 - A session keeps nothing once it is closed. `state save` writes its cookies and local storage to a file a later session loads ([below](#cookies-storage-and-saved-state)).
 - A URL with no scheme is `https://`, and `http://` for `localhost`, `127.…` and `[::1]`.
 - A command other than `open` with no session open is an error. `close` with none does nothing.
+- **An agent has its own sessions.** A coding agent that `neojac code` or `neojac turns` started
+  runs as the owner of the sessions it starts (`NEOJAC_BROWSE_OWNER`, one for each session of
+  work in each project). Its commands with no `--session` are its own session's, its
+  `session list` and `close --all` are of the sessions it started, and a session another started
+  is refused by name (`the session '<name>' is not this agent's`). Run by a person, with no
+  owner, `neojac browse` lists and closes every session, an agent's among them.
 
 ## The browser
 
