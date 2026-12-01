@@ -338,3 +338,7 @@ impl Anthropic.ask(request: ModelRequest) -> Iterator[ByEvent] {
     used.cost = cost_of(used, self.rates);
     yield ByEvent(kind=ByEventKind.DONE, value=ModelReply(message=said, stop=stop, usage=used));
 }
+
+impl Anthropic.reads -> Reads {
+    return Reads(kinds=self.kinds, most=self.files_bytes, files=self.files_count);
+}

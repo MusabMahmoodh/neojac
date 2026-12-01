@@ -22,7 +22,6 @@ impl llm(
     conversation: list[Message] | None = None,
     select: any = 1,
     intent: str = "",
-    media: any = None,
 ) -> LLM {
     return LLM(
         max_tokens=max_tokens,
@@ -35,38 +34,65 @@ impl llm(
         conversation=conversation,
         select=select,
         intent=intent,
-        media=media,
     );
 }
 
-impl media_parts(given: any) -> list[Part] {
-    out: list[Part] = [];
-    if given is None {
-        return out;
-    }
-    for v in (given if isinstance(given, list) else [given]) {
-        ctype = "";
-        data = b"";
-        if isinstance(v, bytes) {
-            data = v;
-            for (t, head) in MEDIA_BEGINS.items() {
-                if data.startswith(head) {
-                    ctype = t;
-                }
-            }
-        } elif hasattr(v, "ctype") and hasattr(v, "read") {
-            data = v.read();
-            ctype = str(v.ctype);
+impl kind_most(kinds: dict[str, int], ctype: str) -> int {
+    for said in [ctype, ctype.split("/")[0] + "/*", "*/*"] {
+        if said in kinds {
+            return kinds[said];
         }
-        if ctype not in MEDIA_BEGINS {
+    }
+    return -1;
+}
+
+impl shown_files(call: ByCall, reads: Reads) -> list[Part] {
+    parts: list[Part] = [];
+    if len(call.files) == 0 {
+        return parts;
+    }
+    if len(reads.kinds) == 0 {
+        raise ByError(
+            f"{call.name}: its arguments hold {len(call.files)} "
+            f"{'file' if len(call.files) == 1 else 'files'}, and the model's plugin reads none",
+        );
+    }
+    if reads.files > 0 and len(call.files) > reads.files {
+        raise ByError(
+            f"{call.name}: its arguments hold {len(call.files)} files, and the model reads "
+            f"{reads.files} at most in one request",
+        );
+    }
+    total = 0;
+    for (name, held) in call.files.items() {
+        f: File = held;
+        most = kind_most(reads.kinds, f.ctype);
+        if most < 0 {
             raise ByError(
-                "media is a File or bytes of a PNG, JPEG, GIF or WebP image or a PDF, and this is "
-                    + (ctype if ctype != "" else type(v).__name__),
+                f"{call.name}: {name} is {f.ctype}, which the model does not read: it reads "
+                f"{', '.join(sorted(reads.kinds.keys()))}",
             );
         }
-        out.append(Part(kind=PartKind.MEDIA, data=data, ctype=ctype));
+        if f.size > most {
+            raise ByError(
+                f"{call.name}: {name} is {f.size} bytes of {f.ctype}, and the model reads {most} "
+                f"at most",
+            );
+        }
+        total += f.size;
+        if reads.most > 0 and total > reads.most {
+            raise ByError(
+                f"{call.name}: its files are more than the {reads.most} bytes the model reads in "
+                f"one request",
+            );
+        }
     }
-    return out;
+    for (name, held) in call.files.items() {
+        f: File = held;
+        parts.append(Part(kind=PartKind.TEXT, text=name + ":"));
+        parts.append(Part(kind=PartKind.MEDIA, name=name, data=f.read(), ctype=f.ctype));
+    }
+    return parts;
 }
 
 impl kept_message(m: Message) -> Message {
@@ -114,12 +140,18 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
         system = self.system_prompt + "\n\n" + system;
     }
     system += "\n\nThe user message holds the arguments, as JSON.";
+    if len(call.files) > 0 {
+        system += " A file among them is an object that says its name here (\"file\"), its size "
+            "and its type; each file follows the arguments, after its name.";
+    }
     kept = self.conversation;
     before: list[Message] = list(kept) if kept is not None else [];
+    asked = model();
     turn: list[Message] = [
         Message(
             role="user",
-            parts=[Part(kind=PartKind.TEXT, text=json.dumps(call.args))] + media_parts(self.media),
+            parts=[Part(kind=PartKind.TEXT, text=json.dumps(call.args))]
+                + shown_files(call, asked.reads()),
         ),
     ];
     tools: list[ModelTool] = [];
@@ -128,7 +160,6 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
         named[t.name] = t;
         tools.append(ModelTool(name=t.name, doc=t.doc, schema=t.schema));
     }
-    asked = model();
     total = ByUsage();
     whole = "";
     tries = 0;
@@ -312,6 +343,7 @@ impl LLM.choose(choice: ByChoice) -> list[int] {
                 "options": "Where it may go: each option's number, the node there, and the edges "
                     "that lead to it, each with what its type means.",
             },
+            files=choice.files,
             result_schema={"type": "array", "items": {"type": "integer"}},
             decode=None,
         ),

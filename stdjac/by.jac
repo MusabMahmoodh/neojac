@@ -4,10 +4,12 @@ import from jaclang.comptime {
     args_type,
     fields,
     get_field,
+    holds,
     kind,
     members,
     only_reads,
     params,
+    returns,
     sendable,
     type_args,
 }
@@ -26,11 +28,19 @@ obj:pub ByTool {
         alone: bool = True;
 }
 
+obj:pub Shown {
+    has value: any,
+        files: list[tuple[any, dict[str, any]]] = [];
+}
+
+obj:pub NoFile {}
+
 obj:pub ByCall {
     has name: str,
         doc: str = "",
         args: dict[str, any] = {},
         arg_docs: dict[str, str] = {},
+        files: dict[str, any] = {},
         result_schema: dict[str, any] = {},
         decode: Callable[[any], any] | None = None;
 }
@@ -43,7 +53,8 @@ obj:pub ByChoice {
     has name: str,
         asker: dict[str, any] = {},
         at: dict[str, any] = {},
-        options: list[dict[str, any]] = [];
+        options: list[dict[str, any]] = [],
+        files: dict[str, any] = {};
 }
 
 obj:pub ByChooser {
@@ -51,7 +62,7 @@ obj:pub ByChooser {
 }
 
 obj:pub ByWay {
-    has of: Callable[[any], dict[str, any] | None];
+    has of: Callable[[any], Shown | None];
 }
 
 obj:pub ByStreams {
@@ -64,21 +75,25 @@ def:pub schema[T] -> dict[str, any];
 def schema_in[T](within: list[any]) -> dict[str, any];
 def object_schema[T](within: list[any]) -> dict[str, any];
 def:pub described(schema: dict[str, any], doc: str) -> dict[str, any];
-def:pub by_tool(comptime f: any, name: str) -> ByTool;
-def:pub by_method[T](comptime m: any, target: T, name: str) -> ByTool;
-def:pub by_call[R](comptime f: any, name: str, b: dyn By, args: dict[str, any]) -> R;
-def docs_of(comptime f: any, args: dict[str, any]) -> dict[str, str];
+comptime NO_FILE: str = "a File is shown to a model, which makes none: a `by` function's result "
+    "holds no File, and neither does a tool's parameter or result";
+def:pub shown[F, T](v: T) -> Shown;
+def named(parts: list[Shown]) -> dict[str, any];
+def:pub by_tool[F](comptime f: any, name: str) -> ByTool;
+def:pub by_method[F, T](comptime m: any, target: T, name: str) -> ByTool;
+def:pub by_call[R, F](comptime f: any, name: str, b: dyn By, args: dict[str, Shown]) -> R;
+def docs_of(comptime f: any, args: dict[str, Shown]) -> dict[str, str];
 def:pub by_stream(
-    comptime f: any, name: str, b: dyn ByStreams, args: dict[str, any]
+    comptime f: any, name: str, b: dyn ByStreams, args: dict[str, Shown]
 ) -> Iterator[ByEvent];
-def:pub by_shown[T](x: T, name: str, means: str) -> dict[str, any];
-def:pub by_way[E](name: str, means: str) -> ByWay;
-def:pub by_choose[N: Node](
+def:pub by_shown[F, T](x: T, name: str, means: str) -> Shown;
+def:pub by_way[E, F](name: str, means: str) -> ByWay;
+def:pub by_choose[F, N: Node](
     chooser: dyn ByChooser,
     name: str,
-    asker: dict[str, any],
+    asker: Shown,
     at: Node,
-    at_shown: dict[str, any],
+    at_shown: Shown,
     kind: str,
     means: str,
     options: list[N],

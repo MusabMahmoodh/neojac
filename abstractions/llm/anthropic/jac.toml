@@ -5,5 +5,5 @@ kind = "plugin"
 
 [plugin]
 fills = "llm"
-interface_ver = 1
+interface_ver = 2
 class = "anthropic.model.Anthropic"

@@ -16,6 +16,7 @@ import from llm.contract {
     ModelRequest,
     Part,
     PartKind,
+    Reads,
     Stop,
 }
 
@@ -34,7 +35,16 @@ obj OpenAI(Model) {
         timeout: int = 60,
         retries: int = 0,
         rates: dict[str, list[float]] = {},
-        pdf_part: str = "file";
+        pdf_part: str = "file",
+        kinds: dict[str, int] = {
+            "image/png": 20971520,
+            "image/jpeg": 20971520,
+            "image/gif": 20971520,
+            "image/webp": 20971520,
+            "application/pdf": 25165824,
+        },
+        files_bytes: int = 33554432,
+        files_count: int = 500;
 
     has given_key: str postinit;
 
@@ -44,4 +54,5 @@ obj OpenAI(Model) {
     def read_events(r: any) -> Iterator[ByEvent];
 
     def ask(request: ModelRequest) -> Iterator[ByEvent];
+    def reads -> Reads;
 }

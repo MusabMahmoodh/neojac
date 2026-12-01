@@ -95,6 +95,9 @@ them:
   32 MiB it has not kept, is kept as it is made.
 - **A file an endpoint returns and no node keeps** is there for the caller to read, for an hour at
   least: a report to download. A sweep then takes it out ([below](#when-a-file-goes)).
+- **Showing a file to a model keeps nothing.** A `File` in a `by` function's arguments is given
+  to the model as the file it is, from where the program holds it
+  ([`by`](../language/by-and-sem.md#a-file-among-the-arguments)).
 - **An address made by hand names nothing.** `"/__jac/files/" + f.id` is no file until the file is
   kept: `f.url()` keeps it.
 

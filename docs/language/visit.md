@@ -208,7 +208,7 @@ conforming to `ByChooser`, an [interface](interfaces.md) imported from `stdjac`:
 | Name | What it is |
 |---|---|
 | `ByChooser` | The interface: `def choose(choice: ByChoice) -> list[int] abst;` |
-| `ByChoice` | What is to be chosen: `name: str`, `asker: dict[str, any]`, `at: dict[str, any]`, `options: list[dict[str, any]]` |
+| `ByChoice` | What is to be chosen: `name: str`, `asker: dict[str, any]`, `at: dict[str, any]`, `options: list[dict[str, any]]`, and `files: dict[str, any]`, each `File` those hold by the name it has in them ([a file among the arguments](by-and-sem.md#a-file-among-the-arguments)) |
 
 What the statement does:
 

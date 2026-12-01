@@ -83,10 +83,49 @@ impl described(schema: dict[str, any], doc: str) -> dict[str, any] {
     return out;
 }
 
-impl by_tool(comptime f: any, name: str) -> ByTool {
+impl shown[F, T](v: T) -> Shown {
+    out = Shown(value=encode[T](v));
+    comptime if holds(T, F) {
+        each_sent[T, F](
+            v, out.value, lambda (f: F, was: dict[str, any]) { out.files.append((f, was)) }
+        );
+    }
+    return out;
+}
+
+impl named(parts: list[Shown]) -> dict[str, any] {
+    files: dict[str, any] = {};
+    for part in parts {
+        for (f, was) in part.files {
+            name = "";
+            for (k, held) in files.items() {
+                if held is f {
+                    name = k;
+                }
+            }
+            if name == "" {
+                name = f"file-{len(files) + 1}";
+                files[name] = f;
+            }
+            rest = dict(was);
+            was.clear();
+            was["file"] = name;
+            for (k, x) in rest.items() {
+                if k != "id" {
+                    was[k] = x;
+                }
+            }
+        }
+    }
+    return files;
+}
+
+impl by_tool[F](comptime f: any, name: str) -> ByTool {
     props: dict[str, any] = {};
     required: list[str] = [];
+    comptime assert not holds(returns(f), F), NO_FILE;
     comptime for p in params(f) {
+        comptime assert not holds(p.type, F), NO_FILE;
         props[p.name] = described(schema[p.type](), p.doc);
         comptime if not p.has_default {
             required.append(p.name);
@@ -104,10 +143,12 @@ impl by_tool(comptime f: any, name: str) -> ByTool {
     );
 }
 
-impl by_method[T](comptime m: any, target: T, name: str) -> ByTool {
+impl by_method[F, T](comptime m: any, target: T, name: str) -> ByTool {
     props: dict[str, any] = {};
     required: list[str] = [];
+    comptime assert not holds(returns(m), F), NO_FILE;
     comptime for p in params(m) {
+        comptime assert not holds(p.type, F), NO_FILE;
         props[p.name] = described(schema[p.type](), p.doc);
         comptime if not p.has_default {
             required.append(p.name);
@@ -125,15 +166,18 @@ impl by_method[T](comptime m: any, target: T, name: str) -> ByTool {
     );
 }
 
-impl by_call[R](comptime f: any, name: str, b: dyn By, args: dict[str, any]) -> R {
+impl by_call[R, F](comptime f: any, name: str, b: dyn By, args: dict[str, Shown]) -> R {
     arg_docs = docs_of(f, args);
+    comptime assert not holds(R, F), NO_FILE;
     comptime if sendable(R) {
+        files = named(list(args.values()));
         out = b.invoke(
             ByCall(
                 name=name,
                 doc=__sem(f),
-                args=args,
+                args={k: v.value for (k, v) in args.items()},
                 arg_docs=arg_docs,
+                files=files,
                 result_schema=schema[R](),
                 decode=lambda (v: any) -> any { return decode[R](v); },
             ),
@@ -145,7 +189,7 @@ impl by_call[R](comptime f: any, name: str, b: dyn By, args: dict[str, any]) -> 
     }
 }
 
-impl docs_of(comptime f: any, args: dict[str, any]) -> dict[str, str] {
+impl docs_of(comptime f: any, args: dict[str, Shown]) -> dict[str, str] {
     arg_docs: dict[str, str] = {};
     comptime for p in params(f) {
         if p.doc != "" and p.name in args {
@@ -156,38 +200,51 @@ impl docs_of(comptime f: any, args: dict[str, any]) -> dict[str, str] {
 }
 
 impl by_stream(
-    comptime f: any, name: str, b: dyn ByStreams, args: dict[str, any]
+    comptime f: any, name: str, b: dyn ByStreams, args: dict[str, Shown]
 ) -> Iterator[ByEvent] {
-    return b.stream(ByCall(name=name, doc=__sem(f), args=args, arg_docs=docs_of(f, args)));
+    files = named(list(args.values()));
+    return b.stream(
+        ByCall(
+            name=name,
+            doc=__sem(f),
+            args={k: v.value for (k, v) in args.items()},
+            arg_docs=docs_of(f, args),
+            files=files,
+        ),
+    );
 }
 
-impl by_shown[T](x: T, name: str, means: str) -> dict[str, any] {
+impl by_shown[F, T](x: T, name: str, means: str) -> Shown {
     held: dict[str, any] = {};
     docs: dict[str, str] = {};
+    out = Shown(value=None);
     comptime for f in fields(T) {
         comptime if sendable(f.type) {
-            held[f.name] = encode(get_field(x, f.name));
+            part = shown[F](get_field(x, f.name));
+            held[f.name] = part.value;
+            out.files.extend(part.files);
             if f.doc != "" {
                 docs[f.name] = f.doc;
             }
         }
     }
-    out: dict[str, any] = {"type": name, "fields": held};
+    said: dict[str, any] = {"type": name, "fields": held};
     if means != "" {
-        out["means"] = means;
+        said["means"] = means;
     }
     if len(docs) > 0 {
-        out["field_docs"] = docs;
+        said["field_docs"] = docs;
     }
+    out.value = said;
     return out;
 }
 
-impl by_way[E](name: str, means: str) -> ByWay {
+impl by_way[E, F](name: str, means: str) -> ByWay {
     return ByWay(
-        of=lambda (e: any) -> dict[str, any] | None {
+        of=lambda (e: any) -> Shown | None {
             try {
                 way: E = e;
-                return by_shown(way, name, means);
+                return by_shown[F](way, name, means);
             } except TypeError {
                 return None;
             }
@@ -195,12 +252,12 @@ impl by_way[E](name: str, means: str) -> ByWay {
     );
 }
 
-impl by_choose[N: Node](
+impl by_choose[F, N: Node](
     chooser: dyn ByChooser,
     name: str,
-    asker: dict[str, any],
+    asker: Shown,
     at: Node,
-    at_shown: dict[str, any],
+    at_shown: Shown,
     kind: str,
     means: str,
     options: list[N],
@@ -210,24 +267,31 @@ impl by_choose[N: Node](
         return [];
     }
     leaving = [edge at -->];
-    shown: list[dict[str, any]] = [];
+    parts: list[Shown] = [asker, at_shown];
+    seen: list[dict[str, any]] = [];
     for (i, n) in enumerate(options) {
-        via: list[dict[str, any]] = [];
+        via: list[any] = [];
         there: Node = n;
         for e in leaving {
             if rt_edge_dst(e) is there {
                 for w in ways {
                     said = w.of(e);
                     if said is not None {
-                        via.append(said);
+                        via.append(said.value);
+                        parts.append(said);
                         break;
                     }
                 }
             }
         }
-        shown.append({"option": i, "node": by_shown(n, kind, means), "edges": via});
+        option = by_shown[F](n, kind, means);
+        parts.append(option);
+        seen.append({"option": i, "node": option.value, "edges": via});
     }
-    picked = chooser.choose(ByChoice(name=name, asker=asker, at=at_shown, options=shown));
+    files = named(parts);
+    who: dict[str, any] = asker.value;
+    place: dict[str, any] = at_shown.value;
+    picked = chooser.choose(ByChoice(name=name, asker=who, at=place, options=seen, files=files));
     taken: list[N] = [];
     for i in picked {
         if 0 <= i and i < len(options) and options[i] not in taken {

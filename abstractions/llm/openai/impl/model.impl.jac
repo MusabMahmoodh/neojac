@@ -2,11 +2,13 @@ impl api_messages(m: Message, pdf_part: str) -> list[dict[str, any]] {
     out: list[dict[str, any]] = [];
     text = "";
     calls: list[any] = [];
-    media: list[any] = [];
+    content: list[any] = [];
+    shows = False;
     kept: dict[str, any] = {};
     for p in m.parts {
         if p.kind == PartKind.TEXT {
             text += p.text;
+            content.append({"type": "text", "text": p.text});
         } elif p.kind == PartKind.TOOL_CALL {
             calls.append({
                 "id": p.id,
@@ -19,10 +21,14 @@ impl api_messages(m: Message, pdf_part: str) -> list[dict[str, any]] {
             kept[p.id] = json.loads(p.text);
         } elif p.kind == PartKind.MEDIA {
             url = "data:" + p.ctype + ";base64," + base64.b64encode(p.data).decode("ascii");
+            shows = True;
             if p.ctype == "application/pdf" and pdf_part == "file" {
-                media.append({"type": "file", "file": {"filename": "file.pdf", "file_data": url}});
+                content.append({
+                    "type": "file",
+                    "file": {"filename": (p.name or "file") + ".pdf", "file_data": url},
+                });
             } else {
-                media.append({"type": "image_url", "image_url": {"url": url}});
+                content.append({"type": "image_url", "image_url": {"url": url}});
             }
         }
     }
@@ -37,9 +43,7 @@ impl api_messages(m: Message, pdf_part: str) -> list[dict[str, any]] {
             said["tool_calls"] = calls;
         }
         out.append(said);
-    } elif len(media) > 0 {
-        content: list[any] = [{"type": "text", "text": text}];
-        content.extend(media);
+    } elif shows {
         out.append({"role": m.role, "content": content});
     } elif text != "" {
         out.append({"role": m.role, "content": text});
@@ -385,4 +389,8 @@ impl OpenAI.ask(request: ModelRequest) -> Iterator[ByEvent] {
     used = usage_of(reply, self.model);
     used.cost = cost_of(used, self.rates, self.model);
     yield ByEvent(kind=ByEventKind.DONE, value=ModelReply(message=said, stop=stop, usage=used));
+}
+
+impl OpenAI.reads -> Reads {
+    return Reads(kinds=self.kinds, most=self.files_bytes, files=self.files_count);
 }
