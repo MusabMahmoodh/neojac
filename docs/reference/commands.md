@@ -227,6 +227,7 @@ neojac code --secret <file> --workspace <name> [--origin <origin>]...
 neojac code [--listen <address | port>] [--address <address>]
 neojac code [--app-listen <address | port>] [--app-address <address>]
 neojac code --record <directory> [--at <revision>]
+neojac code --page <directory>
 ```
 
 | Option | What it does |
@@ -241,6 +242,7 @@ neojac code --record <directory> [--at <revision>]
 | `--workspace <name>` | The workspace a token must name, with --secret |
 | `--origin <origin>` | Answer a page of this origin, with --secret; once for each |
 | `--record <directory>` | Write what the page shows of the project, its sessions and its history into this directory, as files a page reads with no server behind them |
+| `--page <directory>` | Write the page this neojac carries into this directory, for a host to serve, and open no project |
 | `--address <address>` | The address the server is reached at, behind a gateway, which it prints and takes as its own |
 | `--app-listen <address \| port>` | Where the app the page runs listens, in place of a free port of 127.0.0.1 |
 | `--app-address <address>` | The address the app the page runs is reached at, which the page frames |
@@ -249,7 +251,7 @@ Run from inside a project, or in a directory that is to become one. A page is se
 
 A directory with no archwire.jac is opened as it is, with nothing drawn and nothing written: the picture is drawn once an archwire.jac is written, by hand or by an agent asked for the project. A project whose wiring has errors is opened too, with each error drawn where it is.
 
-With --secret it serves no page, for a host that serves the page itself: it answers a caller with a token of its workspace, one who drives or one who only watches, and a page of an origin --origin names. --record writes what the page shows of the project, its sessions and its history as files, which the page reads with no server behind them.
+With --secret it serves no page, for a host that serves the page itself: it answers a caller with a token of its workspace, one who drives or one who only watches, and a page of an origin --origin names. --record writes what the page shows of the project, its sessions and its history as files, which the page reads with no server behind them, and --page writes the page itself, as this neojac carries it, for such a host to serve.
 
 | Example | What it does |
 |---|---|

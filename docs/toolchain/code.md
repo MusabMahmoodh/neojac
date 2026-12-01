@@ -67,6 +67,7 @@ neojac code [<layer> | <module>] --at <revision> [--diff]
 neojac code --secret <file> --workspace <name> [--origin <origin>]... [--address <address>]
 neojac code [--app-listen <address | port>] [--app-address <address>]
 neojac code --record <directory> [--at <revision>]
+neojac code --page <directory>
 ```
 
 | Argument | The page opens on |
@@ -87,7 +88,8 @@ and a port, `0.0.0.0:9090`. Anything else is refused (`--listen takes an address
 and no `--host`: either is answered with `--listen`.
 
 `--secret`, `--workspace`, `--origin`, `--address`, `--app-listen` and `--app-address` are for
-[running it for someone else's browser](#hosted-for-someone-elses-browser), and `--record` for
+[running it for someone else's browser](#hosted-for-someone-elses-browser), `--page` for
+[its host's page](#the-page-apart-from-its-server), and `--record` for
 [a recording](#a-recording-a-project-with-no-server).
 
 ## The picture and the code
@@ -406,6 +408,19 @@ them at any path it likes: `index.html` at an address that ends in `/`, and the 
 serves one page for each release of neojac it holds, each at its own path
 (`https://code.example/r/0.5.8/`), and each speaks to a server of its release, since a page and its
 server speak one version of the [turns protocol](turns.md).
+
+A host gets a release's page from that release: `neojac code --page <directory>` writes the files
+it carries into the directory, and exits, opening no project and serving nothing:
+
+```sh
+neojac code --page /srv/code/r/0.5.8
+```
+
+```text
+neojac code's page is written in /srv/code/r/0.5.8
+```
+
+`--page` is refused with `--listen`, `--secret`, `--address` and `--record`.
 
 | A host serves | With |
 |---|---|
