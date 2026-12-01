@@ -115,13 +115,14 @@ graph import {
 }
 ```
 
-The crossing uses the type, so its wire is used though the calling module never names it. So is
-the wire of a type among the fields of an object a crossing sends: a `Report` with a field
-`summary: Summary` needs `Summary` wired into the caller as `Report` is. Leaving the type's wire to
-the caller out is E1182, which names the type and the wire that is missing, from the module that
-declares the type: `'Summary', which count_notes()'s signature names, is not wired into 'client':
-wire it in with 'types ++> client { Summary }'`. Without the class, the caller cannot make the
-result.
+The calling module must name the type it is wired, or the wire is E1146 (`'Summary' is wired into
+'client', which never uses it`). Name it where the result is kept: `s: Summary = count_notes();`.
+Leaving the type's wire to the caller out altogether is E1182, which names the type and the wire
+that is missing, from the module that declares the type: `'Summary', which count_notes()'s
+signature names, is not wired into 'client': wire it in with 'types ++> client { Summary }'`.
+Without the class, the caller cannot make the result. The same holds for a type among the fields
+of an object a crossing sends, declared in another module than the object's: a `Report` with a
+field `summary: Summary` needs `Summary` wired into the caller, and named there, as `Report` is.
 
 A module no space holds may be wired to another space's function too. It is compiled into each
 program that loads it, so its call crosses from that program's space: with `svc ++> shared {
@@ -454,6 +455,7 @@ no URL for space 'api'
 
 | Code | Cause |
 |---|---|
+| E1146 | A type wired into the calling module that the module never names: annotate the result with it |
 | E1182 | A crossing whose signature, whose walker's fields, or the fields of an object it sends, name a type that is not wired into the calling module |
 | E1210 | A browser, hermes or node space calls an untagged function or walker of another space |
 | E1211 | `:pub` or `:prot` in a module no space holds |
