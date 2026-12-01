@@ -1,5 +1,17 @@
 import json;
-import from jaclang.comptime { apply, args_type, note, noted, params, restore, returns }
+import urllib.parse;
+import from jaclang.comptime {
+    Kind,
+    apply,
+    args_type,
+    holds,
+    kind,
+    note,
+    noted,
+    params,
+    returns,
+    sendable,
+}
 import from markup { Markup }
 
 enum HTTPMethod {
@@ -28,7 +40,9 @@ obj:pub RestRoute {
         markup: bool,
         module: str,
         name: str,
-        run: Callable[[], any];
+        takes: list[str],
+        texts: list[str],
+        run: Callable[[dict[str, any]], any];
 }
 
 glob _routes: list[RestRoute] = [],
@@ -36,5 +50,9 @@ glob _routes: list[RestRoute] = [],
 def:pub routes -> list[RestRoute];
 def:pub route_of(method: str, path: str) -> RestRoute | None;
 def:pub route_answer(
-    r: RestRoute, caller: str, trusted: bool
+    r: RestRoute, query: str, body: bytes, caller: str, trusted: bool
 ) -> tuple[int, str, bytes, dict[str, str]];
+def route_args(r: RestRoute, query: str, body: bytes) -> tuple[dict[str, any], str];
+def route_run(
+    r: RestRoute, e: Endpoint | None, given: dict[str, any], caller: str, trusted: bool
+) -> tuple[int, bytes];
