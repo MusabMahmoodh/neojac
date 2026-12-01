@@ -106,7 +106,7 @@ graph import {
             stream_paused,
             stream_resumed,
         },
-        routes { kept_call },
+        routes { Flight, kept_call, stream_begun, stream_kept, stream_paused, stream_resumed },
         schedule { kept_call },
     ]
     remote ++> [

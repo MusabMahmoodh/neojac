@@ -319,6 +319,28 @@ neojac launch projects clone shop      # a project, back on this machine
   with a disk of 10 GiB; the console says what of the hours it has used. A project is worked on
   with a release of neojac whose `neojac code` is hosted, the first after 0.5.7 or later.
 
+### The agent in a workspace
+
+A workspace's sessions are worked with Claude, by its
+[Agent Client Protocol](https://agentclientprotocol.com) adapter, which the platform runs in the
+workspace. Its Agents panel lists the agents the platform gives the workspace and chooses which of
+them a new session uses; the platform adds them, and the panel adds none and holds no key.
+
+- **The platform's agent** is offered to every account whose address is checked, with an
+  allowance each month of the model's use, which the platform's operator sets (about $5 to begin).
+  The platform reaches the model for it: its key is never in a workspace. What each answer used is
+  counted, at the prices of the model it used, and the Agents panel and the console say what of
+  the month's allowance is used and what is left. Once it is used, the agent's next request is
+  refused, with what to do: give a key of your own at the console. The allowance begins again with
+  the month.
+- **A key of your own** is given at the console, once for the account, and every workspace of the
+  account then has a second agent, `claude-own`, that uses your account with the model's provider:
+  what it uses is not counted against the allowance, and is your provider's to bill. The key is
+  kept by the platform, given to your workspaces' agent alone, and never sent to a page: not the
+  workbench's, not the console's. The console forgets it when asked to.
+- **A platform whose operator gives it no key of its own for the model** offers no agent of its
+  own: its workspaces have the agent of an account's own key alone, and the Agents panel says so.
+
 ## Publishing, and the gallery
 
 A project is published from its card at the console: a **version** of it, made of one of its
