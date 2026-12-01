@@ -504,6 +504,25 @@ archwire.jac:10:5: error[E1212]: app 'desk' reaches space 'api' but doesn't run 
 
 Give a placeholder and set `JAC_REMOTE_<SPACE>` where it runs if the address is known only there.
 
+### A page its host puts anywhere
+
+A browser space's `base` is the path an app serves it at, and its document names its files from
+there: `base = "/page/"` writes `<script src="/page/__entry.js">`. A page that no app serves,
+whose files another program serves wherever it wants (one for each release of a tool, say), takes
+a relative `base` instead, with no `/` before it. Its document then names its files relative to
+its own address:
+
+```toml
+[spaces.code]
+base = "page/"
+```
+
+`neojac emit-js code` writes `index.html` with `<script src="page/__entry.js">`. Served at
+`https://tools.example/r/0.5.8/`, the page loads `https://tools.example/r/0.5.8/page/__entry.js`,
+and served at `/`, it loads `/page/__entry.js`. Its modules import each other relative to
+themselves already. An app serves a space at a path from `/`, so an app that serves a space with
+a relative base is refused (E2347), and so is a library's space (E2341).
+
 ## What goes wrong
 
 | Symptom | Cause |

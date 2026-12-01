@@ -53,16 +53,18 @@ Every other name a program uses of stdjac is imported from `stdjac` itself:
 | The kept graph | `jobj`, `remove`, `allroots`, `grant`, `AccessLevel`, `commit`, `sweep`, `DataError`, and `StoreConflict`, what a write another's got ahead of raises | [Below](#the-kept-graph), and [An app's data](data.md) |
 | The server | `JobFailed`, `consume_limit`, `address_checked`, `static_file` | [The server's words](stdjac-server.md) |
 | Files | `FileError`, what a `File` made with a type that is none, or with bytes that are not its type's, raises | [Files](files.md) |
-| Crossings | The exceptions a failed crossing raises (`RemoteError`, `RemoteUnavailable`, `RemoteTimeout`, `RemoteRejected`, `RemoteDecodeError`, `RemoteFailed`), and the `Request` a program that answers one itself is given | [Below](#crossings), and [Crossings](crossings.md) |
+| Crossings | The exceptions a failed crossing raises (`RemoteError`, `RemoteUnavailable`, `RemoteTimeout`, `RemoteRejected`, `RemoteDecodeError`, `RemoteFailed`), the `Request` a program that answers one itself is given, and the `Response` it answers with ([A path of its own](server.md#the-request-and-a-whole-reply)) | [Below](#crossings), and [Crossings](crossings.md) |
 | The codec | `encode`, `decode`, `CodecError`: values to JSON's values and back, by their types, as a crossing sends them | [Below](#the-codec) |
 | The plan and the deployment values | `plan`, `keep_arrangement`, `remote_url`, `env_name`, `data_dir` | [Below](#the-plan) |
 | `by` | What `by` calls: the interfaces of what gives a result (`By`), of what answers as it goes (`ByStreams`) and of what chooses a walker's way (`ByChooser`), with `ByCall`, `ByTool`, `ByChoice`, `ByError`, `ByEvent`, `ByEventKind`, `ByEnd`, `ByUsage` | [By and sem](../language/by-and-sem.md) |
 | The language model | What `llm` is made of and given: `LLM`, `Effort`, `Message`, `IterationAction`, `IterationContext`, `on_usage`, `latest_turns` | [By and sem](../language/by-and-sem.md) |
+| An abstraction the project declares | `plugin`, which gives the plugin bound for it, by its name: `plugin("greeting")` | [Plugins](plugins.md#a-projects-own-abstraction) |
 
 A built-in word that is imported, or one of these names imported from a module of stdjac, is
 E2234.
 
-The contracts, which a plugin imports and a program does not:
+The contracts, which a plugin imports and a program does not (but the contract of an abstraction
+the project declares, whose interface its program holds the plugin as):
 
 | Contract | Its interface | What else it holds | Page |
 |---|---|---|---|

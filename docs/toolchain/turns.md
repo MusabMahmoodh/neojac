@@ -28,8 +28,8 @@ one is written. The client sends requests; the server answers each, and sends a 
 notification for each thing that happens, with the session it happened in.
 
 ```text
-> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":5}}
-< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":5,"server":{...},"project":{...},"sessions":[],...}}
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":6}}
+< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":6,"role":"drive","reads":[...],"server":{...},"project":{...},"sessions":[],...}}
 > {"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"text":"Add a Clear done button"}}
 < {"jsonrpc":"2.0","id":2,"result":{"session":"20260301-101500","turn":1}}
 < {"jsonrpc":"2.0","method":"session/event","params":{"session":"20260301-101500","event":{"n":2,"kind":"turn","turn":1,...}}}
@@ -38,16 +38,24 @@ notification for each thing that happens, with the session it happened in.
 > {"jsonrpc":"2.0","id":3,"method":"session/answer","params":{"session":"20260301-101500","request":"ask5","option":"yes"}}
 ```
 
-- **The protocol has a version,** now 5, which `initialize` answers with. `neojac turns --schema`
-  prints the version, each method with its parameters and each event with its fields, as JSON; a
-  name ending in `?` may be left out. Its `eventsSince` is the oldest version whose events are the
-  ones this version declares ([below](#sessions)).
+- **The protocol has a version,** now 6, which `initialize` answers with. `neojac turns --schema`
+  prints the version, each method with its `params` and whether a watcher may call it (`watch`),
+  and each event with its fields, as JSON; a name ending in `?` may be left out. Its `eventsSince`
+  is the oldest version whose events are the ones this version declares ([below](#sessions)).
 - **An error is JSON-RPC's:** `-32601` for a method there is none of, `-32602` for a parameter
-  that is missing, and `-32000`, with the reason as its message, for what is refused (`a turn is
-  running`, `no agent is added`, `there is no session 'x'`).
-- **`neojac code`'s page speaks the same protocol** to its own server, posted to `/rpc`, and asks
-  `session/events` for what it has not seen in place of being sent notifications. What the page
-  can do, a client of `neojac turns` can.
+  that is missing, `-32000`, with the reason as its message, for what is refused (`a turn is
+  running`, `no agent is added`, `there is no session 'x'`), and `-32001` for what a watcher may
+  not call.
+- **A caller drives or watches.** One who drives may call every method; one who watches may call
+  those that only read, which the table below marks, and is refused the rest. `initialize` says
+  which the caller is (`role`, `drive` or `watch`) and names the methods a watcher may call
+  (`reads`). A client of `neojac turns` drives; a caller of
+  [`neojac code` hosted](code.md#hosted-for-someone-elses-browser) is what its token says.
+- **`neojac code`'s page speaks the same protocol** to its own server, at `/rpc`, and asks for what
+  it has not seen in place of being sent notifications. What the page can do, a client of
+  `neojac turns` can. A method a watcher may call is also asked by `GET /rpc?method=<method>&params=<its
+  params as JSON>`, which changes nothing, not even which sessions are open; everything else is
+  posted.
 
 ### Sessions
 
@@ -65,9 +73,15 @@ its log. A project has as many as are begun, and any number of them work at the 
   is in now, each with the `path` of its box in the picture, its `tool` kind and its `title`.
 - **A session is kept in the project,** as its log, `.jac/arch/<session>.jsonl`. A server started
   again lists every one, and holds open the one worked in last. Another is opened by the first
-  call that names it: its log is read, and an agent is started for it at its next turn and told
-  what was said. `session/close` puts an idle one away again, and `session/remove` deletes its
-  log and the images kept with it.
+  call that names it, posted by one who drives: its log is read, and an agent is started for it
+  at its next turn and told what was said. A watcher reads a session without opening it.
+  `session/close` puts an idle one away again, and `session/remove` deletes its log and the
+  images kept with it.
+- **A session's events are read in runs of 64:** `session/events` answers the events numbered
+  after `since` up to the end of the run `since` falls in (events 1 to 64, 65 to 128, ...), with
+  `next`, the `since` to ask with next, and `whole`, true once every event of the run is made. A
+  whole run's answer never changes; a client reads on from `next` while `whole` is true. The
+  session's state is `session/state`'s, and `sessions/list` gives it too, for the session named.
 - **A log outlives the version that wrote it while its events are the same.** A session's first
   event says the version it was kept under, and a server reads one from `eventsSince` up to its
   own. Any other is listed with `reads` false, is refused by every method but `session/remove`,
@@ -85,32 +99,34 @@ its log. A project has as many as are begun, and any number of them work at the 
 
 ### Methods
 
-| Method | Parameters | Does |
-|---|---|---|
-| `initialize` | `protocolVersion`, `clientInfo?` | Answers with the server's version of the protocol, the project, and what `sessions/list` answers |
-| `sessions/list` | | Every session the project has kept, as [above](#sessions), with the agent `chosen` for a new turn and the project's `stamp`, which moves when a file the picture reads has changed |
-| `session/state` | `session` | The session's state: its `title`, its `state` (`idle`, `starting`, `working`), its `turn`, how many seconds that turn has run (`ran`) and how many its agent has sent nothing (`quiet`), both 0 when no turn runs, the `agent`, the agent's `modes` and `options`, the revision the project `stands` at, the number of the `last` event, and the project's `stamp` |
-| `session/events` | `session`, `since?` | The session's events numbered after `since`, with its state and what `sessions/list` answers: for a client that polls, and to replay a session |
-| `session/prompt` | `text`, `session?`, `scope?`, `plan?`, `agent?`, `images?` | Starts a turn in the session, or with no `session` in a new one, and answers with the `session` and its `turn`. While a turn runs in that session, what is asked waits instead and the answer is its `queued` id. An agent that takes a prompt while a turn runs is handed it at once ([below](#what-is-asked-while-a-turn-runs)); otherwise what waits is asked as the next turn when this one ends, several plain messages of one agent as one. `scope` is ids of the picture's boxes (`layer:core`, `module:core.clock`) sent with what is asked; `plan` asks for the change as architecture first; `agent` names one in place of the one in use; `images` are sent with what is asked, each its `mime` (`image/png`, `image/jpeg`, `image/gif`, `image/webp`) and its `data` in base64, eight at most and 8 MB each, and are refused for an agent that takes none |
-| `session/image` | `session`, `turn`, `index`, `tool?` | An image a turn was asked with, counted from 0: its `mime` and its `data` in base64. With `tool`, the id of a tool call of that turn, an image that call's result holds |
-| `session/build` | `session`, `turn` | Starts the turn that builds what a plan turn proposed |
-| `session/answer` | `session`, `request`, `option?` | Answers what the agent asked, with the id of one of the options it offered; with no option, refuses |
-| `session/withdraw` | `session`, `id` | Takes back what waits by that id, so that it is not asked. What an agent has been handed is not taken back |
-| `session/cancel` | `session` | Stops the turn that is running in it; what waits there is then the next turn |
-| `session/undo` | `session`, `turn` | Puts the project's files back as they stood before that turn of the session, whatever changed them since |
-| `session/setMode` | `session`, `mode` | Sets the agent's own mode of asking, by its id |
-| `session/setOption` | `session`, `id`, `value` | Sets one of the agent's own options |
-| `session/close` | `session` | Puts an idle session away: its agent is stopped, and its log is kept and listed |
-| `session/remove` | `session` | Deletes an idle session's log and the images kept with it. Its checkpoints stay in git |
-| `project/picture` | `focus?`, `view?`, `profile?`, `diff?`, `base?`, `at?` | The architecture as [`--json`](arch.md#what-it-takes) prints it, as it stands or `at` a revision, marked with what changed since `base` when `diff` is true; and `wired`, false where the project has no `archwire.jac` and so nothing is drawn |
-| `project/changes` | `base?`, `at?` | What changed from `base` to `at`, or to the project as it stands: the files, lines, modules and layers, and each file with its module |
-| `project/steps` | | The steps of the project's history, as `neojac arch --steps --json` prints them |
-| `agents/list` | | The agents added, and the one in use; a variable by its name, never its value |
-| `agents/registry` | `word?` | What the ACP registry has, and how each is run on this machine |
-| `agents/add` | `name`, `command?` | Adds an agent from the registry by its name, or a command of your own |
-| `agents/use` | `name` | Makes it the one in use |
-| `agents/remove` | `name` | Removes it |
-| `agents/setVariable` | `name`, `key`, `value?` | Sets a variable of the agent's environment, or with no value forgets it |
+A watcher may call a method marked yes; a caller who drives may call them all.
+
+| Method | Parameters | Watcher | Does |
+|---|---|---|---|
+| `initialize` | `protocolVersion`, `clientInfo?` | yes | Answers with the server's version of the protocol, the caller's `role` and the methods a watcher may call (`reads`), the project, and what `sessions/list` answers |
+| `sessions/list` | `session?` | yes | Every session the project has kept, as [above](#sessions), with the agent `chosen` for a new turn and the project's `stamp`, which moves when a file the picture reads has changed; with `session`, that session's `state` too, as `session/state` answers |
+| `session/state` | `session` | yes | The session's state: its `title`, its `state` (`idle`, `starting`, `working`), its `turn`, how many seconds that turn has run (`ran`) and how many its agent has sent nothing (`quiet`), both 0 when no turn runs, the `agent`, the agent's `modes` and `options`, the revision the project `stands` at, the number of the `last` event, and the project's `stamp` |
+| `session/events` | `session`, `since?` | yes | The session's events numbered after `since`, to the end of the run of 64 that `since` falls in, with the `next` to ask from and whether the run is `whole` ([above](#sessions)): for a client that polls, and to replay a session |
+| `session/prompt` | `text`, `session?`, `scope?`, `plan?`, `agent?`, `images?` | no | Starts a turn in the session, or with no `session` in a new one, and answers with the `session` and its `turn`. While a turn runs in that session, what is asked waits instead and the answer is its `queued` id. An agent that takes a prompt while a turn runs is handed it at once ([below](#what-is-asked-while-a-turn-runs)); otherwise what waits is asked as the next turn when this one ends, several plain messages of one agent as one. `scope` is ids of the picture's boxes (`layer:core`, `module:core.clock`) sent with what is asked; `plan` asks for the change as architecture first; `agent` names one in place of the one in use; `images` are sent with what is asked, each its `mime` (`image/png`, `image/jpeg`, `image/gif`, `image/webp`) and its `data` in base64, eight at most and 8 MB each, and are refused for an agent that takes none |
+| `session/image` | `session`, `turn`, `index`, `tool?` | yes | An image a turn was asked with, counted from 0: its `mime` and its `data` in base64. With `tool`, the id of a tool call of that turn, an image that call's result holds |
+| `session/build` | `session`, `turn` | no | Starts the turn that builds what a plan turn proposed |
+| `session/answer` | `session`, `request`, `option?` | no | Answers what the agent asked, with the id of one of the options it offered; with no option, refuses |
+| `session/withdraw` | `session`, `id` | no | Takes back what waits by that id, so that it is not asked. What an agent has been handed is not taken back |
+| `session/cancel` | `session` | no | Stops the turn that is running in it; what waits there is then the next turn |
+| `session/undo` | `session`, `turn` | no | Puts the project's files back as they stood before that turn of the session, whatever changed them since |
+| `session/setMode` | `session`, `mode` | no | Sets the agent's own mode of asking, by its id |
+| `session/setOption` | `session`, `id`, `value` | no | Sets one of the agent's own options |
+| `session/close` | `session` | no | Puts an idle session away: its agent is stopped, and its log is kept and listed |
+| `session/remove` | `session` | no | Deletes an idle session's log and the images kept with it. Its checkpoints stay in git |
+| `project/picture` | `focus?`, `view?`, `profile?`, `diff?`, `base?`, `at?` | yes | The architecture as [`--json`](arch.md#what-it-takes) prints it, as it stands or `at` a revision, marked with what changed since `base` when `diff` is true; and `wired`, false where the project has no `archwire.jac` and so nothing is drawn |
+| `project/changes` | `base?`, `at?` | yes | What changed from `base` to `at`, or to the project as it stands: the files, lines, modules and layers, and each file with its module |
+| `project/steps` | | yes | The steps of the project's history, as `neojac arch --steps --json` prints them |
+| `agents/list` | | yes | The agents added, and the one in use; a variable by its name, never its value |
+| `agents/registry` | `word?` | no | What the ACP registry has, and how each is run on this machine |
+| `agents/add` | `name`, `command?` | no | Adds an agent from the registry by its name, or a command of your own |
+| `agents/use` | `name` | no | Makes it the one in use |
+| `agents/remove` | `name` | no | Removes it |
+| `agents/setVariable` | `name`, `key`, `value?` | no | Sets a variable of the agent's environment, or with no value forgets it |
 
 ### Events
 

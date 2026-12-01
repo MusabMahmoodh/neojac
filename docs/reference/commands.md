@@ -223,6 +223,11 @@ neojac code [<layer> | <module>] [--listen <address | port>]
 neojac code --view spaces [--profile <profile>]
 neojac code [<layer> | <module>] --diff [--base <revision>]
 neojac code [<layer> | <module>] --at <revision> [--diff]
+neojac code --secret <file> --workspace <name> [--origin <origin>]...
+neojac code [--listen <address | port>] [--address <address>]
+neojac code [--app-listen <address | port>] [--app-address <address>]
+neojac code --record <directory> [--at <revision>]
+neojac code --page <directory>
 ```
 
 | Option | What it does |
@@ -233,10 +238,20 @@ neojac code [<layer> | <module>] --at <revision> [--diff]
 | `--diff` | Open with what has changed since this branch left the main branch marked on the picture |
 | `--base <revision>` | Count what changed, and the steps of the history, from this git revision, in place of where the branch left the main branch |
 | `--at <revision>` | Open on the project as it stood at this git revision |
+| `--secret <file>` | Serve no page, and answer a caller with a token signed with the secret this file holds, as a host does: the page is its host's |
+| `--workspace <name>` | The workspace a token must name, with --secret |
+| `--origin <origin>` | Answer a page of this origin, with --secret; once for each |
+| `--record <directory>` | Write what the page shows of the project, its sessions and its history into this directory, as files a page reads with no server behind them |
+| `--page <directory>` | Write the page this neojac carries into this directory, for a host to serve, and open no project |
+| `--address <address>` | The address the server is reached at, behind a gateway, which it prints and takes as its own |
+| `--app-listen <address \| port>` | Where the app the page runs listens, in place of a free port of 127.0.0.1 |
+| `--app-address <address>` | The address the app the page runs is reached at, which the page frames |
 
 Run from inside a project, or in a directory that is to become one. A page is served that follows the project as it is edited, and its address is printed. The page shows the project's architecture as `neojac arch` draws it, and a click on a layer or a module opens it; a module opened shows its code beside the picture, read by the language server. Its side panel is a session of work with a coding agent, any number of them side by side (`neojac agent` adds one), and its App card builds and runs the project's apps and shows each where it is.
 
 A directory with no archwire.jac is opened as it is, with nothing drawn and nothing written: the picture is drawn once an archwire.jac is written, by hand or by an agent asked for the project. A project whose wiring has errors is opened too, with each error drawn where it is.
+
+With --secret it serves no page, for a host that serves the page itself: it answers a caller with a token of its workspace, one who drives or one who only watches, and a page of an origin --origin names. --record writes what the page shows of the project, its sessions and its history as files, which the page reads with no server behind them, and --page writes the page itself, as this neojac carries it, for such a host to serve.
 
 | Example | What it does |
 |---|---|
@@ -244,6 +259,7 @@ A directory with no archwire.jac is opened as it is, with nothing drawn and noth
 | `neojac code backends` | Open it on one layer |
 | `neojac code --listen 9090` | Serve it at another port |
 | `neojac code --diff` | Open it on what the branch changed |
+| `neojac code --record recording` | Write what the page shows as files, to be read with no server |
 
 Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
 
@@ -417,11 +433,14 @@ neojac launch secrets [set <KEY>[=<value>] | unset <KEY>] [--as <name>]
 neojac launch logs [--lines <n>] [--as <name>]
 neojac launch domains [add <domain> | remove <domain>] [--as <name>]
 neojac launch delete [--as <name>] [--yes]
+neojac launch projects
+neojac launch projects send [--as <name>]
+neojac launch projects clone <name> [<directory>]
 ```
 
 | Option | What it does |
 |---|---|
-| `--as <name>` | The app's name on the platform, which begins its address (default: the project's name) |
+| `--as <name>` | The app's name on the platform, which begins its address, or the project's for projects send (default: the project's name) |
 | `--lines <n>` | How many of each instance's last lines logs prints (default: 200) |
 | `--yes` | Delete the app without asking for its name |
 
@@ -430,6 +449,8 @@ login signs in to the platform, at https://launch.neojac.dev unless an address i
 The platform builds from source: the project's own directory is sent, without what a build or an install made in it, so its packages are ones jac.toml and jac.lock name by a version or a repository.
 
 An app is launched under one name, which is its address's first word. Every other command is about that app: its secrets are variables of its environment, which the app starts again with when one changes; its logs are what its instances said; its domains are other names it answers at. A domain is the app's once its owner has shown it is theirs: domains add prints the records to make where the domain's DNS is kept, and domains says how far each has got. delete takes the app away for good, with everything it keeps.
+
+projects lists the account's projects, each a repository the platform keeps, worked on in a workspace at its workbench. projects send sends this git repository, every ref of it, as a project of that name; projects clone brings one back, as the platform last recorded it: its refs, its branch, and what its workspace held that was not committed.
 
 | Example | What it does |
 |---|---|
@@ -440,6 +461,8 @@ An app is launched under one name, which is its address's first word. Every othe
 | `neojac launch logs --lines 50` | What its instances said last |
 | `neojac launch domains add shop.example` | Another name for it |
 | `neojac launch delete --as shop` | Take an app away for good |
+| `neojac launch projects send` | Send this repository as a project |
+| `neojac launch projects clone shop` | Bring a project back, into shop/ |
 
 Its guide: [toolchain/launch](../toolchain/launch.md) (`neojac docs toolchain/launch`).
 

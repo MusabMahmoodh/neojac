@@ -125,8 +125,10 @@ numpy = ">=2"
   ([Plugins](../apps/plugins.md#what-a-plugin-imports)). neojac's own libraries are such
   libraries, each declared by its place in neojac's tree: `sqlfile`, which its `sqlite` and
   `accounts` plugins declare, and `accountbook`, which `accounts` does.
-- **No package declares an abstraction** (E2217). The abstractions are neojac's own, each a directory
-  of its `abstractions/` ([Plugins](../apps/plugins.md#the-abstractions)).
+- **A package may be an abstraction** a project declares of its own (`kind = "abstraction"`),
+  which whoever imports its contract declares as it would a library: the project, each plugin of
+  it, and a library such a plugin declares. One named as neojac's abstractions are is E2217
+  ([A project's own abstraction](../apps/plugins.md#a-projects-own-abstraction)).
 - **`[libraries]` and `[plugins]` are no tables of a `jac.toml`** (E2226): a package's packages
   are in `[packages]`.
 
@@ -1289,7 +1291,7 @@ yet, and no space holds one.
 | E5170 | A `workspace:` link to a package that is no tree of the same workspace |
 | E5171 | A `workspace:` link in a form npm is given no range for: a path, an alias |
 | `install --frozen: jac.lock pins nothing for the package 'units' as jac.toml asks for it; run neojac install` | `--frozen` after `jac.toml` came to ask for a package, or for another `git` or `rev` of one |
-| E2216, E2219, E2220, E2221, E2222 | A package that is not where it is declared or is neither a library nor a plugin, a library imported that the package does not declare, a declaration that does not hold of the copy the program holds (another place, or a version that does not satisfy it), a library or a plugin that declares or binds a plugin, a library whose name the project's tree also has: `neojac docs E2219` |
+| E2216, E2219, E2220, E2221, E2222 | A package that is not where it is declared or is no library, no plugin and no abstraction, a library imported that the package does not declare, a declaration that does not hold of the copy the program holds (another place, or a version that does not satisfy it), a library or a plugin that declares or binds a plugin, a library whose name the project's tree also has: `neojac docs E2219` |
 | E2226, E2227, E2228, E2229 | A `[libraries]` or a `[plugins]` table, a plugin a project declares and never uses, a version or a requirement that is not one, a package that needs a later neojac |
-| E2217, E2233 | A package that declares an abstraction; a plugin, or a library a plugin declares, that imports a module of stdjac or the contract of an abstraction it does not fill |
+| E2217, E2233 | A package that declares an abstraction named as one of neojac's; a plugin, or a library a plugin declares, that imports a module of stdjac or the contract of an abstraction it does not fill |
 | E1287, E1288 | A space's tree is not declared, or not named among several |
