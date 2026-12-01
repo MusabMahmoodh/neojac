@@ -2,6 +2,7 @@ import json;
 import urllib.parse;
 import from jaclang.comptime { apply, args_type, note, noted, params, restore, returns, set_field }
 import from markup { Markup }
+import from store.contract { StoreConflict }
 import from transport.contract { Request, Response }
 
 enum HTTPMethod {
@@ -46,3 +47,4 @@ def:pub route_answer(
     r: RestRoute, parts: dict[str, str], asked: Request, caller: str, trusted: bool
 ) -> Response;
 def body_of(r: RestRoute, out: any) -> Response;
+def kept_events(path: str, caller: str, events: Iterator[bytes]) -> Iterator[bytes];

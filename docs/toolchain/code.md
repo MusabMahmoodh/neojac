@@ -447,6 +447,7 @@ cached, and asks the server that names:
 | `notice` | A line the page shows at its top, as it is: who drives, say |
 | `until` | A time, in seconds since 1970, the page counts down to beside the notice |
 | `queue` | How many wait, which the page shows as `3 waiting` |
+| `agents` | What its host says of the workspace's agents, which the Agents panel shows in place of adding one: `host` (true), `platform` (whether the host offers an agent of its own), `own` (whether a key of the account's own is given), the allowance of the host's agent (`dollars`, `used`, `left`) and the `console` where a key is given |
 
 **What `where.json` says next takes effect in the open page.** A token of another role makes a
 watcher the one who drives, with the controls, or the one who drove a watcher, without them, and
@@ -494,6 +495,11 @@ A token's role is what its holder may do:
   but what reads.
 - **The page shows which it is.** Watching, it says **Watching** at the top left, and has no form
   to ask with, no Stop, no Undo, no Agents and no Run: nothing it would be refused.
+- **A hosted workspace's agents are its host's.** Its host writes them where `neojac code` reads
+  its agents ([Working with an agent](#working-with-an-agent)); the one who drives chooses which of
+  them a new session uses, and the server refuses everyone adding an agent, removing one, setting a
+  variable of one and reading the registry. The Agents panel shows what `where.json` says of them
+  (`agents`) and where a key of one's own is given.
 - **The host itself** holds a token of the role `host`, which a page never has. It asks for one
   thing, `GET /activity`, and is refused everything a page asks; a page's token is refused
   `/activity`. The answer says whether anybody is there and whether anything is working, so that

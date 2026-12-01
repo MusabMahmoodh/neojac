@@ -1,6 +1,6 @@
 ---
 description: A native or cpython space as a server - its endpoints over HTTP, stream endpoints, the calls it answers at once, functions at paths of their own (@restspec), signing in and the accounts plugin, limits (@limit), scheduled functions (@schedule), jobs (@job, flow and wait) and the server's limits.
-keywords: JAC_<APP>_LISTEN, JAC_TICKS_OFF, a path that varies, Request, Response, a whole reply, redirect, cookie, accounts, sign-in, session, stream endpoint, event stream, @restspec, @schedule, @job, @limit
+keywords: JAC_<APP>_LISTEN, JAC_TICKS_OFF, a path that varies, a whole reply, redirect, cookie, accounts, sign-in, session, stream endpoint, event stream, @restspec, @schedule, @job, @limit
 ---
 # Serving a space
 
@@ -775,6 +775,28 @@ def:pub hello(asked: Request) -> Response {
 - **`Response`** is the `status`, the `ctype`, the `headers` and the `body`, sent as they are: a
   redirect is a status and a `Location`, a cookie a `Set-Cookie`. `headers=` of `@restspec` is not
   added to it.
+- **A reply sent as it is made** is a `Response` whose `events` is an iterator of bytes: the
+  reply is `text/event-stream` with the `status` and `headers` given, and each piece is sent as
+  the iterator makes it, as it is, so the function writes the events' own lines (`data: ...` and
+  a blank line). The pieces are made within the call, as a [stream's](#streams) items are: what
+  making them changes in the graph is written when they end, and a client that goes closes the
+  iterator where it paused.
+
+<!-- example: not checked: it is one function of a served app -->
+```jac
+import from stdjac { Request, Response }
+
+def counted(upto: int) -> Iterator[bytes] {
+    for n in range(upto) {
+        yield f"data: {n}\n\n".encode();
+    }
+}
+
+@restspec(method=HTTPMethod.POST, path="/count")
+def:pub count(asked: Request) -> Response {
+    return Response(ctype="text/event-stream", events=counted(int(asked.body.decode())));
+}
+```
 - **Such a function is served at its path alone,** not at `/__jac/call/`: what it takes and gives
   crosses no wire. The built app's list of what can be called and its OpenAPI document leave it
   out, as they leave out every path of `@restspec`'s.
