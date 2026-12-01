@@ -37,7 +37,7 @@ graph import {
     edge Bound: bound --> apps | auth | files | jobs | limits | llm | mail | remote | schedule;
     edge By: byllm --> llm;
     edge Codec: codec --> bound | byllm | crossing | files | graphs | jobs | plan | remote | routes;
-    edge Files: files --> apps | graphs | remote;
+    edge Files: files --> apps | graphs | remote | routes;
     edge Graph: graphs --> apps | auth | remote | routes | schedule;
     edge Hosts: hosts --> apps | cpython_space | desktop | jobs | node_space;
     edge Jobs: jobs --> apps | cpython_space | node_space;
@@ -64,7 +64,7 @@ graph import {
         jobs { decode, encode },
         plan { decode },
         remote { CodecError, declares_reports, decode, encode },
-        routes { decode, encode },
+        routes { CodecError, decode, encode },
     ]
     plan ++> [
         app {
@@ -92,6 +92,7 @@ graph import {
         app { asked, files_route, open_files },
         graph { File, files_in, holds_files, sweep_files },
         remote { File, also_held, arrive, takes_files },
+        routes { File, arrive, takes_files },
     ]
     page_files ++> crossing { File }
     graph ++> [
@@ -124,7 +125,16 @@ graph import {
         },
         cpython_space { carry_in_process },
         node_space { carry_in_process, loop_serving, on_loop },
-        routes { answer, endpoint_named, json_values, raised_at, refused, reply_fail },
+        routes {
+            Endpoint,
+            answer,
+            endpoint_named,
+            json_values,
+            raised_at,
+            refuse_unknown,
+            refused,
+            reply_fail,
+        },
         schedule { settle },
     ]
     auth ++> app { auth_caller, auth_route, deployment_signed, open_auth }
