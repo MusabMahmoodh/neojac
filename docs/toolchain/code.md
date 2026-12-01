@@ -440,9 +440,21 @@ cached, and asks the server that names:
 |---|---|
 | `server` | The server's address. Everything the page asks (the protocol, the picture, the code, the language server's relay, the app's card) goes there |
 | `token` | The token the page sends with each request, as the `Authorization` header's bearer: never in an address |
-| `expires` | When the token expires, in seconds since 1970. A minute before, and whenever the server refuses it, the page asks for `where.json` again and goes on with the token it then gives, without loading again |
+| `expires` | When the token expires, in seconds since 1970. Halfway there, or a minute before if that is sooner, and whenever the server refuses it, the page asks for `where.json` again and goes on with what it then says, without loading again. With `recorded`, when to ask again |
 | `recorded` | In place of `server`: where [a recording](#a-recording-a-project-with-no-server)'s files are |
 | `apps` | With `recorded`: an address for each app, by its name, whose page the App card frames |
+| `notice` | A line the page shows at its top, as it is: who drives, say |
+| `until` | A time, in seconds since 1970, the page counts down to beside the notice |
+| `queue` | How many wait, which the page shows as `3 waiting` |
+
+**What `where.json` says next takes effect in the open page.** A token of another role makes a
+watcher the one who drives, with the controls, or the one who drove a watcher, without them, and
+the session shown stays shown. A recording in place of a server, or a server in place of a
+recording, moves the page from one to the other: it draws the picture again and reads the
+session it shows from its start. A host makes the change take effect at once by replacing the
+workspace's secret: every token made with the old one is refused, and each page asks for
+`where.json` again. The page shows `notice`, `until` and `queue` and nothing more, and does
+nothing because of them.
 
 `neojac code` serving its own page answers `where.json` itself, with no server named: the page's
 own.
