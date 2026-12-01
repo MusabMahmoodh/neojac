@@ -431,11 +431,14 @@ neojac launch secrets [set <KEY>[=<value>] | unset <KEY>] [--as <name>]
 neojac launch logs [--lines <n>] [--as <name>]
 neojac launch domains [add <domain> | remove <domain>] [--as <name>]
 neojac launch delete [--as <name>] [--yes]
+neojac launch projects
+neojac launch projects send [--as <name>]
+neojac launch projects clone <name> [<directory>]
 ```
 
 | Option | What it does |
 |---|---|
-| `--as <name>` | The app's name on the platform, which begins its address (default: the project's name) |
+| `--as <name>` | The app's name on the platform, which begins its address, or the project's for projects send (default: the project's name) |
 | `--lines <n>` | How many of each instance's last lines logs prints (default: 200) |
 | `--yes` | Delete the app without asking for its name |
 
@@ -444,6 +447,8 @@ login signs in to the platform, at https://launch.neojac.dev unless an address i
 The platform builds from source: the project's own directory is sent, without what a build or an install made in it, so its packages are ones jac.toml and jac.lock name by a version or a repository.
 
 An app is launched under one name, which is its address's first word. Every other command is about that app: its secrets are variables of its environment, which the app starts again with when one changes; its logs are what its instances said; its domains are other names it answers at. A domain is the app's once its owner has shown it is theirs: domains add prints the records to make where the domain's DNS is kept, and domains says how far each has got. delete takes the app away for good, with everything it keeps.
+
+projects lists the account's projects, each a repository the platform keeps, worked on in a workspace at its workbench. projects send sends this git repository, every ref of it, as a project of that name; projects clone brings one back, as the platform last recorded it: its refs, its branch, and what its workspace held that was not committed.
 
 | Example | What it does |
 |---|---|
@@ -454,6 +459,8 @@ An app is launched under one name, which is its address's first word. Every othe
 | `neojac launch logs --lines 50` | What its instances said last |
 | `neojac launch domains add shop.example` | Another name for it |
 | `neojac launch delete --as shop` | Take an app away for good |
+| `neojac launch projects send` | Send this repository as a project |
+| `neojac launch projects clone shop` | Bring a project back, into shop/ |
 
 Its guide: [toolchain/launch](../toolchain/launch.md) (`neojac docs toolchain/launch`).
 

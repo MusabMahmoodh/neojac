@@ -1,6 +1,6 @@
 ---
-description: Plugins, the mechanisms behind the language's abstractions - the abstractions that take one and where each declares itself, the place a program is built for and the plugins it provides, binding a plugin in jac.toml, the plugins neojac ships, listing several and picking one where the program runs, the two that are picked as a space is built, an abstraction's settings and a plugin's, and secrets, a project's own plugin by its path, writing one against its abstraction's contract, what a plugin imports and what its host gives it, and what is refused.
-keywords: binding a plugin, standard plugin, kind = "place", [provides], --place, contract, store.contract, common.contract, Host, store, sqlite, Store, Secret, settle, an abstraction's settings, AuthSettings, give_settings, sqlfile, open_db, accountbook, AccountsAuth, Book, JAC_STORE, auth plugin, transport, http plugin, process_jobs, loop_schedule, memory_limits, files plugin, mail plugin, smtp
+description: Plugins, the mechanisms behind the language's abstractions - the abstractions that take one and where each declares itself, the place a program is built for and the plugins it provides, binding a plugin in jac.toml, the plugins neojac ships, listing several and picking one where the program runs, the two that are picked as a space is built, an abstraction's settings and a plugin's, and secrets, a project's own plugin by its path, an abstraction a project declares of its own and plugin(), writing one against its abstraction's contract, what a plugin imports and what its host gives it, and what is refused.
+keywords: binding a plugin, standard plugin, a project's own abstraction, plugin(), kind = "abstraction", kind = "place", [provides], --place, contract, store.contract, common.contract, Host, store, sqlite, Store, Secret, settle, an abstraction's settings, AuthSettings, give_settings, sqlfile, open_db, accountbook, AccountsAuth, Book, JAC_STORE, auth plugin, transport, http plugin, process_jobs, loop_schedule, memory_limits, files plugin, mail plugin, smtp
 ---
 # Plugins
 
@@ -37,8 +37,9 @@ may then pick among the plugins the program was built with.
 | `ui` | A component: `has` in a function, `can with entry`, JSX | A `[ui]` table of the plugin's `jac.toml` | Space | As the space is built | Its host's: `react` in a browser, `react_native` on hermes, `none` on node |
 | `bundler` | Nothing: a JavaScript space is bundled as it is built | A `[bundler]` table of the plugin's `jac.toml` | Space | As the space is built | The one the space's `ui` plugin names: `vite`, `expo` |
 
-The abstractions are the language's: a project chooses a plugin for one, and does not declare
-one (E2217).
+These are the language's. A project may also declare an abstraction of its own, for what its
+program asks of a mechanism that no language's word names
+([A project's own abstraction](#a-projects-own-abstraction)).
 
 **Each abstraction declares itself,** in a directory of its own in neojac's `abstractions/`, which a
 release carries with `rt/`:
@@ -560,19 +561,90 @@ example of its interface:
 | `spool_mail` | `mail` | Each letter a file of its own in a directory: nothing leaves the machine |
 | `flat_files` | `files` | Each file's bytes in one directory, and what is known of it in a JSON file beside it: no database. A piece of a file is five bytes |
 
+## A project's own abstraction
+
+What a project's program asks of the place it runs in may be the project's own: where its apps
+run, which payment processor takes a payment, which map draws a route. The project declares that
+abstraction as a package, writes a plugin of it for each place, and its program asks for the
+plugin bound, with nothing of any plugin in its source, as stdjac asks for `store`'s.
+
+```text
+platform/
+  abstractions/greeting/   jac.toml (kind = "abstraction"), contract.jac
+  plugins/plain/           jac.toml (kind = "plugin", fills = "greeting")
+  plugins/loud/            the same
+  app/                     jac.toml declares greeting, plain and loud
+```
+
+```toml
+[project]
+name = "greeting"
+kind = "abstraction"
+
+[abstraction]
+interface = "greeting.contract.Greeter"
+settings = "greeting.contract.GreetingSettings"
+interface_ver = 1
+per = "project"
+picked = "start"
+standard = "plain"
+```
+
+- **It is a package whose `[project]` says `kind = "abstraction"`,** with the `[abstraction]` table
+  neojac's own have ([The abstractions](#the-abstractions)), and its contract beside it, in
+  `contract.jac`. Its name is its own: one named as neojac's are is E2217.
+- **It is picked as a program starts** (`picked = "start"`): a project adds nothing to what the
+  compiler makes of a space. `per` is `"project"` or `"space"`, as neojac's.
+- **Its interface declares `open(host: dyn Host)`,** the first thing the program asks of the plugin,
+  with what it needs of the program: `data_dir()`, `secret(s)`, `upgraded(what)`
+  ([What a plugin imports](#what-a-plugin-imports)). One with no `open` is E2216.
+- **`standard` names a plugin the project declares, or none.** With none, a program that uses the
+  abstraction is built for a place that provides one, or names one in `[<abstraction>]` (E2244).
+- **Whoever imports its contract declares it** in `[packages]`, by its version or where it is, as a
+  library: the project, each plugin of it, and a library such a plugin declares. A program holds
+  one copy of it (E2220).
+- **Its plugins are plugins,** of `kind = "plugin"` with `fills` naming it and the abstraction's
+  `interface_ver`: the project binds them in `[<abstraction>]`, the environment picks among them
+  (`JAC_GREETING=loud`) and overrides their settings and the abstraction's
+  (`JAC_GREETING_MARK=!`), and a place provides one (`greeting = "loud"` in its `[provides]`), as
+  for any abstraction ([Binding a plugin](#binding-a-plugin)).
+
+**The program asks for its plugin with `plugin()`,** imported from `stdjac`, by the abstraction's
+name. It gives the plugin the program is built with, made with its settings, given the
+environment's, opened, and the same one each time it is asked:
+
+<!-- example: not checked: needs a project that declares the abstraction `greeting` -->
+```jac
+import from stdjac { plugin }
+import from greeting.contract { Greeter }
+
+def greeter -> dyn Greeter {
+    g: dyn Greeter = plugin("greeting");
+    return g;
+}
+```
+
+- **The name is a string the compiler reads,** so it binds the abstraction's plugins where the
+  program is built: a name that is no abstraction the project declares, one of neojac's (whose
+  words reach them), or a name that is no string is E2243.
+- **Its value is the contract's interface.** The program holds it as a `dyn` of the interface, and
+  calls what the interface declares; what crosses is the contract's types.
+
 ## What is refused
 
 | Code | Condition |
 |---|---|
 | E2214 | `jac.toml`, a project's or a place's, names a plugin that its `[packages]` does not declare and neojac does not ship |
 | E2215 | A plugin is bound to an abstraction it does not fill |
-| E2216 | A plugin's package is not where `[packages]` says, or its manifest does not say what it fills: its `class`, or for `ui` and `bundler` its table |
-| E2217 | A package declares an abstraction: the abstractions are neojac's own |
+| E2216 | A plugin's package is not where `[packages]` says, or its manifest does not say what it fills: its `class`, or for `ui` and `bundler` its table; or an abstraction's `[abstraction]` is not as above, or its interface has no `open` |
+| E2217 | A package declares an abstraction named as one of neojac's own |
 | E2218 | A module imports a plugin |
 | E2221 | A library or a plugin declares a plugin: only a project does |
 | E2227 | The project declares a plugin that no binding names and no abstraction lists, or a place one that its `[provides]` does not name |
 | E2239 | `--place` names a directory that is no place: no `jac.toml`, no `kind = "place"`, or no `[provides]` |
 | E2242 | The program uses an abstraction that its project leaves open and its place does not provide |
+| E2243 | `plugin()` is asked for what is no abstraction the project declares: one of neojac's, a name no package of the project's is, or no string |
+| E2244 | The program uses an abstraction of its project's that has no standard plugin, and neither the project nor the place it is built for names one |
 | E2230 | A plugin was written for another version of its abstraction's interface than this neojac's |
 | E2233 | A plugin, or a library a plugin declares, imports a module of stdjac or the contract of an abstraction it does not fill |
 | E1050, E1052, E1053 | A setting left out, a key that is no setting, a value of another type. E1053 too for a plugin's class that does not derive from its abstraction's settings |

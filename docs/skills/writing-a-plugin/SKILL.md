@@ -18,7 +18,9 @@ model's API, its components compiled for another UI library.
   A library may also hold pages, a browser space its own archwire declares, whose `ui` plugin is
   one neojac ships: the one binding a library makes (`neojac docs apps/archwire`, section "A
   package's browser spaces").
-- **Neither** adds an abstraction. Those are the language's and stdjac's (E2217).
+- **Neither** adds an abstraction. The language's are stdjac's; a project that needs one of its
+  own declares it as a package of `kind = "abstraction"`, and its program asks for the plugin with
+  `plugin("<name>")` (`neojac docs apps/plugins`, section "A project's own abstraction").
 
 Load `writing-jac` first. Using the plugins neojac ships, in an app: `building-an-app`.
 
@@ -285,7 +287,7 @@ minify = true
 | E1053 at the plugin's table, `give_settings()`'s `plugin` expects `AuthSettings` | The abstraction has settings of its own and the class does not derive from their class | Derive from it beside the interface: `obj MyAuth(Auth, AuthSettings)` |
 | E1050 at the plugin's table | A field with no default is given no value | Give it in `jac.toml`, or give the field a default |
 | E2218 in a module | A module imports the plugin | Delete the import: use the abstraction (`root`, `by llm()`, `consume_limit`) |
-| E2217 | The plugin's `jac.toml` declares an abstraction (`kind = "abstraction"`, or an `[abstraction]` table) | Remove it: a plugin fills an abstraction and adds none |
+| E2216 `has an [abstraction] table` | The plugin's `jac.toml` has an `[abstraction]` table | Remove it: a plugin fills an abstraction and adds none; a project's own abstraction is a package of its own |
 | E2233 in the plugin, or in a library it declares | An import of a stdjac module, or of another abstraction's contract | Take it from the plugin's own contract or `common.contract`, or ask the host `open` was given |
 | E5158 in a space's `ui` or `bundler` table | A second plugin's table there, or a setting the plugin's `settings` does not list | One plugin for a space; list the setting in the plugin's `jac.toml` |
 | E5158 at a key of the plugin's table | The key is a setting of the abstraction (`[auth.my_auth] registration`) | Write it under the abstraction, `[auth]` |

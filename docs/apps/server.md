@@ -1,6 +1,6 @@
 ---
 description: A native or cpython space as a server - its endpoints over HTTP, stream endpoints, the calls it answers at once, functions at paths of their own (@restspec), signing in and the accounts plugin, limits (@limit), scheduled functions (@schedule), jobs (@job, flow and wait) and the server's limits.
-keywords: JAC_<APP>_LISTEN, JAC_TICKS_OFF, accounts, sign-in, session, stream endpoint, event stream, @restspec, @schedule, @job, @limit
+keywords: JAC_<APP>_LISTEN, JAC_TICKS_OFF, a path that varies, Request, Response, a whole reply, redirect, cookie, accounts, sign-in, session, stream endpoint, event stream, @restspec, @schedule, @job, @limit
 ---
 # Serving a space
 
@@ -710,7 +710,8 @@ compiles, and nothing is registered as the module starts.
 | `produces` | The `Content-Type` of an unenveloped body. Left out, `text/html; charset=utf-8` for a function declared to return `Markup` and `text/plain` for any other |
 | `headers` | Headers an unenveloped body is sent with, a dict written at the decorator: what a page says of where it may be shown and what it may load (`Content-Security-Policy`, `X-Frame-Options`, `Cache-Control`). A refusal and a failure are the JSON envelope, sent with none of them |
 
-The function takes no parameters. Its access tag guards the route as it guards its endpoint:
+A function at a fixed path takes no parameters ([below](#a-path-with-parts-that-vary) for one
+that does). Its access tag guards the route as it guards its endpoint:
 `:pub` for anyone, `:prot` for a signed-in caller (401 otherwise), untagged for requests with
 the deployment's key (403 otherwise).
 
@@ -719,6 +720,67 @@ that is not a `bool` is E1053, an unknown keyword is E1052, and a function with 
 path that does not start with `/` is E0109. It decorates a function: on a walker or a class it
 is E1247. Each is reported at the `@restspec` that is wrong, with the line of stdjac that
 refused it as the report's frame.
+
+### A path with parts that vary
+
+A part of the path written `{name}` takes any one part of a request's path, and one written
+`{name...}`, the last, takes the rest of it, slashes and all. The function takes each as a `str`
+parameter of that name, decoded of what a URL writes with `%`:
+
+```jac
+@restspec(method=HTTPMethod.GET, path="/docs/{version}/{page...}", envelope=False)
+def:pub doc(version: str, page: str) -> str {
+    return f"{page} of {version}";
+}
+```
+
+```sh
+curl http://127.0.0.1:8000/docs/v2/apps/server.md   # apps/server.md of v2
+```
+
+- **A fixed path is answered before one that varies:** `/docs/latest` is the function at that
+  path, whatever `/docs/{version}` says.
+- **Two paths that vary and could both answer one request are refused** as the program compiles
+  (E0109, naming both): `/docs/{version}` and `/{area}/latest` both answer `/docs/latest`. One
+  that has a fixed part where the other's varies is told apart only by being fixed, so give each
+  a part of its own.
+- `{name...}` takes the rest only after the slash before it: `/docs/v2/` gives `page` `""`, and
+  `/docs/v2` is no match.
+- A part is a whole part (`/a-{x}` is E0109), each has a parameter of its name, and the function
+  takes no other `str`.
+
+### The request, and a whole reply
+
+A function at a path may take the request and answer a whole reply, stdjac's `Request` and
+`Response` (`import from stdjac { Request, Response }`), which a transport carries
+([stdjac](stdjac.md#transport)):
+
+<!-- example: not checked: it is one function of a served app -->
+```jac
+import from stdjac { Request, Response }
+
+@restspec(method=HTTPMethod.POST, path="/hello")
+def:pub hello(asked: Request) -> Response {
+    return Response(
+        status=303,
+        ctype="text/plain",
+        headers={"Location": "/", "Set-Cookie": "seen=1; HttpOnly; Secure; SameSite=Lax"},
+    );
+}
+```
+
+- **`Request`** is the method, the `path`, the `query` as written after `?`, the `headers` by
+  their names in lowercase, the `body` as bytes, and the `client` it came from. A cookie is its
+  `cookie` header.
+- **`Response`** is the `status`, the `ctype`, the `headers` and the `body`, sent as they are: a
+  redirect is a status and a `Location`, a cookie a `Set-Cookie`. `headers=` of `@restspec` is not
+  added to it.
+- **Such a function is served at its path alone,** not at `/__jac/call/`: what it takes and gives
+  crosses no wire. The built app's list of what can be called and its OpenAPI document leave it
+  out, as they leave out every path of `@restspec`'s.
+- **Its access tag and `@limit` mean what they mean for any endpoint:** `:prot` is 401 with no
+  signed-in caller, before the function runs; `root` is the caller's; an untagged one answers only
+  the deployment's key; `@limit` counts its calls by the caller, or else by the client.
 
 A path is served by a transport that serves paths, as the standard one, `http`, does. Under one
 that carries calls between apps and nothing else, a program with a `@restspec` function (or a

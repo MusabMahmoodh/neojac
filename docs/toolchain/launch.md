@@ -1,6 +1,6 @@
 ---
 description: neojac launch, an app sent to the hosting platform and looked after there - signing in, launching a project's app from its source, the release of neojac it is built with, the name it is launched as and its address, what is sent and what is not, its secrets, its logs, its domains, and where the session is kept.
-keywords: neojac launch, deploy, hosting, hosting platform, launch login, launch deploy, launch secrets, launch logs, launch domains, launch.json
+keywords: neojac launch, deploy, hosting, hosting platform, launch login, launch deploy, launch secrets, launch logs, launch domains, launch.json, launch projects, project, workspace, workbench, code.neojac.dev, remix
 ---
 # launch
 
@@ -279,3 +279,43 @@ from anywhere.
 | `'...' is being deleted` | A deletion that was asked for is under way |
 | `'...' is mapped to another app` | A domain reaches one app |
 | `an app has at most 5 domains of its own` | Remove one to add another |
+
+## Projects
+
+A project is a git repository the platform keeps for an account, worked on in a browser at the
+platform's workbench, `https://code.neojac.dev`: [`neojac code`](code.md) on a machine of its own, its
+workspace, which sleeps when no one works in it and wakes when its page is opened.
+
+```sh
+neojac launch projects                 # the account's projects, and its hours this month
+neojac launch projects send            # this repository, as a project
+neojac launch projects clone shop      # a project, back on this machine
+```
+
+- **A project is made** empty or as a remix of another at one of its commits (both at the console,
+  `https://launch.neojac.dev/console`), or sent from a machine: `projects send`, run in a git
+  repository, sends every ref of it, as a project named as the repository's `jac.toml` names it
+  (`--as` names it otherwise). A remix holds the other's files at that commit as one commit of its
+  own, which says what it was remixed from, and none of its history.
+- **Its record is its repository,** every ref of it: its branches, the checkpoints its agents'
+  turns made (`refs/neojac/turns/`), and what its workspace held that was not committed, with its
+  sessions of work. The platform takes what changed from the workspace as it is worked in, a
+  minute apart at most, and all of it before the workspace sleeps. A workspace's disk is a cache of
+  the record: one forgotten is made again from it.
+- **`projects clone <name> [<directory>]`** brings the record back into a new directory (the
+  project's name, by default), as a repository: its refs as they were recorded, its branch checked
+  out, and the files as its workspace last held them.
+- **Opening a project** at the console wakes its workspace, and opens its page at the workbench,
+  where one drives it as the person who runs `neojac code` does. The page asks the workspace
+  itself, at an address of the workspace's own; nothing the workspace runs answers at a name of
+  the platform's. A workspace sleeps after a quarter of an hour in which no page asked it anything
+  and no agent's turn ran.
+- **An app is launched from a commit** of a project, at the console, as `deploy` launches one from
+  a machine: the workspace gives the platform that commit's files, and the app is built from them
+  with the project's release of neojac. Such an app is the project's, and stays the account's when
+  the project is deleted.
+- **What an account may have** is the platform's operator's to set: an account whose address is
+  checked has projects (10 at most) and one workspace awake at a time, for 60 hours of each month,
+  with a disk of 10 GiB; the console says what of the hours it has used. A project is worked on
+  with a release of neojac whose `neojac code` is hosted, the first after 0.5.7 or later.
+
