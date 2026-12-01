@@ -463,7 +463,7 @@ payload = {"workspace": "shop-1", "role": "watch", "expires": 1767225600}
 
 base64url is unpadded, and the signature is of the first part as it is written. The server
 refuses a token whose signature is not the one the secret makes (compared in constant time),
-that names another workspace or a role other than `drive` and `watch`, that has expired, or that
+that names another workspace or a role other than `drive`, `watch` and `host`, that has expired, or that
 expires more than an hour on. It writes neither a token nor the secret anywhere. A secret is a
 workspace's alone: one that could make tokens for two workspaces would let a caller of one ask the
 other.
@@ -481,6 +481,18 @@ A token's role is what its holder may do:
   but what reads.
 - **The page shows which it is.** Watching, it says **Watching** at the top left, and has no form
   to ask with, no Stop, no Undo, no Agents and no Run: nothing it would be refused.
+- **The host itself** holds a token of the role `host`, which a page never has. It asks for one
+  thing, `GET /activity`, and is refused everything a page asks; a page's token is refused
+  `/activity`. The answer says whether anybody is there and whether anything is working, so that
+  the host puts a workspace to sleep only when neither is so:
+
+  ```json
+  {"asked": 1767225000, "working": 0, "app": false}
+  ```
+
+  `asked` is when a page last asked anything, of any role, in seconds since 1970 (0 when none has);
+  a host's own asking is not counted. `working` is how many turns run, in any session, and `app`
+  whether an app the App card started is running.
 
 Many watch at once at little cost. The page asks what it reads by `GET`, which changes nothing, and
 a session's events by runs of 64 ([turns](turns.md#sessions)), so that whatever stands in front of
@@ -498,7 +510,7 @@ that gives everyone who watches one token lets its cache answer them all.
   gateway passes plain requests, and needs nothing for a stream, a WebSocket or an upgrade.
 - **A request takes up to a minute:** a call of the app's waits for the app for 60 seconds at most,
   and the first answer of the language server waits for it to start. A gateway in front allows a
-  minute.
+  minute. Each request is answered in a thread of its own, so a long one keeps no other waiting.
 - **The app the page runs** listens where `--app-listen` says, and the page frames it at
   `--app-address`: a gateway gives it an address of its own, apart from the server's.
 
