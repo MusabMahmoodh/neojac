@@ -27,6 +27,10 @@ impl bound(abstraction: str, offers: Callable[[], Offers] | None = None) -> any 
     return made;
 }
 
+impl plugin(abstraction: str, offers: Callable[[], Offers] | None = None) -> any {
+    return bound(abstraction, offers);
+}
+
 impl settle[T](x: T, variables: list[str]) -> T {
     comptime for f in fields(T) {
         comptime if not f.postinit {

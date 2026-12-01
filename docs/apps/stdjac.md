@@ -58,11 +58,13 @@ Every other name a program uses of stdjac is imported from `stdjac` itself:
 | The plan and the deployment values | `plan`, `keep_arrangement`, `remote_url`, `env_name`, `data_dir` | [Below](#the-plan) |
 | `by` | What `by` calls: the interfaces of what gives a result (`By`), of what answers as it goes (`ByStreams`) and of what chooses a walker's way (`ByChooser`), with `ByCall`, `ByTool`, `ByChoice`, `ByError`, `ByEvent`, `ByEventKind`, `ByEnd`, `ByUsage` | [By and sem](../language/by-and-sem.md) |
 | The language model | What `llm` is made of and given: `LLM`, `Effort`, `Message`, `IterationAction`, `IterationContext`, `on_usage`, `latest_turns` | [By and sem](../language/by-and-sem.md) |
+| An abstraction the project declares | `plugin`, which gives the plugin bound for it, by its name: `plugin("greeting")` | [Plugins](plugins.md#a-projects-own-abstraction) |
 
 A built-in word that is imported, or one of these names imported from a module of stdjac, is
 E2234.
 
-The contracts, which a plugin imports and a program does not:
+The contracts, which a plugin imports and a program does not (but the contract of an abstraction
+the project declares, whose interface its program holds the plugin as):
 
 | Contract | Its interface | What else it holds | Page |
 |---|---|---|---|

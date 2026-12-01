@@ -347,14 +347,14 @@ The Jac packages a package uses, libraries and plugins alike, each by its versio
 |---|---|---|
 | `packages.<name>` | string or table | A string is the package's version requirement, `"1.2"`: the least version asked for, satisfied below the next change of its left-most number that is not zero. The package is the one installed in the project's `eco/jac/<name>`. A table is where the package is: `{ path = "<directory>" }`, from the directory of this `jac.toml`, or `{ git = "<repository>", rev = "<revision>" }`, which `neojac install` fetches into `eco/jac/<name>` and `jac.lock` pins. Its own `jac.toml` says `kind = "library"`, or `kind = "plugin"` and which abstraction it fills |
 
-- A project, a library and a plugin each declare the libraries their modules import.
+- A project, a library and a plugin each declare the libraries their modules import, and the abstraction a project declares of its own, whose contract they import.
 - Only a project and a place declare a plugin, and a plugin either declares is one it binds, lists or provides ([\<abstraction\>](#abstraction), [provides](#provides-a-places-own)). A plugin neojac ships (`sqlite`) needs no entry.
 - A program holds one copy of a package: the one the project declares, or else the one the first package to declare it does.
 
 | Code | Cause |
 |---|---|
-| E2216 | No package is at the path, its `jac.toml` says it is neither a library nor a plugin, or it has another name there. For a plugin: its `jac.toml` does not say what it fills |
-| E2217 | The package declares an abstraction: its `kind` is `"abstraction"`, or it has an `[abstraction]` table. The abstractions are neojac's own ([below](#abstraction-an-abstractions-own)) |
+| E2216 | No package is at the path, its `jac.toml` says it is no library, no plugin and no abstraction, or it has another name there. For a plugin: its `jac.toml` does not say what it fills. For an abstraction: its `[abstraction]` is not as [below](#abstraction-an-abstractions-own) says. A library's or a plugin's `jac.toml` with an `[abstraction]` table |
+| E2217 | The package is an abstraction named as one of neojac's own ([below](#abstraction-an-abstractions-own)) |
 | E2219 | A module imports a library its own package does not declare |
 | E2220 | A declaration does not hold of the copy the program holds: it names another place, or a version the copy's does not satisfy |
 | E2221 | A library or a plugin declares a plugin, or a library's `jac.toml` binds one |
@@ -376,7 +376,7 @@ registry = "https://packages.example.org"
 
 ## [abstraction], an abstraction's own
 
-An abstraction's own declaration. It is a table of neojac's own files, the `jac.toml` of each directory of its `abstractions/` (`abstractions/store/jac.toml`), whose `[project]` says `kind = "abstraction"`. No project and no package writes one (E2217): a project binds a plugin to an abstraction ([next](#abstraction)), and a package fills one or is a library. See [Plugins](../apps/plugins.md#the-abstractions).
+An abstraction's own declaration: the `jac.toml` of each directory of neojac's `abstractions/` (`abstractions/store/jac.toml`), and of a package a project declares as an abstraction of its own, whose `[project]` says `kind = "abstraction"`. See [Plugins](../apps/plugins.md#the-abstractions) and [A project's own abstraction](../apps/plugins.md#a-projects-own-abstraction). One a project declares is picked as a program starts, names a plugin the project declares as its `standard` or none, and has a name none of neojac's has (E2217); one not as this table says is E2216.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -385,7 +385,7 @@ An abstraction's own declaration. It is a table of neojac's own files, the `jac.
 | `abstraction.interface_ver` | integer | The interface's version: what a plugin's `plugin.interface_ver` has to be (E2230) |
 | `abstraction.per` | string | What has one plugin of it: `"project"` or `"space"` |
 | `abstraction.picked` | string | When that plugin is chosen: `"start"`, as a program starts, or `"build"`, as a space is built |
-| `abstraction.standard` | string or table | The plugin a project has until it names another, a directory beside this file. For `ui`, a table of one for each host (`browser = "react"`) |
+| `abstraction.standard` | string or table | The plugin a project has until it names another: for neojac's, a directory beside this file, and for `ui` a table of one for each host (`browser = "react"`); for a project's own, a plugin the project declares, or `""`, none |
 
 ```toml
 [project]
@@ -434,7 +434,7 @@ schema = "apps"
 
 ## [\<abstraction\>]
 
-The plugin that carries out one of the language's abstractions, and the plugins a program is built with for it. There are eleven abstractions. Nine are picked as a program starts: `store`, `auth`, `transport`, `llm`, `jobs`, `schedule`, `limits`, `files` and `mail`. Two are picked as a JavaScript space is built: `ui` and `bundler`. See [Plugins](../apps/plugins.md#binding-a-plugin).
+The plugin that carries out one of the language's abstractions, and the plugins a program is built with for it. There are eleven abstractions. Nine are picked as a program starts: `store`, `auth`, `transport`, `llm`, `jobs`, `schedule`, `limits`, `files` and `mail`. Two are picked as a JavaScript space is built: `ui` and `bundler`. See [Plugins](../apps/plugins.md#binding-a-plugin). An abstraction a project declares of its own is bound in the same way, under its name ([A project's own abstraction](../apps/plugins.md#a-projects-own-abstraction)).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
