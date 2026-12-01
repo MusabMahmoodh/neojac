@@ -59,7 +59,7 @@ declaration takes:
 | `#[unsafe(no_mangle)] pub extern "C" fn` | A function. `i64` is `int`, `u64` is `u64`, `i32` is `i32`, `f64` is `float`, `*const c_char` is `str`, another `*mut T` is `ptr[T]` (which also takes `&mut x`, and `None`) and another `*const T` is `ptr[T] \| &T` (which takes `&x` as well), an `extern "C" fn` pointer a `Callable` |
 | `#[unsafe(no_mangle)] pub static` (or `static mut`) | A global, read in place |
 | `#[repr(C)] pub struct` | A record, constructed by keyword and passed by value |
-| Any other `pub struct` | An opaque type, held as `ptr[T]` |
+| A `pub struct` that an `extern "C"` item names by pointer | An opaque record, held as `ptr[T]` |
 | `pub const` of an integer type | An `int` constant |
 | A `#[repr(i32)]` (or other integer) `enum`'s variants | `int` constants named as the variants |
 
@@ -169,6 +169,35 @@ A public item the interface cannot express is left out, and importing it says wh
 types C cannot pass. Through `extern "C"`, Rust's own types (`String`, `Vec`, generics, methods) do not cross; use
 them natively ([below](#rusts-own-api-natively)), or keep them behind an opaque handle as `Tally`
 is above.
+
+A struct is one type in a program, however a module comes to it: a struct the crate's
+`extern "C"` functions, statics or records name is the interface's record, and any other
+`pub struct` is a Rust item, read natively. So `Tally`, imported by its name, is the type
+`tally_new` returns, and a Jac object may hold one and a function take one:
+
+<!-- example: not checked: needs the Rust crate adder beside the program -->
+```jac
+import from adder { Tally, tally_add, tally_free, tally_new, tally_sum }
+
+obj Kept {
+    has t: ptr[Tally];
+}
+
+def total(t: ptr[Tally]) -> int {
+    return tally_sum(t);
+}
+
+with entry {
+    k = Kept(t=tally_new());
+    tally_add(k.t, 42);
+    print(total(k.t));
+    tally_free(k.t);
+}
+```
+
+Its Rust methods are not the program's, nor is a Rust function that takes or returns one:
+`Tally.new()`, where the crate has `impl Tally { pub fn new() -> Tally }`, is E5138, saying
+the crate's `extern "C"` items name `Tally`.
 
 ## Rust's own API, natively
 
