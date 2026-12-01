@@ -129,7 +129,7 @@ with entry {
         pad = Pad(
             left=IsKeyDown(KEY_LEFT), right=IsKeyDown(KEY_RIGHT), jump_now=IsKeyPressed(KEY_SPACE)
         );
-        game.advance(pad, float(GetFrameTime()));
+        game.advance(pad, GetFrameTime());
         BeginDrawing();
         ClearBackground(BLACK);
         draw_frame(game);

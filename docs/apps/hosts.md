@@ -233,6 +233,10 @@ neojac dev page       # a page, rebuilt as the source changes
 - **The page is at the space's `base`** (`/` unless `[spaces.<name>] base` says another), with
   the title `[spaces.<name>.document]` gives it until the program names its window. `neojac
   code` shows it in the app's card as it shows any page.
+- **The page's keyboard is the program's.** The canvas has the focus whenever the page has it:
+  when the program opens its window, after a click beside the canvas, and when the page is
+  given the focus again, as a frame is by the page that holds it (`neojac code`'s app card,
+  made wide or narrow). No click on the canvas is needed for the program to hear a key.
 - **When the entry code ends, the page says so** (`The program ended.`), and a program that
   stops on an error says the error.
 - **The page's files are the module's own `/`, which starts with what `jac.toml` lists for the

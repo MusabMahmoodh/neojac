@@ -209,7 +209,13 @@ it back:
   the turn: the panel says so.
 - **Its first line says what the agent is doing**, and under it is the conversation:
   each turn with what was asked and when, what the agent answered, and its plan when it keeps
-  one.
+  one. The line names a command while the command runs, and says the agent is thinking once
+  none of its commands is running.
+- **A running turn says how long it has run,** in a line under it, and how long its agent has
+  said nothing once that is more than a few seconds: `Turn 3 · 7m 31s so far · nothing from
+  claude-acp for 7m 29s`. An agent says nothing while it thinks, while it writes a long command
+  and while a command it started runs, and that can be minutes. The agent's program is running
+  for as long as the line is there: a turn whose agent has stopped ends, and says so.
 - **Each thing the agent does is one line:** what it is, the command beside it where it ran one,
   the lines an edit added and removed, how long it took when that was a second or more, and
   whether it failed. A click opens it to the whole of it: the command, the files (a click shows
