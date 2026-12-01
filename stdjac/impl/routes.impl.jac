@@ -229,6 +229,10 @@ impl route_answer(
         }
         if r.replies {
             made: Response = out;
+            told = made.events;
+            if told is not None {
+                made.events = kept_events(r.path, caller, told);
+            }
             return made;
         }
         return body_of(r, out);
@@ -298,4 +302,68 @@ impl body_of(r: RestRoute, out: any) -> Response {
     return Response(
         status=200, ctype=r.produces, body=text.encode("utf-8"), headers=r.headers or {}
     );
+}
+
+impl kept_events(path: str, caller: str, events: Iterator[bytes]) -> Iterator[bytes] {
+    f = Flight();
+    try {
+        f = stream_begun(caller);
+    } except StoreConflict as lost {
+        print(f"route {path} gave way to other calls: {lost}");
+        events.close();
+        return;
+    }
+    stream_paused(f);
+    ended = False;
+    try {
+        forever {
+            got: list[bytes] = [];
+            undone = stream_resumed(f);
+            try {
+                if undone is not None {
+                    events.close();
+                } else {
+                    for piece in events {
+                        got.append(piece);
+                        break;
+                    }
+                    if len(got) == 0 {
+                        stream_kept(f);
+                    }
+                }
+            } finally {
+                stream_paused(f);
+            }
+            if undone is not None {
+                raise undone;
+            }
+            if len(got) == 0 {
+                break;
+            }
+            yield got[0];
+        }
+        ended = True;
+    } except GeneratorExit {
+        if not ended {
+            left = stream_resumed(f);
+            try {
+                events.close();
+                if left is None {
+                    stream_kept(f);
+                }
+            } except StoreConflict as refused {
+                left = refused;
+            } finally {
+                stream_paused(f);
+            }
+            if left is not None {
+                print(f"route {path} kept nothing of what it made: {left}");
+            }
+        }
+        raise;
+    } except StoreConflict as lost {
+        print(f"route {path} kept nothing of what it made: {lost}");
+    } except Exception as x {
+        print(f"route {path} failed: {type(x).__name__}: {x}{raised_at(x)}");
+    }
 }
