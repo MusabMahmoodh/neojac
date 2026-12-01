@@ -223,6 +223,10 @@ neojac code [<layer> | <module>] [--listen <address | port>]
 neojac code --view spaces [--profile <profile>]
 neojac code [<layer> | <module>] --diff [--base <revision>]
 neojac code [<layer> | <module>] --at <revision> [--diff]
+neojac code --secret <file> --workspace <name> [--origin <origin>]...
+neojac code [--listen <address | port>] [--address <address>]
+neojac code [--app-listen <address | port>] [--app-address <address>]
+neojac code --record <directory> [--at <revision>]
 ```
 
 | Option | What it does |
@@ -233,10 +237,19 @@ neojac code [<layer> | <module>] --at <revision> [--diff]
 | `--diff` | Open with what has changed since this branch left the main branch marked on the picture |
 | `--base <revision>` | Count what changed, and the steps of the history, from this git revision, in place of where the branch left the main branch |
 | `--at <revision>` | Open on the project as it stood at this git revision |
+| `--secret <file>` | Serve no page, and answer a caller with a token signed with the secret this file holds, as a host does: the page is its host's |
+| `--workspace <name>` | The workspace a token must name, with --secret |
+| `--origin <origin>` | Answer a page of this origin, with --secret; once for each |
+| `--record <directory>` | Write what the page shows of the project, its sessions and its history into this directory, as files a page reads with no server behind them |
+| `--address <address>` | The address the server is reached at, behind a gateway, which it prints and takes as its own |
+| `--app-listen <address \| port>` | Where the app the page runs listens, in place of a free port of 127.0.0.1 |
+| `--app-address <address>` | The address the app the page runs is reached at, which the page frames |
 
 Run from inside a project, or in a directory that is to become one. A page is served that follows the project as it is edited, and its address is printed. The page shows the project's architecture as `neojac arch` draws it, and a click on a layer or a module opens it; a module opened shows its code beside the picture, read by the language server. Its side panel is a session of work with a coding agent, any number of them side by side (`neojac agent` adds one), and its App card builds and runs the project's apps and shows each where it is.
 
 A directory with no archwire.jac is opened as it is, with nothing drawn and nothing written: the picture is drawn once an archwire.jac is written, by hand or by an agent asked for the project. A project whose wiring has errors is opened too, with each error drawn where it is.
+
+With --secret it serves no page, for a host that serves the page itself: it answers a caller with a token of its workspace, one who drives or one who only watches, and a page of an origin --origin names. --record writes what the page shows of the project, its sessions and its history as files, which the page reads with no server behind them.
 
 | Example | What it does |
 |---|---|
@@ -244,6 +257,7 @@ A directory with no archwire.jac is opened as it is, with nothing drawn and noth
 | `neojac code backends` | Open it on one layer |
 | `neojac code --listen 9090` | Serve it at another port |
 | `neojac code --diff` | Open it on what the branch changed |
+| `neojac code --record recording` | Write what the page shows as files, to be read with no server |
 
 Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
 

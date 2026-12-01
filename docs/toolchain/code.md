@@ -1,6 +1,6 @@
 ---
-description: neojac code, a project worked on in a browser - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; and a directory with no archwire.jac, opened as it is.
-keywords: code, workbench, viewer, coding agent, agent session, history slider, running app, empty project, blank project
+description: neojac code, a project worked on in a browser - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
+keywords: code, workbench, viewer, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
 
@@ -12,6 +12,7 @@ agents, the project's history, and its apps as they run.
 neojac code                          # open the project, or a directory that is to become one
 neojac code platform                 # open it on one layer
 neojac code --listen 9090            # serve it at another port
+neojac code --record shop-recording  # write what the page shows as files
 ```
 
 It serves a page and prints where:
@@ -62,6 +63,9 @@ neojac code [<layer> | <module>] [--listen <address | port>]
 neojac code --view spaces [--profile <profile>]
 neojac code [<layer> | <module>] --diff [--base <revision>]
 neojac code [<layer> | <module>] --at <revision> [--diff]
+neojac code --secret <file> --workspace <name> [--origin <origin>]... [--address <address>]
+neojac code [--app-listen <address | port>] [--app-address <address>]
+neojac code --record <directory> [--at <revision>]
 ```
 
 | Argument | The page opens on |
@@ -80,6 +84,10 @@ is any free port). A port alone is that port at `127.0.0.1`: `--listen 9090`. An
 and a port, `0.0.0.0:9090`. Anything else is refused (`--listen takes an address and a port, as
 127.0.0.1:8090, or a port alone, not localhost`), and so is a port past 65535. There is no `--port`
 and no `--host`: either is answered with `--listen`.
+
+`--secret`, `--workspace`, `--origin`, `--address`, `--app-listen` and `--app-address` are for
+[running it for someone else's browser](#hosted-for-someone-elses-browser), and `--record` for
+[a recording](#a-recording-a-project-with-no-server).
 
 ## The picture and the code
 
@@ -146,7 +154,8 @@ and no `--host`: either is answered with `--listen`.
 - **A wiring error is drawn where it is.** `neojac code` does not refuse a project with errors: it
   draws the wire or the box in red. `neojac check` prints each error with its code and its place.
 - **The page loads nothing from anywhere else.** Its code is a Jac program, compiled for the
-  browser when neojac is built, and it is served from the same address as the picture.
+  browser when neojac is built, and it is served from the same address as the picture, or by
+  [its host](#hosted-for-someone-elses-browser).
 
 The code view is a client of [the language server](lsp.md): `neojac code` starts a `neojac lsp` of
 its own the first time code is shown, and relays between it and the page. So what a name is said
@@ -359,3 +368,136 @@ with them. Ctrl-C is what it is on any terminal `neojac dev` runs on: it ends `n
 - **OpenAPI** is the calls over HTTP as an OpenAPI 3.1 document.
 
 On Windows the app is given no terminal: Output shows what it prints, and it reads nothing.
+
+## Hosted: for someone else's browser
+
+`neojac code` can be run where someone else works: in a machine a hosting service gives a project,
+with its page served by that service at an origin of the service's own. The server then serves no
+page, and answers only a caller the host vouches for:
+
+```sh
+neojac code --listen 0.0.0.0:8090 --secret /run/workspace/secret --workspace shop-1 \
+    --origin https://code.example --address https://shop-1.workspaces.example
+```
+
+```text
+shop is served at https://shop-1.workspaces.example/ for workspace shop-1
+It listens at 0.0.0.0:8090.
+```
+
+| Option | Says |
+|---|---|
+| `--secret <file>` | The file that holds the workspace's secret, at least 32 bytes (the space around them aside). The server serves no page and makes no key: it answers a caller with a token signed with this secret, and nothing else. The file is read again whenever it changes, so the secret is replaced while the server runs; while it cannot be read, or is shorter, every token is refused, and one line on the standard error says so |
+| `--workspace <name>` | The workspace a token must name |
+| `--origin <origin>` | An origin whose page may ask the server, as `https://code.example`: a scheme and a host, with a port where it has one. Once for each. A page of any other origin is refused |
+| `--address <address>` | The address the server is reached at, behind a gateway: what it prints, and a `Host` it answers |
+| `--app-listen <address \| port>` | Where the app the page runs (`neojac dev`) listens, in place of a free port of `127.0.0.1` |
+| `--app-address <address>` | The address that app is reached at, which the page frames |
+
+`--origin` and `--workspace` need `--secret`. With none of them, `neojac code` is as above: it
+serves its own page, to its own key.
+
+### The page apart from its server
+
+The page is the files neojac carries in its store under `lib/viewers/code/`: `index.html`, and
+the rest at `/page/` of the origin that serves it. As it loads, it asks for `where.json` beside
+itself (relative to its own address), never cached, and asks the server that names:
+
+```json
+{"server": "https://shop-1.workspaces.example", "token": "eyJ3b3Jr...", "expires": 1767225600}
+```
+
+| Field | Says |
+|---|---|
+| `server` | The server's address. Everything the page asks (the protocol, the picture, the code, the language server's relay, the app's card) goes there |
+| `token` | The token the page sends with each request, as the `Authorization` header's bearer: never in an address |
+| `expires` | When the token expires, in seconds since 1970. A minute before, and whenever the server refuses it, the page asks for `where.json` again and goes on with the token it then gives, without loading again |
+| `recorded` | In place of `server`: where [a recording](#a-recording-a-project-with-no-server)'s files are |
+| `apps` | With `recorded`: an address for each app, by its name, whose page the App card frames |
+
+`neojac code` serving its own page answers `where.json` itself, with no server named: the page's
+own.
+
+The server answers a page of an origin `--origin` names with CORS that names that origin: each
+answer has `Access-Control-Allow-Origin` with it and `Vary: Origin, Authorization, Cookie`, and a
+preflight (`OPTIONS`) allows `GET` and `POST` and the headers `Authorization` and `Content-Type`,
+for 600 seconds. It never answers `*`, and never with a cookie.
+
+### Who may ask: a token
+
+The host makes a token for one workspace and one role, for minutes, with the workspace's secret:
+
+```text
+token   = base64url(payload) "." base64url(HMAC-SHA256(secret, base64url(payload)))
+payload = {"workspace": "shop-1", "role": "watch", "expires": 1767225600}
+```
+
+base64url is unpadded, and the signature is of the first part as it is written. The server
+refuses a token whose signature is not the one the secret makes (compared in constant time),
+that names another workspace or a role other than `drive` and `watch`, that has expired, or that
+expires more than an hour on. It writes neither a token nor the secret anywhere. A secret is a
+workspace's alone: one that could make tokens for two workspaces would let a caller of one ask the
+other.
+
+### One who drives and those who watch
+
+A token's role is what its holder may do:
+
+- **One who drives** may do everything the page offers, as the person who ran `neojac code` may.
+- **One who watches** reads everything the page shows, as it happens: the picture, the code, each
+  session and its events, the history, and the app's card with its state, its output and its page.
+  It changes nothing: the server refuses it a prompt, an answer to an agent, an undo, an agent
+  added or a variable set (the [turns protocol](turns.md#methods) declares which methods a watcher
+  may call), the app started, stopped, typed to or called, and the language server asked anything
+  but what reads.
+- **The page shows which it is.** Watching, it says **Watching** at the top left, and has no form
+  to ask with, no Stop, no Undo, no Agents and no Run: nothing it would be refused.
+
+Many watch at once at little cost. The page asks what it reads by `GET`, which changes nothing, and
+a session's events by runs of 64 ([turns](turns.md#sessions)), so that whatever stands in front of
+the server may keep answers: a whole run's with `Cache-Control: public, max-age=31536000,
+immutable`, and every other read's with `public, max-age=0, s-maxage=1`, for a second. Answers
+vary by `Authorization`, so a cache shares one only among callers with the same token: a host
+that gives everyone who watches one token lets its cache answer them all.
+
+### Behind a gateway
+
+- **It is told its address.** `--address` is what it prints, and a request that names it in its
+  `Host` is answered. `--listen 0.0.0.0:<port>` listens on every interface of the machine.
+- **Nothing streams.** The page asks, every second or less, for what has changed: a session's
+  state and its events, the picture's stamp, the language server's answers, the app's output. A
+  gateway passes plain requests, and needs nothing for a stream, a WebSocket or an upgrade.
+- **A request takes up to a minute:** a call of the app's waits for the app for 60 seconds at most,
+  and the first answer of the language server waits for it to start. A gateway in front allows a
+  minute.
+- **The app the page runs** listens where `--app-listen` says, and the page frames it at
+  `--app-address`: a gateway gives it an address of its own, apart from the server's.
+
+## A recording: a project with no server
+
+`neojac code --record <directory>` writes what the page shows of the project into a directory, as
+files that the page reads with no server behind them:
+
+```sh
+neojac code --record shop-recording
+neojac code --record shop-recording --at v1.2   # the project as it stood at that revision
+```
+
+```text
+shop is recorded in shop-recording: 214 answers
+```
+
+| What is recorded | |
+|---|---|
+| The picture | At every layer and every module, of the layers and of the spaces with each profile, each with and without [what has changed](arch.md#what-has-changed---diff) |
+| The code | Each module's file and `archwire.jac`, and each file that has changed, with and without its changes |
+| The history | Each step, with its picture and the code it changed |
+| The sessions | Each session the project keeps: its state, its whole log, and the images its turns hold |
+
+Each is the answer the server would give, a file of its own under `answers/`, and `record.json`
+maps the address the page asks for it at to its file. A page told `{"recorded": "<where the files
+are>"}` by `where.json` reads them and says **Recorded**: it changes nothing and asks no language
+server, and a name in the code says nothing when rested on. Its App card frames the address
+`where.json` gives the app by its name in `apps`; an app's page as files is made by its own build
+(a wasm space's). What the recording does not hold (a layer opened at an earlier step, a name looked
+up with Find) is not shown.
