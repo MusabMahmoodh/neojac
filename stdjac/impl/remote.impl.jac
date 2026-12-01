@@ -31,6 +31,24 @@ impl serve_endpoint(e: Endpoint) {
     _endpoints[e.path()] = e;
 }
 
+impl serve_at_path(space: str, module: str, name: str, access: Access) {
+    serve_endpoint(
+        Endpoint(
+            space=space,
+            module=module,
+            name=name,
+            access=access,
+            is_walker=False,
+            run=lambda (given: dict[str, any]) -> any {
+                raise CodecError(
+                    detail=f"{module}.{name} is served at its path alone: it takes the request or "
+                        f"answers a whole reply",
+                );
+            },
+        ),
+    );
+}
+
 impl call_endpoint(space: str, module: str, name: str, spawns: bool, args: dict[str, any]) -> any {
     path = endpoint_path(space, module, name, spawns);
     body = json.dumps({"fields": args} if spawns else {"args": args}).encode("utf-8");
@@ -412,47 +430,55 @@ impl refuse_unknown[T](given: dict[str, any]) {
 }
 
 impl serve_def(comptime f: any, space: str, module: str, name: str, access: Access) -> bool {
-    comptime if holds(args_type(f), File) {
-        takes_files(module, name);
+    comptime if returns(f) == Response or holds(args_type(f), Request) {
+        serve_at_path(space, module, name, access);
+    } else {
+        comptime if holds(args_type(f), File) {
+            takes_files(module, name);
+        }
+        serve_endpoint(
+            Endpoint(
+                space=space,
+                module=module,
+                name=name,
+                access=access,
+                is_walker=False,
+                run=lambda (given: dict[str, any]) -> any {
+                    refuse_unknown[args_type(f)](given);
+                    a = decode[args_type(f)](given);
+                    arrive[args_type(f)](a, module, name);
+                    return encode(apply(f, a));
+                },
+            ),
+        );
     }
-    serve_endpoint(
-        Endpoint(
-            space=space,
-            module=module,
-            name=name,
-            access=access,
-            is_walker=False,
-            run=lambda (given: dict[str, any]) -> any {
-                refuse_unknown[args_type(f)](given);
-                a = decode[args_type(f)](given);
-                arrive[args_type(f)](a, module, name);
-                return encode(apply(f, a));
-            },
-        ),
-    );
     return True;
 }
 
 impl serve_proc(comptime f: any, space: str, module: str, name: str, access: Access) -> bool {
-    comptime if holds(args_type(f), File) {
-        takes_files(module, name);
+    comptime if holds(args_type(f), Request) {
+        serve_at_path(space, module, name, access);
+    } else {
+        comptime if holds(args_type(f), File) {
+            takes_files(module, name);
+        }
+        serve_endpoint(
+            Endpoint(
+                space=space,
+                module=module,
+                name=name,
+                access=access,
+                is_walker=False,
+                run=lambda (given: dict[str, any]) -> any {
+                    refuse_unknown[args_type(f)](given);
+                    a = decode[args_type(f)](given);
+                    arrive[args_type(f)](a, module, name);
+                    apply(f, a);
+                    return None;
+                },
+            ),
+        );
     }
-    serve_endpoint(
-        Endpoint(
-            space=space,
-            module=module,
-            name=name,
-            access=access,
-            is_walker=False,
-            run=lambda (given: dict[str, any]) -> any {
-                refuse_unknown[args_type(f)](given);
-                a = decode[args_type(f)](given);
-                arrive[args_type(f)](a, module, name);
-                apply(f, a);
-                return None;
-            },
-        ),
-    );
     return True;
 }
 

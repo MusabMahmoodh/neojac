@@ -1,6 +1,6 @@
 import json;
 import os;
-import from jaclang.comptime { apply, args_type, fields, holds, params }
+import from jaclang.comptime { apply, args_type, fields, holds, params, returns }
 import from store.contract { StoreConflict }
 import from transport.contract { Request, Response, Transport }
 
@@ -52,6 +52,7 @@ def:pub transport -> dyn Transport;
 def:pub on_loop(work: Callable[[], None]);
 def:pub loop_serving -> bool;
 def serve_endpoint(e: Endpoint);
+def serve_at_path(space: str, module: str, name: str, access: Access);
 def call_endpoint(space: str, module: str, name: str, spawns: bool, args: dict[str, any]) -> any;
 def stream_endpoint(space: str, module: str, name: str, args: dict[str, any]) -> Iterator[any];
 def reply_data(space: str, endpoint: str, text: str) -> any;
