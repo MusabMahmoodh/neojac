@@ -37,7 +37,7 @@ graph import {
     edge Bound: bound --> apps | auth | files | jobs | limits | llm | mail | remote | schedule;
     edge By: byllm --> llm;
     edge Codec: codec --> bound | byllm | crossing | files | graphs | jobs | plan | remote | routes;
-    edge Files: files --> apps | graphs | remote | routes;
+    edge Files: files --> apps | graphs | jobs | remote | routes;
     edge Graph: graphs --> apps | auth | remote | routes | schedule;
     edge Hosts: hosts --> apps | cpython_space | desktop | jobs | node_space;
     edge Jobs: jobs --> apps | cpython_space | node_space;
@@ -63,7 +63,7 @@ graph import {
         graph { CodecError, decode_object, encode_object, fill_object, shape_of },
         jobs { decode, encode },
         plan { decode },
-        remote { CodecError, declares_reports, decode, encode },
+        remote { CodecError, declares_reports, decode, each_held, each_sent, encode },
         routes { CodecError, decode, encode },
     ]
     plan ++> [
@@ -90,8 +90,20 @@ graph import {
     ]
     files ++> [
         app { asked, files_route, open_files },
-        graph { File, files_in, holds_files, sweep_files },
-        remote { File, also_held, arrive, takes_files },
+        graph { File, depart, files_in, holds_files, sweep_files },
+        jobs { depart },
+        remote {
+            File,
+            FileSource,
+            also_held,
+            arrive,
+            depart,
+            file_from,
+            file_sent,
+            held_bytes,
+            keeps,
+            takes_files,
+        },
         routes { File, arrive, takes_files },
     ]
     page_files ++> crossing { File }

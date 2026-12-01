@@ -86,7 +86,7 @@ runtime, and an import of one there is E1540 (`the module 'stdjac.plan' needs th
 runtime's own definitions, which a node space does not provide`). Such a space imports its
 runtime from `"@jac/runtime"` instead ([Pages](pages.md#jacruntime)).
 
-`File` is a module of its own on each side: where a program keeps files it is stdjac's `files`,
+`File` is a module of its own on each side: in a native or cpython space it is stdjac's `files`,
 and in a browser or hermes space its `page_files`, whose `File` holds what the page has and is
 sent when it crosses ([Files](files.md#in-a-page)). The two declare the same three fields, which
 is what crosses. A cpython space has the first, as a native one has. A node or wasm space has

@@ -95,6 +95,7 @@ impl job_result[R](j: Job[R]) -> R {
 }
 
 impl start_job[R, I](name: str, input: I) -> Job[R] {
+    depart[I](input);
     return Job[R](id=jobs().start(name, encode[I](input)));
 }
 
@@ -108,7 +109,9 @@ impl run_job(name: str, input: any, note: Callable[[str, str], None]) -> any {
                 comptime k = ps[1];
                 set_field(a, i.name, decode[i.type](v));
                 set_field(a, k.name, note);
-                return encode(apply(n.decl, a));
+                out = apply(n.decl, a);
+                depart(out);
+                return encode(out);
             };
             return run(input);
         }
