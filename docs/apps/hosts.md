@@ -45,7 +45,7 @@ WebAssembly for `wasm32-wasi`. It is one of two things, by whether it has an `en
 | The space | Is | Its page |
 |---|---|---|
 | `space calc: wasm { calc; }` | A library of its `:pub` functions | A browser space of the project's, whose pages call them |
-| `space web: wasm { entry main; }` | A program: its `with entry` code | Its own: a canvas, which is the program's window ([below](#a-program-in-a-page)) |
+| `space web: wasm { entry main; }` | A program: its `with entry` code | A canvas, which is the program's window: in a page neojac makes, or in a page of a browser space the app serves beside it ([below](#a-program-in-a-page)) |
 
 A page loads a library and calls its functions as it calls any other space's, with `await`:
 
@@ -138,7 +138,7 @@ binds the host before its first call of the space, which is when the module is l
   |---|---|
   | Its standard output and error | The console, a line at a time |
   | Its clocks, `random` and `sched_yield` | The page's |
-  | Its files | `host.files`, a `Map` of each file's path to its bytes (a `Uint8Array`). Paths are from `/`, written without it: `/assets/pak0.pak` is `assets/pak0.pak` |
+  | Its files | `host.files`, each file's path with its bytes. A page written in Jac gives a dict of `bytes`; the host holds it as a `Map` of `Uint8Array`s from when it is bound. Paths are from `/`, written without it: `/assets/pak0.pak` is `assets/pak0.pak` |
   | Its directories | Every directory a file's path passes through, and each path in `host.dirs`, a `Set`, for one that holds nothing yet |
   | `os.environ` | `host.env`, an object of strings |
 
@@ -233,6 +233,10 @@ neojac dev page       # a page, rebuilt as the source changes
 - **The page is at the space's `base`** (`/` unless `[spaces.<name>] base` says another), with
   the title `[spaces.<name>.document]` gives it until the program names its window. `neojac
   code` shows it in the app's card as it shows any page.
+- **The page's keyboard is the program's.** The canvas has the focus whenever the page has it:
+  when the program opens its window, after a click beside the canvas, and when the page is
+  given the focus again, as a frame is by the page that holds it (`neojac code`'s app card,
+  made wide or narrow). No click on the canvas is needed for the program to hear a key.
 - **When the entry code ends, the page says so** (`The program ended.`), and a program that
   stops on an error says the error.
 - **The page's files are the module's own `/`, which starts with what `jac.toml` lists for the
@@ -250,22 +254,41 @@ neojac dev page       # a page, rebuilt as the source changes
   every one before the program's entry runs, saying how many it has, so the program opens them
   by the paths it uses on a desktop. A file that is not listed is not there. A path that names
   nothing, or leads out of the project, and a list for a space that is not a wasm space with an
-  entry, are E5158. A page of the project's own may fill the host's `files` itself (below).
+  entry, are E5158. A page of the project's own takes them with `program_files`, and may add
+  its own (below).
 
-**A page of the project's own** hosts the program instead, where it has more to show than a
-canvas. The wasm space is then a library with no `entry`, whose `:pub` function holds the loop,
-and a browser space gives it a canvas with `canvas_host`:
+**A page of the project's own** hosts the program where it has more to show than a canvas, or
+more to give the program than the project's files. The program is written as it is for any
+page, `space web: wasm { entry main; }`. An app that serves a browser space beside it makes no
+page for the program: the browser space's page gives it a canvas and starts it.
 
-<!-- example: not checked: a module of a browser space, with the wasm space's function wired in -->
+<!-- example: not checked: an archwire is one file of a project -->
+```jac
+graph spaces {
+    space desktop: native { entry main; }
+    space web: wasm { entry main; }
+    space front: browser { entry front; }
+
+    app game { run desktop; }
+    app site { serve front, web; }
+}
+```
+
+`front.jac`:
+
+<!-- example: not checked: a module of a browser space, in an app that serves a wasm space -->
 ```jac
 import from "@jac/runtime" { mount }
-import from "@jac/wasm_host" { bind_na_host, canvas_host }
+import from "@jac/wasm_host" { canvas_host, program_files, run_program }
 
 async def start {
-    host = canvas_host(document.getElementById("game"), {});
-    bind_na_host(play, host);
-    frames = await play(800);
-    document.getElementById("said").textContent = f"played {frames} frames";
+    files = await program_files("web");
+    files["saves/last.txt"] = b"level 3";
+    host = canvas_host(
+        document.getElementById("game"), {"files": files, "env": {"PLAYER": "pip"}}
+    );
+    await run_program("web", host);
+    document.getElementById("said").textContent = "Thanks for playing.";
 }
 
 def Page -> JsxElement {
@@ -278,12 +301,21 @@ with entry {
 }
 ```
 
-`await play(800)` settles when `play`, in the wasm space, returns: after its loop has ended.
+- **`run_program(space, host)` runs the space's entry code on the host**, once for a page. It
+  settles when that code has ended, and is refused with what stopped it when it did not end by
+  itself. The space is named as the archwire names it.
+- **`program_files(space)` fetches the files `jac.toml` lists for the space**, each path with
+  its bytes, as the page neojac makes does. The page adds what the project does not hold: a
+  file its user chose, or one a native space of the app serves.
+- **The same `main` is the desktop program.** A module of its own that holds the loop for the
+  page is not needed, and a function of a library space that loops still works as any function
+  does.
+
 `canvas_host(canvas, options)` is a host as above, with these options:
 
 | Option | Is |
 |---|---|
-| `files` | The module's files: a `Map` of each path to its bytes |
+| `files` | The module's files: each path with its bytes, a dict in Jac |
 | `env` | Its environment, an object of strings |
 | `sized(width, height)` | Told the size of a window that is not the page's to lay out, when the program opens it and when it changes it |
 | `titled(title)` | Told the window's title |
