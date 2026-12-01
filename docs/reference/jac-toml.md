@@ -476,7 +476,7 @@ Settings of one space of the project's `archwire.jac`, by the space's name. They
 | `spaces.<space>.ui` | table | `plugin = "react"` on a browser, `"react_native"` on hermes, `"none"` on node | The `ui` plugin the space's JSX is compiled for, as `plugin = "<name>"`: one neojac ships (`react`, `preact`, `solid`, `dom`, `react_native`, `none`), or one `[plugins]` declares. See [UI plugins and bundlers](../apps/ui-bindings.md#choosing-a-spaces-plugins) |
 | `spaces.<space>.bundler` | table | `plugin` is the one the space's `ui` plugin names | The `bundler` plugin that packs the space, as `plugin = "<name>"`: one neojac ships (`vite`, `expo`), or one `[plugins]` declares, whose script neojac runs on its Node |
 | `spaces.<space>.bundler.<plugin>` | table | | The settings of the space's bundler. `vite` has `config`: a configuration file, relative to the root (in the space's npm tree: `eco/web/vite.config.ts`) |
-| `spaces.<space>.base` | string | `"/"` | The URL path a browser space is served at |
+| `spaces.<space>.base` | string | `"/"` | The URL path a browser space is served at, from `/`; or, with no `/` before it (`"page/"`), a path relative to the page's own document, for a page that its host puts where it wants and no app serves ([Building apps](../apps/building.md#a-page-its-host-puts-anywhere)) |
 | `spaces.<space>.headers` | table | `{}` | The response headers a browser space is served with, by the app that serves it: each a header's name and its value as a string. Below |
 | `spaces.<space>.document` | table | `{}` | What the document of a browser space with no bundler holds, which the build writes: `title` (default: the space's name), `lang` (default: none written) and `noscript`, a plain text shown to a reader without script (default: none). Each a string. Below |
 | `spaces.<space>.npm` | string | the project's only tree, else the one npm tree the space holds | The npm tree (`[npm."<directory>"]`) the space's imports resolve in and its bundler runs in. Read for a native space too, whose code may import npm packages |
@@ -494,7 +494,8 @@ Settings of one space of the project's `archwire.jac`, by the space's name. They
 | E5158 | `headers` is not a table; one of its names is no header's name, names a header in other letters again, or is one the server sends itself (`Connection`, `Content-Length`, `Content-Type`, `Transfer-Encoding`, `X-Content-Type-Options`); or a value is not a string of printable ASCII characters. Reported when an app that serves the space is built |
 | E5158 | `files` is not a list of strings; one of its paths is not under the project's top, or names nothing there; or the space is not a wasm space with an entry |
 | E2221 | A library's space names a `bundler`, any other binding, or a `ui` plugin neojac does not ship |
-| E2341 | A library's browser space has no `base` |
+| E2341 | A library's browser space has no `base` from `/` |
+| E2347 | An app serves a space whose `base` is relative |
 
 ### A library's spaces
 

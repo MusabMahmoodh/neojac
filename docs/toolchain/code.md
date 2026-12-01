@@ -399,9 +399,38 @@ serves its own page, to its own key.
 
 ### The page apart from its server
 
-The page is the files neojac carries in its store under `lib/viewers/code/`: `index.html`, and
-the rest at `/page/` of the origin that serves it. As it loads, it asks for `where.json` beside
-itself (relative to its own address), never cached, and asks the server that names:
+The page is the files neojac carries in its store under `lib/viewers/code/`, and a host serves
+them at any path it likes: `index.html` at an address that ends in `/`, and the rest under
+`page/` beside it. Every address in the page is relative to where it was loaded from, so a host
+serves one page for each release of neojac it holds, each at its own path
+(`https://code.example/r/0.5.8/`), and each speaks to a server of its release, since a page and its
+server speak one version of the [turns protocol](turns.md).
+
+| A host serves | With |
+|---|---|
+| `index.html` | `Content-Type: text/html; charset=utf-8`, and the content policy below |
+| `page/*.mjs`, `page/*.js` | `Content-Type: text/javascript; charset=utf-8` |
+| `page/*.css` | `Content-Type: text/css; charset=utf-8` |
+| `page/*.map` | `Content-Type: application/json` |
+| `where.json` | `Content-Type: application/json` and `Cache-Control: no-store`, made for each visit |
+
+`neojac code` serving its own page sends it with this content policy, and the policy holds for a
+host too:
+
+```text
+default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob:; connect-src 'self'; frame-src http://127.0.0.1:*; object-src 'none';
+base-uri 'none'; frame-ancestors 'none'
+```
+
+`frame-src` is where the app the page runs is (`--app-address`'s origin, where one is given). A host
+adds its server's origin to `connect-src`, so that the page may ask it, and the app's origin to
+`frame-src`, so that the App card may frame it: `connect-src 'self'
+https://shop-1.workspaces.example; frame-src https://app.shop-1.workspaces.example`. A recording's
+files at another origin are added to `connect-src` too.
+
+As it loads, the page asks for `where.json` beside itself (relative to its own address), never
+cached, and asks the server that names:
 
 ```json
 {"server": "https://shop-1.workspaces.example", "token": "eyJ3b3Jr...", "expires": 1767225600}
@@ -411,9 +440,21 @@ itself (relative to its own address), never cached, and asks the server that nam
 |---|---|
 | `server` | The server's address. Everything the page asks (the protocol, the picture, the code, the language server's relay, the app's card) goes there |
 | `token` | The token the page sends with each request, as the `Authorization` header's bearer: never in an address |
-| `expires` | When the token expires, in seconds since 1970. A minute before, and whenever the server refuses it, the page asks for `where.json` again and goes on with the token it then gives, without loading again |
+| `expires` | When the token expires, in seconds since 1970. Halfway there, or a minute before if that is sooner, and whenever the server refuses it, the page asks for `where.json` again and goes on with what it then says, without loading again. With `recorded`, when to ask again |
 | `recorded` | In place of `server`: where [a recording](#a-recording-a-project-with-no-server)'s files are |
 | `apps` | With `recorded`: an address for each app, by its name, whose page the App card frames |
+| `notice` | A line the page shows at its top, as it is: who drives, say |
+| `until` | A time, in seconds since 1970, the page counts down to beside the notice |
+| `queue` | How many wait, which the page shows as `3 waiting` |
+
+**What `where.json` says next takes effect in the open page.** A token of another role makes a
+watcher the one who drives, with the controls, or the one who drove a watcher, without them, and
+the session shown stays shown. A recording in place of a server, or a server in place of a
+recording, moves the page from one to the other: it draws the picture again and reads the
+session it shows from its start. A host makes the change take effect at once by replacing the
+workspace's secret: every token made with the old one is refused, and each page asks for
+`where.json` again. The page shows `notice`, `until` and `queue` and nothing more, and does
+nothing because of them.
 
 `neojac code` serving its own page answers `where.json` itself, with no server named: the page's
 own.
@@ -434,7 +475,7 @@ payload = {"workspace": "shop-1", "role": "watch", "expires": 1767225600}
 
 base64url is unpadded, and the signature is of the first part as it is written. The server
 refuses a token whose signature is not the one the secret makes (compared in constant time),
-that names another workspace or a role other than `drive` and `watch`, that has expired, or that
+that names another workspace or a role other than `drive`, `watch` and `host`, that has expired, or that
 expires more than an hour on. It writes neither a token nor the secret anywhere. A secret is a
 workspace's alone: one that could make tokens for two workspaces would let a caller of one ask the
 other.
@@ -452,6 +493,18 @@ A token's role is what its holder may do:
   but what reads.
 - **The page shows which it is.** Watching, it says **Watching** at the top left, and has no form
   to ask with, no Stop, no Undo, no Agents and no Run: nothing it would be refused.
+- **The host itself** holds a token of the role `host`, which a page never has. It asks for one
+  thing, `GET /activity`, and is refused everything a page asks; a page's token is refused
+  `/activity`. The answer says whether anybody is there and whether anything is working, so that
+  the host puts a workspace to sleep only when neither is so:
+
+  ```json
+  {"asked": 1767225000, "working": 0, "app": false}
+  ```
+
+  `asked` is when a page last asked anything, of any role, in seconds since 1970 (0 when none has);
+  a host's own asking is not counted. `working` is how many turns run, in any session, and `app`
+  whether an app the App card started is running.
 
 Many watch at once at little cost. The page asks what it reads by `GET`, which changes nothing, and
 a session's events by runs of 64 ([turns](turns.md#sessions)), so that whatever stands in front of
@@ -469,7 +522,7 @@ that gives everyone who watches one token lets its cache answer them all.
   gateway passes plain requests, and needs nothing for a stream, a WebSocket or an upgrade.
 - **A request takes up to a minute:** a call of the app's waits for the app for 60 seconds at most,
   and the first answer of the language server waits for it to start. A gateway in front allows a
-  minute.
+  minute. Each request is answered in a thread of its own, so a long one keeps no other waiting.
 - **The app the page runs** listens where `--app-listen` says, and the page frames it at
   `--app-address`: a gateway gives it an address of its own, apart from the server's.
 
