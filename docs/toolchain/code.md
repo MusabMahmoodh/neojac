@@ -447,6 +447,7 @@ cached, and asks the server that names:
 | `notice` | A line the page shows at its top, as it is: who drives, say |
 | `until` | A time, in seconds since 1970, the page counts down to beside the notice |
 | `queue` | How many wait, which the page shows as `3 waiting` |
+| `project` | What the host calls the project, which the page shows as its name in place of the name of the directory the server runs in |
 | `agents` | What its host says of the workspace's agents, which the Agents panel shows in place of adding one: `host` (true), `platform` (whether the host offers an agent of its own), `own` (whether a key of the account's own is given), the allowance of the host's agent (`dollars`, `used`, `left`) and the `console` where a key is given |
 
 **What `where.json` says next takes effect in the open page.** A token of another role makes a
@@ -455,8 +456,8 @@ the session shown stays shown. A recording in place of a server, or a server in 
 recording, moves the page from one to the other: it draws the picture again and reads the
 session it shows from its start. A host makes the change take effect at once by replacing the
 workspace's secret: every token made with the old one is refused, and each page asks for
-`where.json` again. The page shows `notice`, `until` and `queue` and nothing more, and does
-nothing because of them.
+`where.json` again. The page shows `notice`, `until`, `queue` and `project` and nothing more, and
+does nothing because of them.
 
 `neojac code` serving its own page answers `where.json` itself, with no server named: the page's
 own.
