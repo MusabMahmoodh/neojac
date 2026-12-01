@@ -1,6 +1,6 @@
 ---
 description: neojac launch, an app sent to the hosting platform and looked after there - signing in, launching a project's app from its source, the release of neojac it is built with, the name it is launched as and its address, what is sent and what is not, its secrets, its logs, its domains, and where the session is kept.
-keywords: neojac launch, deploy, hosting, hosting platform, launch login, launch deploy, launch secrets, launch logs, launch domains, launch.json, launch projects, project, workspace, workbench, code.neojac.dev, remix
+keywords: neojac launch, publish, gallery, explore, listing, published page, sandbox, deploy, hosting, hosting platform, launch login, launch deploy, launch secrets, launch logs, launch domains, launch.json, launch projects, project, workspace, workbench, code.neojac.dev, remix
 ---
 # launch
 
@@ -318,4 +318,56 @@ neojac launch projects clone shop      # a project, back on this machine
   checked has projects (10 at most) and one workspace awake at a time, for 60 hours of each month,
   with a disk of 10 GiB; the console says what of the hours it has used. A project is worked on
   with a release of neojac whose `neojac code` is hosted, the first after 0.5.7 or later.
+
+## Publishing, and the gallery
+
+A project is published from its card at the console: a **version** of it, made of one of its
+commits, which then never changes, shown at a listing of the platform's gallery,
+`https://neojac.dev/explore`, which anyone may open with no account. Nothing is sold; anything
+listed may be played, looked inside and, unless its owner says no, remixed.
+
+- **What a version keeps:** the commit's source, so that a remix of it does not need the project;
+  what the workbench shows of the project at that commit, which **Look inside** opens read-only,
+  as a recording ([code](code.md#a-recording-a-project-with-no-server)); and what there is to play
+  or use.
+- **What there is to play is one of the project's apps,** which the owner names. An app that runs
+  no space and only serves pages (a browser space, a wasm space's canvas: a game is one) is a
+  **page**: the files its build makes of it are kept with the version and served as they are. Any
+  other app runs a program, and its listing points at that app as launched from the project, which
+  is launched first. A project with both is published as the one its owner names.
+- **Publishing again** makes a new version at the same listing, which shows the newest; each
+  version's files stay where they were.
+- **Publishing asks the owner to agree to the platform's terms** of what may be published, and is
+  open once the platform names them; until then the gallery says it is not open yet.
+- **A listing** has a title, a line about it and tags, which its owner changes at the console,
+  and says how often it was opened and remixed, counted without keeping who. Its owner withdraws
+  it; the platform's operator may hold it, saying why, which its page and its owner are told.
+  Anyone may report one, saying what is wrong with it.
+
+### What a published page may do
+
+A published page is someone else's code in its visitor's browser, so each runs apart from the
+platform and from every other:
+
+- **It is served at a name of the apps' domain** (`play.neojac.app`), never at one of the
+  platform's, under a path of its listing and version.
+- **Every document it serves is sandboxed** (`Content-Security-Policy: sandbox allow-scripts
+  allow-pointer-lock allow-orientation-lock`): the browser gives it an origin of its own, `null`,
+  framed in the gallery or opened by itself. It runs its scripts, its WebAssembly, its canvas, and
+  locks the pointer and the screen's orientation, as a game does. The gallery frames it with
+  fullscreen allowed.
+- **What that takes from it:** it keeps nothing in the browser (no `localStorage`, no cookies, no
+  IndexedDB: each throws a `SecurityError`), reads nothing of the page that frames it or of any it
+  frames, and is no same origin as any other page, its own versions among them. A page that must
+  keep something keeps it in the app it is published beside, or loses it when it is closed.
+- **Its files are fetched from any origin** (`Access-Control-Allow-Origin: *`,
+  `Cross-Origin-Resource-Policy: cross-origin`), typed as their kind, and kept for good: a version
+  never changes.
+
+### Remixing
+
+**Remix**, at a listing's page, makes a project of the remixer's own from the version's source: one
+commit, which says what it was remixed from, and none of the original's history. It is opened at
+the workbench as any project is, and may be published in its turn. A project of one's own is
+remixed at the console from any of its commits.
 
