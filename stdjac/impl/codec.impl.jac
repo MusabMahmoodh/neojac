@@ -697,10 +697,12 @@ impl each_sent[T, F](v: T, sent: any, found: Callable[[F, dict[str, any]], None]
                     each_sent[f.type, F](get_field(v, f.name), fields_sent[f.name], found);
                 }
             }
-        } elif v is not None and isinstance(sent, dict) {
-            fields_sent: dict[str, any] = sent;
-            comptime for f in fields(T) {
-                each_sent[f.type, F](get_field(v, f.name), fields_sent[f.name], found);
+        } else {
+            if v is not None and isinstance(sent, dict) {
+                fields_sent: dict[str, any] = sent;
+                comptime for f in fields(T) {
+                    each_sent[f.type, F](get_field(v, f.name), fields_sent[f.name], found);
+                }
             }
         }
     }
