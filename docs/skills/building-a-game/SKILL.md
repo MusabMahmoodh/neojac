@@ -129,7 +129,7 @@ with entry {
         pad = Pad(
             left=IsKeyDown(KEY_LEFT), right=IsKeyDown(KEY_RIGHT), jump_now=IsKeyPressed(KEY_SPACE)
         );
-        game.advance(pad, float(GetFrameTime()));
+        game.advance(pad, GetFrameTime());
         BeginDrawing();
         ClearBackground(BLACK);
         draw_frame(game);
@@ -140,7 +140,10 @@ with entry {
 ```
 
 - This loop runs as it is in the page: `EndDrawing` waits there for the page's next frame.
-  Never write a second loop, a frame callback or a different entry for the browser.
+  Never write a second loop, a frame callback or a different entry for the browser. A page of
+  your own around the game (HTML beside the canvas, files the player gives) is a browser space
+  that starts this same program with `run_program`: `neojac docs hosts`, under "A program in a
+  page".
 - Read the keys in `main` into a small record of the game's own (`Pad`), so that `play` never
   imports raylib and a test can press keys by making one.
 - Step the rules by time (`dt`), in fixed small steps if they are physics, so the game plays
