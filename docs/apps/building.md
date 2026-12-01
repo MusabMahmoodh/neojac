@@ -527,7 +527,9 @@ a relative base is refused (E2347), and so is a library's space (E2341).
 An app of pages alone (one that runs no space) is built for the path another program serves all of
 it under with `--under <path>`: each page the app serves is served below that path, a space whose
 `base` is `/` at the path itself and one at `/admin/` at `<path>admin/`, a package's pages too. Its
-documents name their files there, so the files are served as they are:
+documents name their files there, so the files are served as they are. Since another program
+serves them, the artifact is the pages alone, a directory of each under `pages/`
+(`dist/game-<platform>/pages/<space>/`), and the app has no program of its own: none is built.
 
 ```sh
 neojac build game --under /play/7/   # the page at /play/7/, a space at /admin/ at /play/7/admin/
