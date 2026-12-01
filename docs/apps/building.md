@@ -182,7 +182,7 @@ holds, as its app needs:
 | Path | Holds |
 |---|---|
 | `<app>` | The program |
-| `libgeom.dylib`, `libhalf.so`, `libneojac-rust-<hash>.so` | Each shared library the program loads from beside itself: a C module built `shared`, a library of the project's own that an import names (built with `neojac cc`), and on Linux the program's Rust library |
+| `libgeom.dylib`, `libhalf.so` | Each shared library the program loads from beside itself: a C module built `shared`, and a library of the project's own that an import names (built with `neojac cc`) |
 | `pages/<space>/` | Each browser space of the project it serves, as its bundler wrote it |
 | `lib/python315.zip` | CPython's standard library, compressed |
 | `lib/python3.15/site-packages/` | The project's Python packages |

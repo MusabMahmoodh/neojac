@@ -151,10 +151,10 @@ What is the whole program's is kept in a unit of the program's own, which every 
 
 `--release` compiles the units for this one program. A unit takes in larger functions too, and a function only one other unit calls, which is compiled into that unit and inlined there whatever its size; what the program never uses is dropped before it is compiled; and each unit holds what the program unit says of the classes, so a test of a class is two comparisons with numbers. The program runs faster and the build takes longer: it shares little with another program's build, and an edit to one module recompiles more of the others.
 
-A plain build also links less, on Linux:
+A plain build also links less:
 
-- Where a library is held both as static archives and as a shared library ([C modules](../interop/c-modules.md)), a plain build links the shared one, and the program then runs with that library where it was when it was built. The LLVM a build of neojac itself links is held so.
-- A program's Rust modules are linked once into one shared library, `libneojac-rust-<hash>.so`, kept in the [build cache](cache.md) and put beside the program (a hard link, where the cache is on the same disk). The program finds it beside itself, so the two move together. Rust that calls the program's own functions (a Jac function it is given, a C module's) is linked into the program as before: such a library could not stand alone.
+- On Linux, where a library is held both as static archives and as a shared library ([C modules](../interop/c-modules.md)), a plain build links the shared one, and the program then runs with that library where it was when it was built. The LLVM a build of neojac itself links is held so.
+- On Linux and macOS, a program's Rust modules are linked once into one shared library, `libneojac-rust-<hash>.so` (`.dylib` on macOS), kept in the [build cache](cache.md#its-size-and-what-is-deleted). The program runs with the library where it is in the cache, so the program is still the one file `-o` names. It runs on the machine that built it, for as long as the cache holds the library: the next build of the program makes a library that is gone again. Rust is linked into the program as before where such a library could not stand alone: Rust that calls the program's own functions (a Jac function it is given, a C module's), Rust that links an archive the program links too and that is not held as a shared library, and on macOS Rust that links one of the C libraries neojac carries.
 
 The link then has that much less to read and write on every build. A `--release` build links all of it in, and its program is one file that needs nothing of neojac's to run.
 
