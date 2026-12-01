@@ -40,8 +40,8 @@ one of the four imported from a module of stdjac, is E2234.
 
 | Name | Signature | Does |
 |---|---|---|
-| `restspec` | `@restspec(method: HTTPMethod, path: str, produces: str \| None = None, envelope: bool \| None = None, headers: dict[str, str] \| None = None)` | Serves the function, one of no parameters, at `path`: a `Markup` as HTML, anything else in the JSON envelope, unless `produces` and `envelope` say otherwise ([A path of its own](server.md#a-path-of-its-own-restspec)) |
-| `HTTPMethod` | `GET`, `POST` | A `@restspec` route's method |
+| `restspec` | `@restspec(method: HTTPMethod, path: str, produces: str \| None = None, envelope: bool \| None = None, headers: dict[str, str] \| None = None)` | Serves the function at `path` for requests of `method`, its parameters given by the query and a JSON body: a `Markup` as HTML, anything else in the JSON envelope, unless `produces` and `envelope` say otherwise ([A path of its own](server.md#a-path-of-its-own-restspec)) |
+| `HTTPMethod` | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` | A `@restspec` route's method |
 | `schedule` | `@schedule(interval: float = 0.0, at: str = "")` | A server runs the function, one of no parameters, every `interval` seconds, the first time as it starts; or, given `at`, at the minutes that cron expression names, in UTC |
 | `limit` | `@limit(uses: int, per: float)` | A caller may call the endpoint `uses` times in each `per` seconds |
 | `consume_limit` | `consume_limit(scope: str, actor: str, limit: int, seconds: int) -> int` | Counts a use of `scope` by `actor`: 0 while it is within `limit` uses in `seconds`, else the seconds to wait |
@@ -139,7 +139,19 @@ with entry {
     with open(os.path.join(site, "assets", "app.js"), "w") as f {
         f.write("code");
     }
-    for path in ["/", "/docs/v0.39", "/x.js", "/assets/app.js", "/../secret.txt"] {
+    with open(os.path.join(site, "two words.txt"), "w") as f {
+        f.write("words");
+    }
+    paths = [
+        "/",
+        "/docs/v0.39",
+        "/x.js",
+        "/assets/app.js",
+        "/two%20words.txt",
+        "/../secret.txt",
+        "/%2e%2e/secret.txt",
+    ];
+    for path in paths {
         r = static_file(site, path, {"X-Frame-Options": "DENY"});
         print(
             path,
@@ -158,7 +170,9 @@ with entry {
 /docs/v0.39 200 the page no-cache nosniff DENY
 /x.js 404 not found - nosniff DENY
 /assets/app.js 200 code public, max-age=31536000, immutable nosniff DENY
+/two%20words.txt 200 words - nosniff DENY
 /../secret.txt 403 forbidden - nosniff DENY
+/%2e%2e/secret.txt 403 forbidden - nosniff DENY
 ```
 
 - A path that is no file under `top` is a page's route and gets `index.html`, a dot in it or not
@@ -167,7 +181,10 @@ with entry {
   them, as the page's router matches it: a fixed segment in any case, `:name` one segment, `*` the
   rest. Any other path is 404, with `index.html` as its body, so the page can draw its own
   not-found. With no `routes`, every such path is a route.
-- A path that leads out of `top`, by `..` or by a symbolic link, is 403 `forbidden`.
+- A path is a URL's: what it writes with `%` is decoded before the file is looked for, so
+  `/two%20words.txt` is the file `two words.txt`.
+- A path that leads out of `top`, by `..`, written out or with `%`, or by a symbolic link, is 403
+  `forbidden`.
 - Every answer is sent with `headers` and `X-Content-Type-Options: nosniff`.
 - A file under `top`'s own `assets/` is marked to be cached for a year
   (`Cache-Control: public, max-age=31536000, immutable`), whatever `headers` says. Any other file

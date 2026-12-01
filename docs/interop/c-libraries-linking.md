@@ -16,7 +16,7 @@ What follows `import from` says which library the declarations bind.
 |---|---|
 | `import from z { ... }` | The library named `z`, by the platform's convention |
 | `import from "libz.so.1" { ... }` | The library file of exactly that name |
-| `import from vendor.raylib { ... }` | A library the project provides, at that path from the project's root |
+| `import from vendor.chipmunk { ... }` | A library the project provides, at that path from the project's root |
 
 ### By name
 
@@ -63,14 +63,14 @@ that library: `"libm.so.6"` is `m` on Linux.
 ### A library the project provides
 
 A dotted name is a path from the project's root (the directory holding `jac.toml`), its last
-part the library's own name. `import from vendor.raylib { ... }` binds:
+part the library's own name. `import from vendor.chipmunk { ... }` binds:
 
 | Platform | File |
 |---|---|
-| macOS | `vendor/libraylib.dylib` |
-| Linux | `vendor/libraylib.so` |
-| Windows | `vendor/raylib.dll` |
-| WASI | `vendor/libraylib.a` |
+| macOS | `vendor/libchipmunk.dylib` |
+| Linux | `vendor/libchipmunk.so` |
+| Windows | `vendor/chipmunk.dll` |
+| WASI | `vendor/libchipmunk.a` |
 
 The program finds the library through a run path that leads from its own directory to the
 library's: `@loader_path/vendor` (macOS) or `$ORIGIN/vendor` (Linux) for a program built at the

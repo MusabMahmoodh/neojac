@@ -74,8 +74,9 @@ A parameter, a result and a record field are written in these types. Anything el
 | `str` | `const char *`, NUL-terminated, UTF-8; `None` is `NULL` |
 | `bytes`, `bytearray` | A pointer to the first byte; C is not told the length; `None` is `NULL` |
 | `str \| bytes \| bytearray` (parameters only) | A pointer to the first byte of whichever it is given |
-| `ptr` | `void *` |
-| `ptr[T]` | `T *` |
+| `ptr` | `void *`; for a parameter, `None` is `NULL` |
+| `ptr[T]` | `T *`; for a parameter, `None` is `NULL` |
+| `ptr[T] \| &T` (parameters only) | `const T *`: a pointer the function only reads through |
 | A C record declared in an import block | That `struct`, by value |
 | `Callable[[P, ...], R]` | A pointer to a function of that signature; `None` is `NULL` |
 | `None`, or no result type | `void` |
@@ -548,8 +549,29 @@ the call site writes `&x` or `&mut x`. `T` is C plain data, that is a number, a 
 or a C record (E1152). The address is valid for the call only. `modff` and `strtol` above each
 write a result through one.
 
-A `ptr[T]` parameter takes a pointer, or `&x` / `&mut x` of a `T` variable, which is its address
-for the call. `ptr[T]()` is the null pointer.
+A pointer parameter takes a pointer, `None` for C's `NULL`, or a variable lent for the call,
+whose address the function is given. How the variable is lent says what the function may do
+through the pointer, so the declaration says which the function is:
+
+| Parameter | The C parameter | Takes a variable lent with |
+|---|---|---|
+| `ptr[T]` | `T *`: the function may write through it | `&mut x`, of a `T` variable |
+| `ptr[T] \| &T` | `const T *`: the function only reads | `&x` or `&mut x`, of a `T` variable |
+| `ptr` | `void *` | `&mut x`, of a variable of any C plain data |
+| `bytes \| bytearray \| ptr` | `const void *` | `&x` or `&mut x`, of a variable of any C plain data |
+
+- **`&x` given to a pointer the function writes through is E1328.** A shared borrow only reads
+  ([Borrows](../language/ownership-borrows.md)), and the checker holds a C function to that as
+  it holds a Jac one.
+- **A typed pointer takes a variable of its item's type** (E1001): an `int` variable is not lent
+  to a `ptr[i32]`, nor an `f32` to a `ptr[float]`.
+- **A `void *` takes a variable of any C plain data** (E1152 for an `obj`), and C reads or writes
+  as many bytes as it decides to. Nothing checks that the variable is as wide as C takes it to
+  be: lend an `f32` variable where C reads a C `float`, not a `float` one.
+- **A record is lent in place, a number by a copy:** the function is given the address of a
+  copy of a number, and `&mut` copies what it left there back when the call returns.
+- **`ptr[T]()` is the null pointer as a value**, for a field or a variable. An argument is
+  written `None`.
 
 Where C keeps the address after the call returns, the storage must not move: use `pin`, or
 memory from C's allocator. See [pointers and native memory](pointers-and-native-memory.md).
@@ -951,7 +973,7 @@ nothing else (E1154).
 ## Naming the library, and how a program links
 
 What follows `import from` names the library: `z` by the platform's convention, `"libz.so.1"` as
-a file, `vendor.raylib` as a library the project provides. How each is found on each platform, and
+a file, `vendor.chipmunk` as a library the project provides. How each is found on each platform, and
 how a program links the libraries it binds, is in
 [Naming and linking a C library](c-libraries-linking.md) (`neojac docs project library`).
 
