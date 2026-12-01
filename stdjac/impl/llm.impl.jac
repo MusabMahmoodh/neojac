@@ -46,20 +46,20 @@ impl kind_most(kinds: dict[str, int], ctype: str) -> int {
     return -1;
 }
 
-impl shown_files(call: ByCall, reads: Reads) -> list[Part] {
+impl shown_files(call: ByCall, reads: Reads, names: list[str]) -> list[Part] {
     parts: list[Part] = [];
-    if len(call.files) == 0 {
+    if len(names) == 0 {
         return parts;
     }
     if len(reads.kinds) == 0 {
         raise ByError(
-            f"{call.name}: its arguments hold {len(call.files)} "
+            f"{call.name}: it shows the model {len(call.files)} "
             f"{'file' if len(call.files) == 1 else 'files'}, and the model's plugin reads none",
         );
     }
     if reads.files > 0 and len(call.files) > reads.files {
         raise ByError(
-            f"{call.name}: its arguments hold {len(call.files)} files, and the model reads "
+            f"{call.name}: it shows the model {len(call.files)} files, and the model reads "
             f"{reads.files} at most in one request",
         );
     }
@@ -87,8 +87,8 @@ impl shown_files(call: ByCall, reads: Reads) -> list[Part] {
             );
         }
     }
-    for (name, held) in call.files.items() {
-        f: File = held;
+    for name in names {
+        f: File = call.files[name];
         parts.append(Part(kind=PartKind.TEXT, text=name + ":"));
         parts.append(Part(kind=PartKind.MEDIA, name=name, data=f.read(), ctype=f.ctype));
     }
@@ -151,7 +151,7 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
         Message(
             role="user",
             parts=[Part(kind=PartKind.TEXT, text=json.dumps(call.args))]
-                + shown_files(call, asked.reads()),
+                + shown_files(call, asked.reads(), list(call.files.keys())),
         ),
     ];
     tools: list[ModelTool] = [];
@@ -216,14 +216,26 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
                     args=given if isinstance(given, dict) else {},
                 );
             }
-            results = self.run_tools(named, uses);
+            results: list[Part] = [];
+            fresh: list[str] = [];
+            for (r, gave) in self.run_tools(named, uses) {
+                if gave is not None {
+                    had = len(call.files);
+                    value = call.shows(gave);
+                    r.text = value if isinstance(value, str) else json.dumps(value);
+                    fresh += list(call.files.keys())[had:];
+                }
+                results.append(r);
+            }
             for (u, r) in zip(uses, results) {
                 yield ByEvent(
                     kind=ByEventKind.TOOL_RESULT, tool=u.name, call_id=u.id, result=r.text
                 );
             }
             turn.append(said);
-            turn.append(Message(role="user", parts=results));
+            turn.append(
+                Message(role="user", parts=results + shown_files(call, asked.reads(), fresh))
+            );
             steps += 1;
             if steps >= self.max_react_iterations {
                 finish = True;
@@ -357,8 +369,8 @@ impl LLM.choose(choice: ByChoice) -> list[int] {
     return out;
 }
 
-impl LLM.run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[Part] {
-    out: list[Part] = [];
+impl LLM.run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[tuple[Part, Shown | None]] {
+    out: list[tuple[Part, Shown | None]] = [];
     k = 0;
     while k < len(uses) {
         j = k;
@@ -377,25 +389,24 @@ impl LLM.run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[Part] {
     return out;
 }
 
-impl LLM.run_tool(named: dict[str, ByTool], u: Part) -> Part {
+impl LLM.run_tool(named: dict[str, ByTool], u: Part) -> tuple[Part, Shown | None] {
     out = Part(kind=PartKind.TOOL_RESULT, id=u.id);
     if u.name not in named {
         out.text = "no such tool";
         out.failed = True;
-        return out;
+        return (out, None);
     }
     given = tool_args(u);
     if given is None {
         out.text = "the tool was not run: its arguments are not JSON";
         out.failed = True;
-        return out;
+        return (out, None);
     }
     try {
-        r = named[u.name].call(given);
-        out.text = r if isinstance(r, str) else json.dumps(r);
+        return (out, named[u.name].call(given));
     } except Exception as e {
         out.text = "the tool failed: " + str(e);
         out.failed = True;
     }
-    return out;
+    return (out, None);
 }

@@ -197,7 +197,7 @@ the tool's arguments.
 |---|---|---|
 | E0033 | A `by` function with no result type | Declare `-> T`, or `-> Iterator[ByEvent]` |
 | E1229, E0109 | A result type with no JSON schema: `any`, a `tuple`, a function type | An `obj` of fields that have one |
-| E1229, E0109: `a File is shown to a model, which makes none` | A `File` in a `by` function's result type, or in a tool's parameter or result | Give the model the `File` as an argument; have a tool take and give text |
+| E1229, E0109: `a File is shown to a model, which makes none` | A `File` in a `by` function's result type, or in a tool's parameter | Give the model the `File` as an argument, or have a tool return it; a tool takes text |
 | `ByError`: `file-1 is audio/mpeg, which the model does not read` | The model's plugin does not take that type, or that many bytes | Another model, or the plugin's `kinds` setting where the model does read it |
 | E1643 | A `@reads` tool changes something: a global, an object it was given, the graph | Drop `@reads`: the tool then runs alone, in order |
 | E1229 on a tool | The function is not a tool: generic, `async`, a generator, a static method | A plain function or a method, with typed parameters |

@@ -50,8 +50,8 @@ obj LLM(By, ByStreams, ByChooser) {
     def stream(call: ByCall) -> Iterator[ByEvent];
     def choose(choice: ByChoice) -> list[int];
     def answer(call: ByCall, live: bool) -> Iterator[ByEvent];
-    def run_tool(named: dict[str, ByTool], u: Part) -> Part;
-    def run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[Part];
+    def run_tool(named: dict[str, ByTool], u: Part) -> tuple[Part, Shown | None];
+    def run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[tuple[Part, Shown | None]];
 }
 
 def llm(
@@ -67,7 +67,7 @@ def llm(
     intent: str = "",
 ) -> LLM;
 def kind_most(kinds: dict[str, int], ctype: str) -> int;
-def shown_files(call: ByCall, reads: Reads) -> list[Part];
+def shown_files(call: ByCall, reads: Reads, names: list[str]) -> list[Part];
 def kept_message(m: Message) -> Message;
 def opens_turn(m: Message) -> bool;
 def latest_turns(history: list[Message], most: int) -> list[Message];

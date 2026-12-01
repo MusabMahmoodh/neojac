@@ -54,7 +54,7 @@ graph import {
     edge Signing: signing --> signing_pages;
 
     bound ++> app | auth | files | jobs | limits | llm | mail | remote | schedule { bound }
-    by ++> llm { By, ByCall, ByChoice, ByChooser, ByStreams, ByTool }
+    by ++> llm { By, ByCall, ByChoice, ByChooser, ByStreams, ByTool, Shown }
     codec ++> [
         bound { decode },
         by { decode, each_sent, encode },

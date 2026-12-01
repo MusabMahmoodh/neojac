@@ -20,20 +20,20 @@ import from neojac {
 
 import from llm.contract { ByEnd, ByError, ByEvent, ByEventKind, ByUsage }
 
-obj:pub ByTool {
-    has name: str,
-        doc: str = "",
-        schema: dict[str, any] = {},
-        call: Callable[[dict[str, any]], any],
-        alone: bool = True;
-}
-
 obj:pub Shown {
     has value: any,
         files: list[tuple[any, dict[str, any]]] = [];
 }
 
 obj:pub NoFile {}
+
+obj:pub ByTool {
+    has name: str,
+        doc: str = "",
+        schema: dict[str, any] = {},
+        call: Callable[[dict[str, any]], Shown],
+        alone: bool = True;
+}
 
 obj:pub ByCall {
     has name: str,
@@ -43,6 +43,8 @@ obj:pub ByCall {
         files: dict[str, any] = {},
         result_schema: dict[str, any] = {},
         decode: Callable[[any], any] | None = None;
+
+    def shows(part: Shown) -> any;
 }
 
 obj:pub By {
@@ -76,8 +78,9 @@ def schema_in[T](within: list[any]) -> dict[str, any];
 def object_schema[T](within: list[any]) -> dict[str, any];
 def:pub described(schema: dict[str, any], doc: str) -> dict[str, any];
 comptime NO_FILE: str = "a File is shown to a model, which makes none: a `by` function's result "
-    "holds no File, and neither does a tool's parameter or result";
+    "holds no File, and neither does a tool's parameter";
 def:pub shown[F, T](v: T) -> Shown;
+def name_files(files: dict[str, any], parts: list[Shown]);
 def named(parts: list[Shown]) -> dict[str, any];
 def:pub by_tool[F](comptime f: any, name: str) -> ByTool;
 def:pub by_method[F, T](comptime m: any, target: T, name: str) -> ByTool;

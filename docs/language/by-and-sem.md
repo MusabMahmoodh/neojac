@@ -97,7 +97,8 @@ An ability (`can ... with entry`) is not answered `by` (E5090).
 
 A tool is a `ByTool`: something an answerer may call while it answers, with
 a name, a description, the JSON schema of its arguments, and a function
-that calls it with arguments given as JSON and gives its result as JSON.
+that calls it with arguments given as JSON and gives its result as it is
+shown: a `Shown`, whose `value` is the result as JSON.
 An answerer keeps the tools it is given (`llm(tools=[lookup])`).
 
 **A function, or a method of an object, given where a `ByTool` is taken is
@@ -147,7 +148,7 @@ with entry {
     shelf = Shelf(books=["Dune"]);
     tools = READING + [shelf.find];
     print(describe(tools));
-    print(tools[0].call({"word": "day"}), tools[1].call({"title": "Dune"}));
+    print(tools[0].call({"word": "day"}).value, tools[1].call({"title": "Dune"}).value);
     print(tools[1].schema);
 }
 ```
@@ -256,7 +257,7 @@ obj Canned(By) {
         tool = self.tools[0];
         print("tool:", tool.name, "|", tool.doc);
         print("schema:", tool.schema);
-        self.notes.append(tool.call({"path": "a.py"}));
+        self.notes.append(call.shows(tool.call({"path": "a.py"})));
         return call.decode(self.notes[-1]);
     }
 }
@@ -340,9 +341,12 @@ def pick_cover(album: list[Photo]) -> int by llm();
   ([below](#the-model-plugins)). A file of another type, or of more bytes,
   raises `ByError` before any request is made, wherever in the arguments it
   is: a record with an attachment the model cannot read is not shown in part.
+- **A tool's result may hold a `File`,** and the model is shown it as it is
+  shown an argument's: the result names it, going on from the arguments'
+  names (`file-3`), and the file follows the round's results.
 - **A model is shown a `File` and makes none.** A `File` in a `by` function's
-  result type, or in a tool's parameters or result, is refused at compile
-  time ([What is rejected](#what-is-rejected)).
+  result type, or in a tool's parameter, is refused at compile time
+  ([What is rejected](#what-is-rejected)).
 - **`visit ... by` shows files too:** those of the walker, of the node it is
   at and of each node it may go to are in `ByChoice.files`.
 - **In a page, a `File` is still its three fields.** A browser or hermes
@@ -467,7 +471,8 @@ and `ByError` from `stdjac` (`import from stdjac { By, ByCall }`):
 | `ByStreams` | The interface of one that answers as it goes: `def stream(call: ByCall) -> Iterator[ByEvent] abst;` |
 | `ByChooser` | The interface of one that chooses a walker's way: `def choose(choice: ByChoice) -> list[int] abst;` ([visit](visit.md#visit--by)) |
 | `ByCall` | One call: `name: str`, `doc: str`, `args: dict[str, any]`, `arg_docs: dict[str, str]`, `files: dict[str, any]` (each `File` the arguments hold, by its name in them: `f: File = call.files["file-1"]`), `result_schema: dict[str, any]`, `decode: Callable[[any], any] \| None` |
-| `ByTool` | A tool ([above](#tools)): `name: str`, `doc: str`, `schema: dict[str, any]`, `call: Callable[[dict[str, any]], any]`, `alone: bool` (`False` for a `@reads` function's) |
+| `ByTool` | A tool ([above](#tools)): `name: str`, `doc: str`, `schema: dict[str, any]`, `call: Callable[[dict[str, any]], Shown]`, `alone: bool` (`False` for a `@reads` function's) |
+| `Shown` | What a tool gave, as an answerer is shown it: `value`, the result as JSON, and the files it holds. `call.shows(shown)` gives the value with each file named in the call, the new ones added to `call.files` |
 | `ByEvent`, `ByEventKind`, `ByEnd` | One event of a streamed call, what it says, and why the call ended ([above](#a-by-function-that-streams)) |
 | `ByUsage` | What an answerer used to answer (below) |
 | `ByChoice` | The choice a chooser is asked to make: `name: str`, `asker: dict[str, any]`, `at: dict[str, any]`, `options: list[dict[str, any]]`, `files: dict[str, any]` (each `File` those hold, by its name in them) ([visit](visit.md#visit--by)) |
@@ -526,7 +531,7 @@ obj Canned(By) {
         print("arg docs:", call.arg_docs);
         print("schema:", call.result_schema);
         tool = self.tools[0];
-        print("tool:", tool.name, "|", tool.doc, "|", tool.call({"word": "day"}));
+        print("tool:", tool.name, "|", tool.doc, "|", tool.call({"word": "day"}).value);
         return call.decode({"mood": "HAPPY", "score": 7});
     }
 }
@@ -893,7 +898,7 @@ for its reader, and a `sem` describes the declaration to an answerer.
 |---|---|
 | E0033 | A `by` function with no return type |
 | E1229, E0109 | A `by` function whose result type has no JSON schema |
-| E1229, E0109 | A `File` in what a model writes: a `by` function's result type, a tool's parameter or a tool's result ([above](#a-file-among-the-arguments)) |
+| E1229, E0109 | A `File` in what a model writes: a `by` function's result type, or a tool's parameter ([above](#a-file-among-the-arguments)) |
 | E5090 | `by` on an ability, an `impl` with a `by` body, the `by` operator in an expression (`a by b`) anywhere but a `visit` statement, a tool that is a method of an object that may be `None` |
 | E1229 | A function given as a tool that is not one: a generic function, an `async` one, a generator, a static method |
 | E1001 | Something given as a tool that is no function or method: `tools=["lookup"]` |

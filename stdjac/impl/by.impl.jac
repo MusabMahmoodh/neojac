@@ -93,8 +93,18 @@ impl shown[F, T](v: T) -> Shown {
     return out;
 }
 
+impl ByCall.shows(part: Shown) -> any {
+    name_files(self.files, [part]);
+    return part.value;
+}
+
 impl named(parts: list[Shown]) -> dict[str, any] {
     files: dict[str, any] = {};
+    name_files(files, parts);
+    return files;
+}
+
+impl name_files(files: dict[str, any], parts: list[Shown]) {
     for part in parts {
         for (f, was) in part.files {
             name = "";
@@ -117,13 +127,11 @@ impl named(parts: list[Shown]) -> dict[str, any] {
             }
         }
     }
-    return files;
 }
 
 impl by_tool[F](comptime f: any, name: str) -> ByTool {
     props: dict[str, any] = {};
     required: list[str] = [];
-    comptime assert not holds(returns(f), F), NO_FILE;
     comptime for p in params(f) {
         comptime assert not holds(p.type, F), NO_FILE;
         props[p.name] = described(schema[p.type](), p.doc);
@@ -135,9 +143,9 @@ impl by_tool[F](comptime f: any, name: str) -> ByTool {
         name=name,
         doc=__sem(f),
         schema={"type": "object", "properties": props, "required": required},
-        call=lambda (given: dict[str, any]) -> any {
+        call=lambda (given: dict[str, any]) -> Shown {
             a = decode[args_type(f)](given);
-            return encode(apply(f, a));
+            return shown[F](apply(f, a));
         },
         alone=not only_reads(f),
     );
@@ -146,7 +154,6 @@ impl by_tool[F](comptime f: any, name: str) -> ByTool {
 impl by_method[F, T](comptime m: any, target: T, name: str) -> ByTool {
     props: dict[str, any] = {};
     required: list[str] = [];
-    comptime assert not holds(returns(m), F), NO_FILE;
     comptime for p in params(m) {
         comptime assert not holds(p.type, F), NO_FILE;
         props[p.name] = described(schema[p.type](), p.doc);
@@ -158,9 +165,9 @@ impl by_method[F, T](comptime m: any, target: T, name: str) -> ByTool {
         name=name,
         doc=__sem(m),
         schema={"type": "object", "properties": props, "required": required},
-        call=lambda (given: dict[str, any]) -> any {
+        call=lambda (given: dict[str, any]) -> Shown {
             a = decode[args_type(m)](given);
-            return encode(apply(m, a, target));
+            return shown[F](apply(m, a, target));
         },
         alone=not only_reads(m),
     );
