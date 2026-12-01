@@ -399,9 +399,38 @@ serves its own page, to its own key.
 
 ### The page apart from its server
 
-The page is the files neojac carries in its store under `lib/viewers/code/`: `index.html`, and
-the rest at `/page/` of the origin that serves it. As it loads, it asks for `where.json` beside
-itself (relative to its own address), never cached, and asks the server that names:
+The page is the files neojac carries in its store under `lib/viewers/code/`, and a host serves
+them at any path it likes: `index.html` at an address that ends in `/`, and the rest under
+`page/` beside it. Every address in the page is relative to where it was loaded from, so a host
+serves one page for each release of neojac it holds, each at its own path
+(`https://code.example/r/0.5.8/`), and each speaks to a server of its release, since a page and its
+server speak one version of the [turns protocol](turns.md).
+
+| A host serves | With |
+|---|---|
+| `index.html` | `Content-Type: text/html; charset=utf-8`, and the content policy below |
+| `page/*.mjs`, `page/*.js` | `Content-Type: text/javascript; charset=utf-8` |
+| `page/*.css` | `Content-Type: text/css; charset=utf-8` |
+| `page/*.map` | `Content-Type: application/json` |
+| `where.json` | `Content-Type: application/json` and `Cache-Control: no-store`, made for each visit |
+
+`neojac code` serving its own page sends it with this content policy, and the policy holds for a
+host too:
+
+```text
+default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob:; connect-src 'self'; frame-src http://127.0.0.1:*; object-src 'none';
+base-uri 'none'; frame-ancestors 'none'
+```
+
+`frame-src` is where the app the page runs is (`--app-address`'s origin, where one is given). A host
+adds its server's origin to `connect-src`, so that the page may ask it, and the app's origin to
+`frame-src`, so that the App card may frame it: `connect-src 'self'
+https://shop-1.workspaces.example; frame-src https://app.shop-1.workspaces.example`. A recording's
+files at another origin are added to `connect-src` too.
+
+As it loads, the page asks for `where.json` beside itself (relative to its own address), never
+cached, and asks the server that names:
 
 ```json
 {"server": "https://shop-1.workspaces.example", "token": "eyJ3b3Jr...", "expires": 1767225600}
