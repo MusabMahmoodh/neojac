@@ -1,6 +1,6 @@
 ---
 description: neojac launch, an app sent to the hosting platform and looked after there - signing in, launching a project's app from its source, the release of neojac it is built with, the name it is launched as and its address, what is sent and what is not, its secrets, its logs, its domains, and where the session is kept.
-keywords: neojac launch, publish, gallery, explore, listing, published page, sandbox, deploy, hosting, hosting platform, launch login, launch deploy, launch secrets, launch logs, launch domains, launch.json, launch projects, project, workspace, workbench, code.neojac.dev, remix
+keywords: neojac launch, publish, gallery, explore, listing, published page, sandbox, deploy, hosting, hosting platform, launch login, launch deploy, launch secrets, launch logs, launch domains, launch.json, launch projects, a project kept by the platform, workspace, code.neojac.dev, remix
 ---
 # launch
 
