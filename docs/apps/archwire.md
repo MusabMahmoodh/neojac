@@ -309,8 +309,8 @@ neither runs nor serves a space.
 
 An app that serves and runs nothing is neojac's server alone: `app page { serve site; }` is a
 program that serves the page. A `wasm` space under `serve` is a library its pages call, or, where
-it has an `entry`, a program with a page of its own
-([A program in a page](hosts.md#a-program-in-a-page)).
+it has an `entry`, a program: in a page neojac makes for it, or in the page of a browser space
+the app serves beside it ([A program in a page](hosts.md#a-program-in-a-page)).
 
 ## Packages
 
