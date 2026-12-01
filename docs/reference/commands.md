@@ -116,6 +116,7 @@ neojac build <directory>/package.json
 | `--verify-reuse` | Compile every module, and check each one an earlier build made against what its sources make now |
 | `--profile <profile>` | Build the apps as the archwire's profile of that name arranges them |
 | `--place <directory>` | The place the program is for: the directory whose jac.toml provides the plugin of each abstraction the project leaves open (default: this machine, each abstraction's standard plugin) |
+| `--under <path>` | Build an app of pages alone for the path another program serves it under: each page the app serves is served below it |
 | `--diagnostics <form>` | How diagnostics are written on stderr: human (the default), or json, one record a line |
 
 A program is a file, known by its extension: a Jac program's main module (.jac), a C or C++ program (.c, .cc, .cpp), a Rust one (.rs) or a Python one (.py), each file built alone with its language's standard library. Or it is a directory, known by the first of these manifests it holds: jac.toml (a Jac project, built by its apps), Cargo.toml (a Rust package), cmodule.toml (a C module whose sources define main). With none named, it is the directory you are in.
@@ -973,6 +974,7 @@ neojac emit-py <space> -o <dir> [--app <app> [<option>...]]
 | `--app <app>` | The space as that app's program of it, with its plan |
 | `--profile <profile>` | The app under that profile |
 | `--place <directory>` | The app for the place in that directory |
+| `--under <path>` | The app's pages, or the package's, for the path they are served under |
 | `--laid` | emit-js: each source map names its Jac source at the source's project path under <dir>, where a laid npm tree links it, not in the project itself |
 | `--package <directory>` | emit-js: a browser space of the package in that directory, by its own archwire and jac.toml, as an app of this project that loads the package builds it |
 | `--diagnostics <form>` | How diagnostics are written on stderr: human (the default), or json, one record a line |
