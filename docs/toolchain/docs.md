@@ -162,7 +162,7 @@ The documentation is at http://127.0.0.1:8091/
 
 `neojac docs <page | word> --serve` opens at that page, or at what defines the word: `neojac docs E1307 --serve` prints the address of that code's entry. A word that names nothing is the error it is without `--serve`.
 
-`--listen <address>` says where it serves (`127.0.0.1:8091` when not given; port 0 is any free port). It serves until it is interrupted, and opens no browser: open the address in one, or have [`neojac browse`](browse.md) do it. The pages are read once, when it starts.
+`--listen <address | port>` says where it serves (`127.0.0.1:8091` when not given; port 0 is any free port). A port alone is that port at `127.0.0.1`: `--listen 9091`. It serves until it is interrupted, and opens no browser: open the address in one, or have [`neojac browse`](browse.md) do it. The pages are read once, when it starts.
 
 ## --json
 
@@ -295,6 +295,9 @@ A name that is no skill is an error (`there is no skill '<name>'`), with the nea
 | `--json is an option of the pages printed, and --serve serves them` | `--serve` with `--json`, `--path`, `--check` or `-n` |
 | `--serve opens at a page or a word: the page it serves has the search` | `neojac docs search <text> --serve` |
 | `--listen is where --serve serves the pages` | `--listen` without `--serve` |
+| `--listen takes an address and a port, as 127.0.0.1:8091, or a port alone, not <given>` | `--listen` with a host and no port, a port that is no number, or nothing before the `:` |
+| `--listen takes a port up to 65535, not <port>` | A port past the last one |
+| ``it has no option '--port' (`--listen <address \| port>` takes it)`` | `--port` or `--host`: `--listen` takes both |
 | `cannot serve at <address>: ...; name another with --listen` | The address is taken, or is not this machine's |
 | `this neojac carries no page for the viewer (<bundle>)` | This neojac has no `lib/viewers/docs/`: it was built from source, and the directory `NEOJAC_STORE` names has none |
 | `there is no skill '<name>'` | `neojac skills <name>` or `skills install <name>` with a name no skill has |

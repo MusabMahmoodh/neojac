@@ -15,9 +15,10 @@ installed. It runs, one after another, and reports each:
    layout, or a rule its project keeps.
 3. Each package of abstractions/, stdjac/ and libraries/ (a directory holding
    a jac.toml): `neojac arch`, which holds every module of it, Jac or
-   JavaScript, to its archwire.jac, and `neojac check` of each of its Jac
-   modules, but those its jac.toml's [check] exclude names: a plugin's check
-   holds it to what it may import.
+   JavaScript, to its archwire.jac, and `neojac check` of each space it
+   declares, pages among its modules, and of each of its other Jac modules,
+   but those its jac.toml's [check] exclude names: a plugin's check holds it
+   to what it may import.
 4. Each example: `neojac check` of each of its spaces, or of each of its
    modules where it declares none.
 5. The tests of each package and example that holds any: `neojac test`.
@@ -131,9 +132,9 @@ def has_tests(d):
 
 
 def spaces(n, d):
-    """The spaces the archwire.jac of example `d` declares, each with what
-    its check needs that a runner does not have, or "". None where neojac
-    cannot say, with what it said."""
+    """The spaces the archwire.jac of package or example `d` declares, each
+    with what its check needs that a runner does not have, or "", and the
+    modules it holds. None where neojac cannot say, with what it said."""
     if not os.path.isfile(os.path.join(ROOT, d, "archwire.jac")):
         return [], ""
     drawn = subprocess.run(
@@ -155,8 +156,18 @@ def spaces(n, d):
                 if tree
                 else ""
             )
-            out.append((box["name"], needs))
+            out.append((box["name"], needs, box["members"]))
     return out, ""
+
+
+def space_checks(d, declared, out, left):
+    """Adds to `out` a check of each space `declared` in `d`, or to `left`
+    why it has none."""
+    for name, needs, _ in declared:
+        if needs:
+            left.append((f"{d}: the space {name}", needs))
+        else:
+            out.append(Job(f"{d}: neojac check --space {name}", d, ["check", "--space", name]))
 
 
 def planned(n):
@@ -173,8 +184,17 @@ def planned(n):
     for d in packages:
         if os.path.isfile(os.path.join(ROOT, d, "archwire.jac")):
             out.append(Job(f"{d}: neojac arch", d, ["arch", "--json"]))
+        declared, said = spaces(n, d)
+        if declared is None:
+            unplanned.append((f"{d}: neojac arch --view spaces --json", said))
+            declared = []
+        space_checks(d, declared, out, left)
+        # A package's space is loaded only by its own build (E2344).
+        in_space = {m for _, _, members in declared for m in members}
         for m in modules(d):
             module = f"{d}/{m}"
+            if m.removesuffix(".jac") in in_space:
+                continue
             if module in MODULES_LEFT_OUT:
                 left.append((module, MODULES_LEFT_OUT[module]))
             else:
@@ -184,11 +204,7 @@ def planned(n):
         if declared is None:
             unplanned.append((f"{d}: neojac arch --view spaces --json", said))
         elif len(declared) > 0:
-            for name, needs in declared:
-                if needs:
-                    left.append((f"{d}: the space {name}", needs))
-                else:
-                    out.append(Job(f"{d}: neojac check --space {name}", d, ["check", "--space", name]))
+            space_checks(d, declared, out, left)
         else:
             for m in modules(d):
                 out.append(Job(f"{d}: neojac check {m}", d, ["check", m]))
