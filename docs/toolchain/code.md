@@ -314,12 +314,13 @@ server is given the command `neojac mcp`, started in the project (or with `--pro
 
 Each call reads the project as it stands, so an answer is never of a file as it was.
 
-An agent at work in `neojac code` is given one tool more, which acts on the page of the one it
+An agent at work in `neojac code` is given two tools more, which act on the page of the one it
 works with:
 
 | Tool | Does |
 |---|---|
 | `show` | Shows something on the page as the agent speaks of it: a layer opened or a module with what it takes and gives (`focus`), the spaces (`view`), a file's code at a line beside the picture (`file`, `line`). A name or a file the project has none of is refused, and the agent is told |
+| `app` | Runs the project's apps in the page's [App card](#running-an-app), by `do`: `list` says the apps, what each shows and which is running; `start` runs one (`app`, `args`), waits until it is built and up and says how that went with what it printed; `stop` ends it; `output` is what it has printed; `calls` lists what of it can be called from outside; `call` calls one (`name`, and `given`, its arguments as a JSON object) and gives the status and the answer |
 
 - **The page goes where the agent shows,** and the conversation has a line for it (**Showed
   logic.calc module**), which a click follows again later.
@@ -328,10 +329,15 @@ works with:
   is showing … Go there**): a click goes there and follows again. The next turn follows afresh.
   **Follow**, switched off, keeps the picture where you put it altogether; what the agent shows is
   still offered in that line.
-- **The tool is its session's alone.** `neojac code` gives each session's agent a key of its own
-  for it, which reaches that session and nothing else of the page: an agent cannot answer what it
-  asked you, or reach another session, by it. `neojac mcp` started by anything else has no such
-  tool.
+- **The card opens on the app the agent starts,** as it does when you start one, and the
+  conversation has a line for it (**Showed the app web**). It is the same app the card runs: you
+  see what the agent sees, type into its terminal, and stop it yourself. An agent calls an app as
+  a caller from outside who is not signed in, so what needs a signed-in caller answers it as it
+  would answer anyone.
+- **The tools are their session's alone.** `neojac code` gives each session's agent a key of its
+  own for them, which reaches that session's showing, and the app, and nothing else of the page:
+  an agent cannot answer what it asked you, or reach another session, by it. `neojac mcp` started
+  by anything else has no such tools.
 
 ## The project over time
 
