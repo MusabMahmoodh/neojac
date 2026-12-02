@@ -350,6 +350,9 @@ works with:
 | `show` | Shows something on the page as the agent speaks of it: a layer opened or a module with what it takes and gives (`focus`), the spaces (`view`), a file's code at a line beside the picture (`file`, `line`). A name or a file the project has none of is refused, and the agent is told |
 | `app` | Runs the project's apps in the page's [App card](#running-an-app), by `do`: `list` says the apps, what each shows and which is running; `start` runs one (`app`, `args`), waits until it is built and up and says how that went with what it printed; `stop` ends it; `output` is what it has printed; `calls` lists what of it can be called from outside; `call` calls one (`name`, and `given`, its arguments as a JSON object) and gives the status and the answer |
 
+- **An agent is told of both as its session begins:** that you are looking at the page, that it
+  goes where the agent shows, and that the App card runs what the agent starts. So an agent
+  asked where something is, or whether it works, shows it and runs it without being asked to.
 - **The page goes where the agent shows,** and the conversation has a line for it (**Showed
   logic.calc module**), which a click follows again later.
 - **It follows until you look elsewhere.** Once you move the picture yourself while a turn runs,
