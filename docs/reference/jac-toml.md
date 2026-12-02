@@ -1,6 +1,6 @@
 ---
 description: Every jac.toml key neojac reads, table by table - project, memory, check.lint, check, fmt, test, dependencies.pypi, lock.pypi, lock.npm, npm, cargo, c, pypi, extensions, wheel, packages, an abstraction's own declaration, an abstraction's binding, spaces and apps - each with its type, default and meaning, and what goes wrong.
-keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles
+keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.files, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles
 ---
 # jac.toml
 
@@ -469,7 +469,7 @@ A setting, of the abstraction's or of a plugin's, is overridden where the progra
 
 ## [spaces.\<space\>]
 
-Settings of one space of the project's `archwire.jac`, by the space's name. They are read when a space on a JavaScript host (browser, node, hermes) is built or checked, and `files` when a wasm space's page is. See [Apps](../apps/index.md) (`neojac docs apps`).
+Settings of one space of the project's `archwire.jac`, by the space's name. They are read when a space on a JavaScript host (browser, node, hermes) is built or checked, and `files` when a browser space's page or a wasm space's is. See [Apps](../apps/index.md) (`neojac docs apps`).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -480,7 +480,7 @@ Settings of one space of the project's `archwire.jac`, by the space's name. They
 | `spaces.<space>.headers` | table | `{}` | The response headers a browser space is served with, by the app that serves it: each a header's name and its value as a string. Below |
 | `spaces.<space>.document` | table | `{}` | What the document of a browser space with no bundler holds, which the build writes: `title` (default: the space's name), `lang` (default: none written) and `noscript`, a plain text shown to a reader without script (default: none). Each a string. Below |
 | `spaces.<space>.npm` | string | the project's only tree, else the one npm tree the space holds | The npm tree (`[npm."<directory>"]`) the space's imports resolve in and its bundler runs in. Read for a native space too, whose code may import npm packages |
-| `spaces.<space>.files` | list of strings | `[]` | The files and directories of the project that the program of a wasm space with an entry starts with as its own in a page, each a path from the project's top, a directory whole: `files = ["assets"]`. The build puts them beside the page and the page fetches them before the program's entry runs ([Hosts](../apps/hosts.md#a-program-in-a-page)) |
+| `spaces.<space>.files` | list of strings | `[]` | The files and directories of the project that a space's page carries, each a path from the project's top, a directory whole: `files = ["assets"]`. The build puts them beside the page, at `static/<space>.files/` under the space's `base`. A browser space's page serves them there, for its style sheets and its code to ask for by address ([Pages](../apps/pages.md#files-a-page-serves)). The program of a wasm space with an entry starts with them as its own, the page fetching them before the program's entry runs ([Hosts](../apps/hosts.md#a-program-in-a-page)) |
 
 | Code | Cause |
 |---|---|
@@ -492,7 +492,7 @@ Settings of one space of the project's `archwire.jac`, by the space's name. They
 | E1288 | The space imports from npm, `jac.toml` declares several trees, the space holds none of them, and `npm` names none |
 | E5158 | `document` is not a table, names a key other than `title`, `lang` and `noscript`, or gives one a value that is not a string, or a `lang` that is no language's tag (`en`, `pt-BR`) |
 | E5158 | `headers` is not a table; one of its names is no header's name, names a header in other letters again, or is one the server sends itself (`Connection`, `Content-Length`, `Content-Type`, `Transfer-Encoding`, `X-Content-Type-Options`); or a value is not a string of printable ASCII characters. Reported when an app that serves the space is built |
-| E5158 | `files` is not a list of strings; one of its paths is not under the project's top, or names nothing there; or the space is not a wasm space with an entry |
+| E5158 | `files` is not a list of strings; one of its paths is not under the project's top, or names nothing there; or the space is neither a browser space nor a wasm space with an entry |
 | E2221 | A library's space names a `bundler`, any other binding, or a `ui` plugin neojac does not ship |
 | E2341 | A library's browser space has no `base` from `/` |
 | E2347 | An app serves a space whose `base` is relative |
