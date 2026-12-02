@@ -77,6 +77,8 @@ A Rust crate is kept under the rustc that compiles it, its command line and ever
 
 Nothing in the cache is ever out of date: an entry is named by everything it was made from, so an edit makes a build look for another entry and leaves the old one as it was. What is deleted is deleted to keep the cache to a size, and only costs compiling it again.
 
+One entry is read by a program as well as by builds: the shared library of a plain build's Rust modules, which the program loads from the cache ([build](build.md#--release)). A program whose library was deleted does not start until it is built again, which makes the library again.
+
 `NEOJAC_CACHE_SIZE` is that size: a number of bytes, or one followed by `K`, `M` or `G` (`500M`, `20G`). Unset, it is 10G.
 
 ```sh
@@ -174,7 +176,7 @@ Apps follow the same rule, step by step: a space is compiled again only when som
 
 ## The same bytes
 
-A plain build of the same sources to the same output path writes the same bytes from an empty cache and from a full one. On macOS a plain build's debug map names the cache's object files by where they are on the machine that built it; a `--release` build is linked without one, so it is the same bytes wherever it is built ([build](build.md#--release)).
+A plain build of the same sources to the same output path writes the same bytes from an empty cache and from a full one. A plain build's program names the cache where it runs with a library there (its Rust modules' library), and on macOS its debug map names the cache's object files by where they are on the machine that built it; a `--release` build is linked with neither, so it is the same bytes wherever it is built ([build](build.md#--release)).
 
 ## What goes wrong
 
