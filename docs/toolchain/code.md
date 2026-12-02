@@ -57,6 +57,20 @@ language is taken into a project by [`neojac absorb`](packages.md#taking-in-a-re
 **A project whose wiring has errors is opened too,** with each error drawn where it is, where
 [`neojac arch`](arch.md#the-whole-project-is-checked) refuses it.
 
+**The page goes from one project to another.** The project's name, at the head of the pane of
+sessions, opens the projects `neojac code` has opened on this machine, the newest first: each
+with where it is, and under every one but this the sessions it last kept.
+
+- **A click on a project opens it;** a click on one of its sessions opens it on that
+  conversation. A project some `neojac code` is serving is gone to at once. For one that none
+  serves, this `neojac code` starts another there, as you would by running it in that directory,
+  and the page goes to it when it is up. What it started ends with it.
+- **A directory is opened by its full path,** typed at the foot of the list: a project, or a
+  directory that is none yet.
+- **The list is neojac's own,** `projects.json` in its configuration directory, beside the
+  address of each `neojac code` that is running (`code/`), which only you can read: an address
+  carries its page's key. A hosted workspace is one project, and lists none.
+
 ## What it takes
 
 ```text
