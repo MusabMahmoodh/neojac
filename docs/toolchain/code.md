@@ -189,6 +189,20 @@ neojac agent                                           # the ones added, the one
   `agents.json` in neojac's configuration directory, which only you can read, never in the
   project. **Agents** in the page does the same: it lists the registry, adds from it, and sets
   or forgets a variable, whose value the page is never sent.
+- **Agents, at the foot of the sessions, also says whether each agent is ready, and signs it in.**
+
+  | An agent is | When |
+  |---|---|
+  | **Ready** | It starts, speaks the protocol and opens a session |
+  | **Not ready** | It cannot be started, speaks another version, or is not signed in; the card says which |
+  | **Not checked** | Nothing has asked yet. The round arrow checks it; the agent in use is checked when Agents opens, and one just added once it is fetched |
+
+  A check starts the agent, asks it, and stops it again: a few seconds. An agent that offers a
+  way to sign in has a button for each (**Sign in: Claude Subscription**). It runs the agent's own
+  sign-in command on a terminal in Agents, which you see and type into, and the agent is checked
+  again when the command ends. neojac passes nothing of it on and keeps nothing of it: the
+  credentials are the agent's, where the agent keeps them. A turn that fails because its agent is
+  not signed in says so, with **Sign in** beside it.
 
 The panel beside the picture is the agent's, under **Agent**. The line between it and the
 picture drags to size it, and the button at the far left of the top bar puts it away and brings

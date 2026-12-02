@@ -126,6 +126,7 @@ A watcher may call a method marked yes; a caller who drives may call them all.
 | `agents/registry` | `word?` | no | What the ACP registry has, and how each is run on this machine |
 | `agents/add` | `name`, `command?` | no | Adds an agent from the registry by its name, or a command of your own |
 | `agents/use` | `name` | no | Makes it the one in use |
+| `agents/check` | `name` | no | Starts the agent, asks it and stops it, and answers as `agents/list` does with that agent's `check`: whether it is `ready`, `why` not (it cannot be started, speaks another version, is not signed in), its `version`, and the `ways` it offers to sign in, each an `id`, a `name` and what it is `about`. A later `agents/list` carries the check until the agent or one of its variables changes |
 | `agents/remove` | `name` | no | Removes it |
 | `agents/setVariable` | `name`, `key`, `value?` | no | Sets a variable of the agent's environment, or with no value forgets it |
 
@@ -152,7 +153,7 @@ were sent, one a line, the first of them `opened`.
 | `shown` | `focus`, `view`, `file`, `line`, `app?` | The agent showed something: the box the picture is to open (`focus`, a box's id, empty for the whole project), the view, and the file and line whose code is to be open beside it (empty and 0 for none). With `app`, it is that app that is shown, running, and the picture stays as it is. A client that follows the session goes there |
 | `usage` | `used`, `size`, `cost`, `currency` | What the agent says of its context and its cost |
 | `end` | `stop`, `before`, `rev`, `how`, `files?`, `added?`, `removed?`, `outside?`, `plan?`, `drift?` | A turn ended: why, and the revisions it began and ended at. Where it has both, it says what changed in the project between them: how many `files`, and the lines `added` and `removed`. A plan turn names the files it changed `outside` the plan; a build names the `plan` it built and, as `drift`, the wiring it changed after it |
-| `error` | `text` | Something failed: the agent stopped, or refused |
+| `error` | `text`, `mends?` | Something failed: the agent stopped, or refused. `mends` names what would mend it where a client can offer that: `sign-in`, when the agent is not signed in |
 | `restored` | `rev`, `by?`, `of?` | The project's files were put back as they stood before the turn. In another session that worked since, `by` is the session the undo was asked in and `of` its turn |
 | `configured` | | The agent's modes or options changed: ask `session/state` |
 
