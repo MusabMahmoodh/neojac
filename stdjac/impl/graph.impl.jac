@@ -8,6 +8,7 @@ impl keep_node[N](name: str) -> bool {
         shape=shape_of[N](),
         holds=lambda (n: Node) -> bool { return type(n) is N; },
         data=lambda (n: Node) -> dict[str, any] {
+            depart[N](n as N);
             d: dict[str, any] = encode_object[N](n as N);
             return d;
         },
@@ -30,6 +31,7 @@ impl keep_edge[E](name: str) -> bool {
         shape=shape_of[E](),
         holds=lambda (e: any) -> bool { return type(e) is E; },
         data=lambda (e: any) -> dict[str, any] {
+            depart[E](e as E);
             d: dict[str, any] = encode_object[E](e as E);
             return d;
         },

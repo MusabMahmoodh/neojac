@@ -1,3 +1,4 @@
+import base64;
 import json;
 import time;
 import urllib.request;
@@ -15,6 +16,7 @@ import from llm.contract {
     ModelRequest,
     Part,
     PartKind,
+    Reads,
     Stop,
 }
 
@@ -32,7 +34,16 @@ obj Anthropic(Model) {
         address: str = "https://api.anthropic.com",
         timeout: int = 60,
         retries: int = 0,
-        rates: dict[str, list[float]] = {};
+        rates: dict[str, list[float]] = {},
+        kinds: dict[str, int] = {
+            "image/png": 5242880,
+            "image/jpeg": 5242880,
+            "image/gif": 5242880,
+            "image/webp": 5242880,
+            "application/pdf": 25165824,
+        },
+        files_bytes: int = 25165824,
+        files_count: int = 100;
 
     has given_key: str postinit;
 
@@ -42,4 +53,5 @@ obj Anthropic(Model) {
     def read_events(r: any) -> Iterator[ByEvent];
 
     def ask(request: ModelRequest) -> Iterator[ByEvent];
+    def reads -> Reads;
 }

@@ -2,13 +2,17 @@ impl FileError.__str__ -> str {
     return self.detail;
 }
 
+impl keeps -> bool {
+    p = plan();
+    return p.app != "" and not p.has_entry;
+}
+
 impl kept -> dyn Files {
     if len(_files) == 0 {
-        p = plan();
-        if p.app == "" or p.has_entry {
+        if not keeps() {
             raise RuntimeError(
-                "a File's bytes are kept by an app that serves: this program is none, so it makes "
-                "and reads no File",
+                "this program keeps no files: an app that serves does. It reads the Files it made, "
+                "and the ones an app it called sent it",
             );
         }
         f: dyn Files = bound("files");
@@ -63,10 +67,106 @@ impl begins_as(ctype: str, head: bytes) {
 }
 
 impl File.init(data: bytes | Iterator[bytes] = b"", ctype: str = OCTETS) {
-    k = keep(data, ctype_of(ctype));
-    self.id = k.id;
-    self.size = k.size;
-    self.ctype = k.ctype;
+    said = ctype_of(ctype);
+    whole: bytes = b"";
+    if isinstance(data, bytes) {
+        whole = data;
+    } elif keeps() {
+        k = keep(secrets.token_hex(32), data, said);
+        self.id = k.id;
+        self.size = k.size;
+        self.ctype = k.ctype;
+        return;
+    } else {
+        pieces: Iterator[bytes] = data;
+        whole = b"".join(list(pieces));
+    }
+    begins_as(said, whole[0:16]);
+    self.size = len(whole);
+    self.ctype = said;
+    if not keeps() {
+        self.id = "";
+        hold(self, whole);
+        return;
+    }
+    self.id = secrets.token_hex(32);
+    if len(whole) > HELD_ONE or _held_all[0] + len(whole) > HELD_MOST {
+        keep(self.id, whole, said);
+    } else {
+        hold(self, whole);
+    }
+}
+
+impl hold(f: File, data: bytes) {
+    with _holding {
+        _held[id(f)] = data;
+        _held_all[0] += len(data);
+    }
+}
+
+impl let_go(f: File) {
+    with _holding {
+        data = _held.pop(id(f), None);
+        if data is not None {
+            _held_all[0] -= len(data);
+        }
+    }
+}
+
+impl File.__del__ {
+    let_go(self);
+    with _holding {
+        _sources.pop(id(self), None);
+    }
+}
+
+impl held_bytes(f: File) -> bytes | None {
+    with _holding {
+        return _held.get(id(f), None);
+    }
+}
+
+impl source(f: File) -> FileSource | None {
+    with _holding {
+        return _sources.get(id(f), None);
+    }
+}
+
+impl file_from(f: File, origin: FileSource) {
+    with _holding {
+        _sources[id(f)] = origin;
+    }
+}
+
+impl file_sent(f: File, named: str, size: int, ctype: str, origin: FileSource) {
+    f.id = named;
+    f.size = size;
+    f.ctype = ctype;
+    let_go(f);
+    file_from(f, origin);
+}
+
+impl settle(f: File) {
+    with _settling {
+        data = held_bytes(f);
+        if data is None {
+            return;
+        }
+        if not keeps() {
+            raise RuntimeError(
+                "a File this program made is kept by the app it is given to: this program keeps no "
+                "files, so it has nowhere to keep one for what reads it later",
+            );
+        }
+        keep(f.id, data, f.ctype);
+        let_go(f);
+    }
+}
+
+impl depart[T](v: T) {
+    comptime if holds(T, File) {
+        each_held[T, File](v, lambda (f: File) { settle(f) });
+    }
 }
 
 impl File.read -> bytes {
@@ -77,30 +177,59 @@ impl File.chunks(most: int = READ) -> Iterator[bytes] {
     if most <= 0 {
         raise ValueError("a piece has at least one byte");
     }
-    files = kept();
-    k = files.stat(self.id) if re.fullmatch(ID_FORM, self.id) is not None else None;
-    if k is None or not k.whole {
-        raise LookupError(f"no file {self.id}");
-    }
+    data = held_bytes(self);
+    origin = source(self);
     start = 0;
-    while start < k.size {
-        piece = files.read(self.id, start, most);
-        if len(piece) == 0 {
-            break;
+    if data is not None {
+        while start < len(data) {
+            yield data[start:start + most];
+            start += most;
         }
-        start += len(piece);
-        yield piece;
+    } elif origin is not None {
+        while start < self.size {
+            piece = origin.read(self.id, start, most);
+            if len(piece) == 0 {
+                break;
+            }
+            start += len(piece);
+            yield piece;
+        }
+    } else {
+        files = kept();
+        k = files.stat(self.id) if re.fullmatch(ID_FORM, self.id) is not None else None;
+        if k is None or not k.whole {
+            raise LookupError(f"no file {self.id}");
+        }
+        while start < k.size {
+            piece = files.read(self.id, start, most);
+            if len(piece) == 0 {
+                break;
+            }
+            start += len(piece);
+            yield piece;
+        }
     }
 }
 
 impl File.url -> str {
+    origin = source(self);
+    if origin is not None {
+        return f"{origin.address}/__jac/files/{self.id}?space={urllib.parse.quote(origin.space)}";
+    }
+    if keeps() {
+        settle(self);
+    } elif held_bytes(self) is not None {
+        raise RuntimeError(
+            "a File this program made has no address until an app keeps it: it is read here, or "
+            "given to an app's endpoint",
+        );
+    }
     return "/__jac/files/" + self.id;
 }
 
-impl keep(data: bytes | Iterator[bytes], ctype: str) -> Kept {
+impl keep(id: str, data: bytes | Iterator[bytes], ctype: str) -> Kept {
     files = kept();
     step = files.piece();
-    id = secrets.token_hex(32);
     files.begin(id, ctype);
     try {
         size = 0;

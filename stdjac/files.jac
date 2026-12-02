@@ -1,6 +1,7 @@
 import json;
 import re;
 import secrets;
+import threading;
 import time;
 import urllib.parse;
 import from jaclang.comptime { holds, note, noted }
@@ -49,6 +50,7 @@ obj FileError(Exception) {
 }
 
 glob _files: list[dyn Files] = [];
+def:pub keeps -> bool;
 def kept -> dyn Files;
 
 obj FilesHost(ProgramHost) {
@@ -67,12 +69,35 @@ obj File {
         ctype: str = OCTETS;
 
     def init(data: bytes | Iterator[bytes] = b"", ctype: str = OCTETS);
+    def __del__;
     def read -> bytes;
     def chunks(most: int = READ) -> Iterator[bytes];
     def url -> str;
 }
 
-def keep(data: bytes | Iterator[bytes], ctype: str) -> Kept;
+obj FileSource {
+    has space: str,
+        address: str,
+        read: Callable[[str, int, int], bytes];
+}
+
+glob HELD_ONE: int = 4194304,
+     HELD_MOST: int = 33554432;
+
+glob _held: dict[int, bytes] = {},
+     _held_all: list[int] = [0],
+     _sources: dict[int, FileSource] = {},
+     _holding: threading.Lock = threading.Lock(),
+     _settling: threading.Lock = threading.Lock();
+def hold(f: File, data: bytes);
+def let_go(f: File);
+def:pub held_bytes(f: File) -> bytes | None;
+def source(f: File) -> FileSource | None;
+def:pub file_from(f: File, origin: FileSource);
+def:pub file_sent(f: File, named: str, size: int, ctype: str, origin: FileSource);
+def settle(f: File);
+def:pub depart[T](v: T);
+def keep(id: str, data: bytes | Iterator[bytes], ctype: str) -> Kept;
 comptime def accepts(f: Callable, most: int, kinds: list[str] = []);
 
 obj Accepted {

@@ -1,3 +1,4 @@
+import base64;
 import json;
 import time;
 import urllib.request;
@@ -15,10 +16,11 @@ import from llm.contract {
     ModelRequest,
     Part,
     PartKind,
+    Reads,
     Stop,
 }
 
-def api_messages(m: Message) -> list[dict[str, any]];
+def api_messages(m: Message, pdf_part: str) -> list[dict[str, any]];
 def reply_message(m: dict[str, any]) -> Message;
 def strict_schema(schema: dict[str, any]) -> dict[str, any] | None;
 def strict_result(schema: dict[str, any]) -> dict[str, any] | None;
@@ -32,7 +34,17 @@ obj OpenAI(Model) {
         address: str = "https://api.openai.com/v1",
         timeout: int = 60,
         retries: int = 0,
-        rates: dict[str, list[float]] = {};
+        rates: dict[str, list[float]] = {},
+        pdf_part: str = "file",
+        kinds: dict[str, int] = {
+            "image/png": 20971520,
+            "image/jpeg": 20971520,
+            "image/gif": 20971520,
+            "image/webp": 20971520,
+            "application/pdf": 25165824,
+        },
+        files_bytes: int = 33554432,
+        files_count: int = 500;
 
     has given_key: str postinit;
 
@@ -42,4 +54,5 @@ obj OpenAI(Model) {
     def read_events(r: any) -> Iterator[ByEvent];
 
     def ask(request: ModelRequest) -> Iterator[ByEvent];
+    def reads -> Reads;
 }

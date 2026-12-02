@@ -56,7 +56,7 @@ Every other name a program uses of stdjac is imported from `stdjac` itself:
 | Crossings | The exceptions a failed crossing raises (`RemoteError`, `RemoteUnavailable`, `RemoteTimeout`, `RemoteRejected`, `RemoteDecodeError`, `RemoteFailed`), the `Request` a program that answers one itself is given, and the `Response` it answers with ([A path of its own](server.md#the-request-and-a-whole-reply)) | [Below](#crossings), and [Crossings](crossings.md) |
 | The codec | `encode`, `decode`, `CodecError`: values to JSON's values and back, by their types, as a crossing sends them | [Below](#the-codec) |
 | The plan and the deployment values | `plan`, `keep_arrangement`, `remote_url`, `env_name`, `data_dir` | [Below](#the-plan) |
-| `by` | What `by` calls: the interfaces of what gives a result (`By`), of what answers as it goes (`ByStreams`) and of what chooses a walker's way (`ByChooser`), with `ByCall`, `ByTool`, `ByChoice`, `ByError`, `ByEvent`, `ByEventKind`, `ByEnd`, `ByUsage` | [By and sem](../language/by-and-sem.md) |
+| `by` | What `by` calls: the interfaces of what gives a result (`By`), of what answers as it goes (`ByStreams`) and of what chooses a walker's way (`ByChooser`), with `ByCall`, `ByTool`, `Shown`, `ByChoice`, `ByError`, `ByEvent`, `ByEventKind`, `ByEnd`, `ByUsage` | [By and sem](../language/by-and-sem.md) |
 | The language model | What `llm` is made of and given: `LLM`, `Effort`, `Message`, `IterationAction`, `IterationContext`, `on_usage`, `latest_turns` | [By and sem](../language/by-and-sem.md) |
 | An abstraction the project declares | `plugin`, which gives the plugin bound for it, by its name: `plugin("greeting")` | [Plugins](plugins.md#a-projects-own-abstraction) |
 
@@ -86,7 +86,7 @@ runtime, and an import of one there is E1540 (`the module 'stdjac.plan' needs th
 runtime's own definitions, which a node space does not provide`). Such a space imports its
 runtime from `"@jac/runtime"` instead ([Pages](pages.md#jacruntime)).
 
-`File` is a module of its own on each side: where a program keeps files it is stdjac's `files`,
+`File` is a module of its own on each side: in a native or cpython space it is stdjac's `files`,
 and in a browser or hermes space its `page_files`, whose `File` holds what the page has and is
 sent when it crosses ([Files](files.md#in-a-page)). The two declare the same three fields, which
 is what crosses. A cpython space has the first, as a native one has. A node or wasm space has
