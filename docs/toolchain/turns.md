@@ -38,7 +38,7 @@ notification for each thing that happens, with the session it happened in.
 > {"jsonrpc":"2.0","id":3,"method":"session/answer","params":{"session":"20260301-101500","request":"ask5","option":"yes"}}
 ```
 
-- **The protocol has a version,** now 6, which `initialize` answers with. `neojac turns --schema`
+- **The protocol has a version,** now 7, which `initialize` answers with. `neojac turns --schema`
   prints the version, each method with its `params` and whether a watcher may call it (`watch`),
   and each event with its fields, as JSON; a name ending in `?` may be left out. Its `eventsSince`
   is the oldest version whose events are the ones this version declares ([below](#sessions)).
@@ -114,6 +114,7 @@ A watcher may call a method marked yes; a caller who drives may call them all.
 | `session/withdraw` | `session`, `id` | no | Takes back what waits by that id, so that it is not asked. What an agent has been handed is not taken back |
 | `session/cancel` | `session` | no | Stops the turn that is running in it; what waits there is then the next turn |
 | `session/undo` | `session`, `turn` | no | Puts the project's files back as they stood before that turn of the session, whatever changed them since |
+| `session/show` | `session`, `focus?`, `view?`, `file?`, `line?` | no | Shows something to whoever follows the session, as a `shown` event: a layer or a module (`focus`, by its name), the `layers` or the `spaces` (`view`), a file's code at a line. A name or a file the project has none of is refused. It is what the tool `show` of [neojac's tools for an agent](code.md#neojacs-tools-for-an-agent) calls |
 | `session/setMode` | `session`, `mode` | no | Sets the agent's own mode of asking, by its id |
 | `session/setOption` | `session`, `id`, `value` | no | Sets one of the agent's own options |
 | `session/close` | `session` | no | Puts an idle session away: its agent is stopped, and its log is kept and listed |
@@ -148,6 +149,7 @@ were sent, one a line, the first of them `opened`.
 | `request` | `id`, `call`, `options` | The agent asks to do something, and waits: the tool call, and the answers it offers |
 | `answer` | `id`, `option` | A request was answered, with that option or, where it is empty, refused |
 | `changed` | `files` | Files of the project were seen to differ from where the turn began, whatever changed them; each with its box in the picture |
+| `shown` | `focus`, `view`, `file`, `line` | The agent showed something: the box the picture is to open (`focus`, a box's id, empty for the whole project), the view, and the file and line whose code is to be open beside it (empty and 0 for none). A client that follows the session goes there |
 | `usage` | `used`, `size`, `cost`, `currency` | What the agent says of its context and its cost |
 | `end` | `stop`, `before`, `rev`, `how`, `files?`, `added?`, `removed?`, `outside?`, `plan?`, `drift?` | A turn ended: why, and the revisions it began and ended at. Where it has both, it says what changed in the project between them: how many `files`, and the lines `added` and `removed`. A plan turn names the files it changed `outside` the plan; a build names the `plan` it built and, as `drift`, the wiring it changed after it |
 | `error` | `text` | Something failed: the agent stopped, or refused |

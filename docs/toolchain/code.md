@@ -195,18 +195,28 @@ picture drags to size it, and the button at the far left of the top bar puts it 
 it back:
 
 - **Agents work in sessions, as many at a time as you begin.** A session is one conversation with
-  an agent, which keeps its own context. The tabs at the head of the panel are the sessions that
-  are open, each with a dot for what it is doing: pulsing while its agent works, orange while it
-  waits for your answer, green when it has finished a turn you have not seen. The panel shows one
-  conversation, the tab that is picked; the others go on working. **+** is a new session, begun by
-  what you ask in it, and a tab's `×` puts an idle session away.
-  - **A session that waits for your answer says so above the form,** whichever conversation is
-    shown, with **Show** to go to it.
+  an agent, which keeps its own context. The pane at the far left lists every session the project
+  has kept, under what each wants of you:
+
+  | Under | Is a session that |
+  |---|---|
+  | **Needs you** | Waits for your answer: its agent asked before it acts |
+  | **Working** | Has a turn running |
+  | **Open** | Is idle, its agent still held; a green dot says it finished a turn you have not seen |
+  | **Earlier** | Was put away: its agent is stopped and its conversation kept |
+
+  A row says the session's title, its agent, what it is doing or how many turns it has had, and
+  when it last did anything. A click shows that conversation beside the pane, opening the session
+  again if it was put away; the others go on working. **New session**, at the pane's head under
+  the project's name, is begun by what you ask in it. A row's two buttons, shown when the pointer
+  is on it, put an idle session away and delete it; **Delete**, at a second click, removes the
+  conversation for good. The agent in use is at the pane's foot, and opens **Agents**.
+  - **The pane and the conversation are hidden and shown apart,** by the two buttons at the left
+    of the top bar. With the pane hidden, its button carries a dot while any session works or
+    waits, and a session that waits for your answer says so above the form, with **Show** to go to
+    it.
   - **The picture shows where the others are.** The box the shown session's agent is in is
     outlined as below; a box another session's agent is working in has a dotted outline.
-  - **The clock beside the tabs lists every session the project has kept,** the newest first,
-    with its agent, its turns and when it last did something. A click shows one, opening it again
-    if it was put away. **Delete**, at a second click, removes a session's conversation for good.
   - **The sessions share the project's files,** and each agent is told when another is at work.
     So what a turn is said to have changed is what changed in the project while it ran, and
     **Undo** puts back what every session changed since that turn began. It waits until no turn is
@@ -303,6 +313,25 @@ server is given the command `neojac mcp`, started in the project (or with `--pro
 | `docs` | A page of this documentation, what defines a word, or the list of pages |
 
 Each call reads the project as it stands, so an answer is never of a file as it was.
+
+An agent at work in `neojac code` is given one tool more, which acts on the page of the one it
+works with:
+
+| Tool | Does |
+|---|---|
+| `show` | Shows something on the page as the agent speaks of it: a layer opened or a module with what it takes and gives (`focus`), the spaces (`view`), a file's code at a line beside the picture (`file`, `line`). A name or a file the project has none of is refused, and the agent is told |
+
+- **The page goes where the agent shows,** and the conversation has a line for it (**Showed
+  logic.calc module**), which a click follows again later.
+- **It follows until you look elsewhere.** Once you move the picture yourself while a turn runs,
+  the page stays where you put it, and a line above the form says where the agent is (**The agent
+  is showing … Go there**): a click goes there and follows again. The next turn follows afresh.
+  **Follow**, switched off, keeps the picture where you put it altogether; what the agent shows is
+  still offered in that line.
+- **The tool is its session's alone.** `neojac code` gives each session's agent a key of its own
+  for it, which reaches that session and nothing else of the page: an agent cannot answer what it
+  asked you, or reach another session, by it. `neojac mcp` started by anything else has no such
+  tool.
 
 ## The project over time
 
