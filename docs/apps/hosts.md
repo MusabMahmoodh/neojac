@@ -100,7 +100,8 @@ def:pub page(a: str, b: str) -> JsxPage {
 `/sum/2/3` shows `2 + 3 = 5`. The call runs in the browser: nothing goes to the server.
 
 - The app lists the wasm space under `serve`, beside the browser space whose pages call it. Its
-  module is in the bundle as `static/<space>.wasm`, which the page loads.
+  module is in the bundle as `static/<space>.wasm`, which the page loads from under its own
+  space's `base` (`/game/static/<space>.wasm` for a page at `/game/`).
 - An app may serve and run nothing: it is then neojac's server alone, serving its pages.
 - A wasm space cannot be in `run` beside native spaces (E5090). A desktop app may run one beside
   its browser space.
@@ -250,11 +251,12 @@ neojac dev page       # a page, rebuilt as the source changes
   ```
 
   Each is a file or a directory of the project, a path from its top, and a directory is carried
-  whole. The build puts them beside the page (`static/<space>.files/`), and the page fetches
-  every one before the program's entry runs, saying how many it has, so the program opens them
-  by the paths it uses on a desktop. A file that is not listed is not there. A path that names
-  nothing, or leads out of the project, and a list for a space that is not a wasm space with an
-  entry, are E5158. A page of the project's own takes them with `program_files`, and may add
+  whole. The build puts them beside the page (`static/<space>.files/`, under the space's `base`),
+  and the page fetches every one before the program's entry runs, saying how many it has, so the
+  program opens them by the paths it uses on a desktop. A file that is not listed is not there. A path that names
+  nothing, or leads out of the project, and a list for a space that is neither a wasm space with
+  an entry nor a browser space, whose page serves its files at the same place
+  ([Pages](pages.md#files-a-page-serves)), are E5158. A page of the project's own takes them with `program_files`, and may add
   its own (below).
 
 **A page of the project's own** hosts the program where it has more to show than a canvas, or

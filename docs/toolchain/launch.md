@@ -354,7 +354,9 @@ listed may be played, looked inside and, unless its owner says no, remixed.
   or use.
 - **What there is to play is one of the project's apps,** which the owner names. An app that runs
   no space and only serves pages (a browser space, a wasm space's canvas: a game is one) is a
-  **page**: the files its build makes of it are kept with the version and served as they are. Any
+  **page**: it is built for the path its version is served at (`neojac build <app> --under
+  /play/<listing>/<version>/`, [building](../apps/building.md#a-page-its-host-puts-anywhere)), and
+  the files that build makes of it are kept with the version and served as they are. Any
   other app runs a program, and its listing points at that app as launched from the project, which
   is launched first. A project with both is published as the one its owner names.
 - **Publishing again** makes a new version at the same listing, which shows the newest; each

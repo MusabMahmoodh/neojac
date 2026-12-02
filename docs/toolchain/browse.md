@@ -192,6 +192,7 @@ The headless shell draws WebGL in software, so a screenshot shows it on a machin
 
 - A tab the page opens (a link with `target="_blank"`, `window.open`) is listed, and is not made current.
 - A ref already says which frame its element is in, so `click @e34` needs no `frame`. `frame` is for selectors and `eval`.
+- A frame that loads again while a command acts in it is waited for, up to the [timeout](#waiting): the command acts in, and reads from, the document the frame then has.
 - **An `alert`, `confirm` or `prompt` stops the page until it is answered.** The command that opened one says so and succeeds (`a dialog opened (confirm "Sure?"): answer it with …`), and until `dialog accept` or `dialog dismiss` every other command on that page is refused with the same instruction.
 
 ## What the page logged

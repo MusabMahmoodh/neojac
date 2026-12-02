@@ -27,11 +27,12 @@ neojac run web --fresh             # run it with no data
 neojac dev web                     # build it, run it, and rebuild as you edit
 neojac build web --place ../cloud  # an app for another place than this machine
 neojac build cli -o cli --release  # an app's program, as a program's build takes its options
+neojac build game --under /play/7/ # an app of pages, for the path another program serves it under
 ```
 
 | Command | Does |
 |---|---|
-| `neojac build [<app>...] [--profile <profile>] [--place <directory>] [<option>...]` | Builds the apps named, or every app, and prints each artifact's path |
+| `neojac build [<app>...] [--profile <profile>] [--place <directory>] [--under <path>] [<option>...]` | Builds the apps named, or every app, and prints each artifact's path |
 | `neojac run <app> [--fresh] [--profile <profile>] [--place <directory>] [<option>...] [-- <argument>...]` | Builds one app as `build` does, then runs it in its own place with the arguments after `--`; the status it ends with is the app's |
 | `neojac dev <app> [--listen <address \| port>] [--fresh] [--profile <profile>] [--place <directory>] [-- <argument>...]` | Builds one app, starts it, and from then on builds again what each edit reaches ([below](#working-on-an-app)) |
 | `neojac check [<app>...] [--profile <profile>] [--place <directory>]` | Checks the apps named, or every app and every space no app holds: each program an app is, on its host, as its build compiles it ([check](../toolchain/check.md#checking-a-project)) |
@@ -522,6 +523,21 @@ base = "page/"
 and served at `/`, it loads `/page/__entry.js`. Its modules import each other relative to
 themselves already. An app serves a space at a path from `/`, so an app that serves a space with
 a relative base is refused (E2347), and so is a library's space (E2341).
+
+An app of pages alone (one that runs no space) is built for the path another program serves all of
+it under with `--under <path>`: each page the app serves is served below that path, a space whose
+`base` is `/` at the path itself and one at `/admin/` at `<path>admin/`, a package's pages too. Its
+documents name their files there, so the files are served as they are. Since another program
+serves them, the artifact is the pages alone, a directory of each under `pages/`
+(`dist/game-<platform>/pages/<space>/`), and the app has no program of its own: none is built.
+
+```sh
+neojac build game --under /play/7/   # the page at /play/7/, a space at /admin/ at /play/7/admin/
+```
+
+The path is absolute: `--under play/7` is refused, and a path with no `/` at its end is taken as
+one with it. An app that runs a space is refused `--under`, since what it answers at its own paths
+(its endpoints, its routes) is not placed by it. `neojac dev` does not take it.
 
 ## What goes wrong
 
