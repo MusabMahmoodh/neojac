@@ -254,8 +254,9 @@ neojac dev page       # a page, rebuilt as the source changes
   whole. The build puts them beside the page (`static/<space>.files/`, under the space's `base`),
   and the page fetches every one before the program's entry runs, saying how many it has, so the
   program opens them by the paths it uses on a desktop. A file that is not listed is not there. A path that names
-  nothing, or leads out of the project, and a list for a space that is not a wasm space with an
-  entry, are E5158. A page of the project's own takes them with `program_files`, and may add
+  nothing, or leads out of the project, and a list for a space that is neither a wasm space with
+  an entry nor a browser space, whose page serves its files at the same place
+  ([Pages](pages.md#files-a-page-serves)), are E5158. A page of the project's own takes them with `program_files`, and may add
   its own (below).
 
 **A page of the project's own** hosts the program where it has more to show than a canvas, or
