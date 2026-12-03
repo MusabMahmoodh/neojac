@@ -599,9 +599,21 @@ impl begun(user: str) -> Flight {
     f = Flight();
     in_turn(lambda { pass_gate(f) });
     if not f.within {
-        enter_caller(user, f.call);
+        enter_flight(user, f);
     }
     return f;
+}
+
+impl enter_flight(user: str, f: Flight) {
+    entered = False;
+    try {
+        enter_caller(user, f.call);
+        entered = True;
+    } finally {
+        if not entered {
+            in_turn(lambda { leave(f) });
+        }
+    }
 }
 
 impl pass_gate(f: Flight) {
@@ -707,7 +719,7 @@ impl kept_call(user: str, work: Callable[[], any]) -> any {
             raise lost[0];
         }
         in_turn(lambda { rejoin(f) });
-        enter_caller(user, f.call);
+        enter_flight(user, f);
     }
 }
 

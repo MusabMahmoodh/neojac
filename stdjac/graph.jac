@@ -158,6 +158,7 @@ def:pub store_in_turn(turns: dyn Turns);
 def in_turn(work: Callable[[], None]);
 def refusal -> StoreConflict;
 def begun(user: str) -> Flight;
+def enter_flight(user: str, f: Flight);
 def pass_gate(f: Flight);
 def leave(f: Flight);
 def refuse(e: StoreConflict);
