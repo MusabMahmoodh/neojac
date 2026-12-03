@@ -1,6 +1,6 @@
 ---
 description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
-keywords: code, workbench, viewer, --window, window, desktop app, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
+keywords: code, workbench, viewer, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
 

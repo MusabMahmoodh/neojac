@@ -1,6 +1,6 @@
 ---
 description: How neojac replaces itself with a newer release - what neojac update fetches, checks and tries before it keeps a release, when a release takes over, which neojac follows the releases by itself and how often it asks, how to stay at a release or turn it off, and where it keeps what (neojac update, NEOJAC_UPDATE).
-keywords: update, neojac update, upgrade, self-update, auto-update, app update, Neojac.app, disk image, dmg, newest release, follows the releases, update off, update on, downgrade, NEOJAC_UPDATE, neojac.next
+keywords: update, neojac update, upgrade, self-update, auto-update, app update, newest release, follows the releases, update off, update on, downgrade, NEOJAC_UPDATE, neojac.next
 ---
 # update
 

@@ -1,6 +1,6 @@
 ---
 description: Installing a neojac release with the installer or, on macOS, as the app Neojac, the installer's options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
-keywords: installer, install.sh, uninstall, Neojac.app, dmg, disk image, macOS app, Applications, Open Anyway
+keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, Open Anyway
 ---
 # Install
 
