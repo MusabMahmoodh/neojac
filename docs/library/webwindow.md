@@ -1,6 +1,6 @@
 ---
-description: The webwindow module, which shows a URL in a window of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux - until the window is closed.
-keywords: webwindow, webwindow.show, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
+description: The webwindow module, which shows a URL in a window of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux - until the window is closed, and asks for a directory with the desktop's chooser.
+keywords: webwindow, webwindow.show, webwindow.choose_directory, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
 ---
 # A window that shows a page
 
@@ -27,8 +27,14 @@ with entry {
 
 | Name | Meaning |
 |---|---|
-| `webwindow.show(url: str, title: str, width: int, height: int, min_width: int, min_height: int)` | Opens a window titled `title` whose content is `width` by `height` points and no smaller than `min_width` by `min_height`, shows the page at `url` in it, and returns once the window is closed. Raises `OSError`, saying why, where no window can be shown |
+| `webwindow.show(url: str, title: str, width: int, height: int, min_width: int, min_height: int, icon: str = "", titled_by_page: bool = False)` | Opens a window titled `title` whose content is `width` by `height` points and no smaller than `min_width` by `min_height`, shows the page at `url` in it, and returns once the window is closed. Raises `OSError`, saying why, where no window can be shown |
+| `webwindow.choose_directory(prompt: str) -> str \| None` | Asks for a directory with the desktop's own chooser, under the line `prompt`, and gives its path, or `None` when the chooser is dismissed. A directory may be made in the chooser. Raises `OSError` as `show` does |
 
+- `icon` is the path of an image file, a PNG for one, that stands for the program while its
+  window is open: in the Dock on macOS, and as the window's icon on Linux. A file that cannot be
+  read as an image is left out. An app bundle's own icon stands without it.
+- With `titled_by_page` the window takes the page's title (`<title>`, `document.title`) each time
+  the page sets one, and keeps `title` until it does.
 - `show` runs the desktop's event loop until the window closes, so it is called on the program's
   main thread, and nothing else of that thread runs meanwhile. A program that serves the page
   it shows serves it from another process, as a desktop app does, or from another thread.
