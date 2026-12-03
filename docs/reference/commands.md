@@ -1024,9 +1024,9 @@ neojac update on
 neojac update off
 ```
 
-Alone, fetches the newest release where it is newer than this neojac; with a version, that release, older or newer, which neojac then stays at. The release is checked against its digest, then builds and runs a program before it is kept. It takes this neojac's place whole, by one rename, when no other command of this neojac is running: at once, or else when the next command starts with none running, which says so and runs as the new release. A release that fails any of that changes nothing.
+Alone, fetches the newest release where it is newer than this neojac; with a version, that release, older or newer, which neojac then stays at. The release is checked against its digest, then builds and runs a program before it is kept. It takes this neojac's place whole, by one rename, when no other command of this neojac is running: at once, or else when the next command starts with none running, which says so and runs as the new release. A release that fails any of that changes nothing. A neojac that is an app's program (Neojac.app on macOS) is replaced with its app, whole, from the release's disk image.
 
-A neojac that follows the releases does this by itself: a build, a test run, an install or `neojac dev` asks for the newest release at most once a day, and fetches a newer one alongside its work, waiting for nothing. The installer's neojac follows them unless it was installed with --version. `on` makes this neojac the one that follows, and `off` leaves it as it is until `neojac update` is run. NEOJAC_UPDATE=off keeps a run from asking and from being replaced, and so does CI. A neojac built from source has no release, and none of this.
+A neojac that follows the releases does this by itself: a build, a test run, an install, `neojac dev` or the app's start asks for the newest release at most once a day, and fetches a newer one alongside its work, waiting for nothing. The installer's neojac follows them unless it was installed with --version, and an app does from its first start where none does yet. `on` makes this neojac the one that follows, and `off` leaves it as it is until `neojac update` is run. NEOJAC_UPDATE=off keeps a run from asking and from being replaced, and so does CI. A neojac built from source has no release, and none of this.
 
 | Example | What it does |
 |---|---|
