@@ -89,6 +89,11 @@ neojac code --window --diff          # on what the branch changed
 - **The window is the command's own program,** and the page's server is a `neojac code` it starts
   for itself, at a free port of `127.0.0.1` unless `--listen` names one. The address is printed
   as ever, and a browser given it shows the same page.
+- **A project that is served already is shown as it is.** Where a `neojac code` serves the
+  project and nothing but `--window` is asked for, the window opens on that one's page and starts
+  no server of its own, saying `A neojac code serves this project already, at <address>: the
+  window shows that one.` Closing the window then leaves that server serving. The app does the
+  same.
 - **Closing the window ends both.** So does quitting the app it is on macOS, and so does anything
   else that ends the window's program: its server ends with it, however it ended.
 - **The window carries neojac's icon and the page's title,** and on macOS the menus an app has
