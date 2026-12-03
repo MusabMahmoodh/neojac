@@ -611,12 +611,17 @@ height = 600
 | `width`, `height` | 1280, 860 |
 | `min_width`, `min_height` | 640, 480 |
 
-The window is the platform's web view:
+The window is the platform's own web view, shown with the
+[`webwindow`](../library/webwindow.md) module: WKWebView on macOS, WebKitGTK 4.1 on Linux. On
+macOS the app has its icon in the Dock and its own menu bar while it runs, and quitting it there
+closes the window. Where the window cannot be shown the app says
+`this app's window cannot be shown:` with the reason, and ends with status 1:
 
-| Platform | Window |
+| Platform | Reasons |
 |---|---|
-| Linux | GTK 3 with WebKitGTK 4.1, opened as the window opens. Where they are not installed, the app says `this app's window needs GTK 3 and WebKitGTK 4.1` and ends with status 1. |
-| macOS, Windows | None yet: the app says `neojac has no webview for this platform yet` and ends with status 1 |
+| macOS | `there is no desktop session to show a window in` |
+| Linux | `GTK 3 and WebKitGTK 4.1 are not installed`, `there is no display to show a window on` |
+| Windows | `neojac has no web view for this platform yet` |
 
 ### One program, with a server or without
 
