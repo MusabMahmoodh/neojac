@@ -58,14 +58,14 @@ bar of its own:
 |---|---|
 | The app's own, named for the program, or for the app bundle it is in | About, Hide, Hide Others, Show All, and Quit (⌘Q) |
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All, with their usual keys, for the page's fields |
-| View | Reload (⌘R), Enter Full Screen (⌃⌘F) |
+| View | Reload (⌘R); Actual Size (⌘0), Zoom In (⌘+) and Zoom Out (⌘−), which set the page's zoom between a half and three times; Enter Full Screen (⌃⌘F) |
 | Window | Minimize (⌘M), Zoom, Close (⌘W) |
 
 - Quitting the app closes the window, and `show` returns as it does when the window's own close
   button is used. When the Mac is shutting down or its user signing out, the program ends at once
   and `show` does not return.
 - The window opens where it was and at the size it had when the same program last closed its
-  window.
+  window, with the zoom its page was last given.
 - A link that asks for a new window (`target="_blank"`, `window.open`) opens in the user's
   browser. The page in the window stays.
 - `alert`, `confirm` and `prompt` are the Mac's own dialogs, and a file field opens its file
