@@ -57,6 +57,20 @@ language is taken into a project by [`neojac absorb`](packages.md#taking-in-a-re
 **A project whose wiring has errors is opened too,** with each error drawn where it is, where
 [`neojac arch`](arch.md#the-whole-project-is-checked) refuses it.
 
+**The page goes from one project to another.** The project's name, at the head of the pane of
+sessions, opens the projects `neojac code` has opened on this machine, the newest first: each
+with where it is, and under every one but this the sessions it last kept.
+
+- **A click on a project opens it;** a click on one of its sessions opens it on that
+  conversation. A project some `neojac code` is serving is gone to at once. For one that none
+  serves, this `neojac code` starts another there, as you would by running it in that directory,
+  and the page goes to it when it is up. What it started ends with it.
+- **A directory is opened by its full path,** typed at the foot of the list: a project, or a
+  directory that is none yet.
+- **The list is neojac's own,** `projects.json` in its configuration directory, beside the
+  address of each `neojac code` that is running (`code/`), which only you can read: an address
+  carries its page's key. A hosted workspace is one project, and lists none.
+
 ## What it takes
 
 ```text
@@ -189,24 +203,48 @@ neojac agent                                           # the ones added, the one
   `agents.json` in neojac's configuration directory, which only you can read, never in the
   project. **Agents** in the page does the same: it lists the registry, adds from it, and sets
   or forgets a variable, whose value the page is never sent.
+- **Agents, at the foot of the sessions, also says whether each agent is ready, and signs it in.**
+
+  | An agent is | When |
+  |---|---|
+  | **Ready** | It starts, speaks the protocol and opens a session |
+  | **Not ready** | It cannot be started, speaks another version, or is not signed in; the card says which |
+  | **Not checked** | Nothing has asked yet. The round arrow checks it; the agent in use is checked when Agents opens, and one just added once it is fetched |
+
+  A check starts the agent, asks it, and stops it again: a few seconds. An agent that offers a
+  way to sign in has a button for each (**Sign in: Claude Subscription**). It runs the agent's own
+  sign-in command on a terminal in Agents, which you see and type into, and the agent is checked
+  again when the command ends. neojac passes nothing of it on and keeps nothing of it: the
+  credentials are the agent's, where the agent keeps them. A turn that fails because its agent is
+  not signed in says so, with **Sign in** beside it.
 
 The panel beside the picture is the agent's, under **Agent**. The line between it and the
 picture drags to size it, and the button at the far left of the top bar puts it away and brings
 it back:
 
 - **Agents work in sessions, as many at a time as you begin.** A session is one conversation with
-  an agent, which keeps its own context. The tabs at the head of the panel are the sessions that
-  are open, each with a dot for what it is doing: pulsing while its agent works, orange while it
-  waits for your answer, green when it has finished a turn you have not seen. The panel shows one
-  conversation, the tab that is picked; the others go on working. **+** is a new session, begun by
-  what you ask in it, and a tab's `×` puts an idle session away.
-  - **A session that waits for your answer says so above the form,** whichever conversation is
-    shown, with **Show** to go to it.
+  an agent, which keeps its own context. The pane at the far left lists every session the project
+  has kept, under what each wants of you:
+
+  | Under | Is a session that |
+  |---|---|
+  | **Needs you** | Waits for your answer: its agent asked before it acts |
+  | **Working** | Has a turn running |
+  | **Open** | Is idle, its agent still held; a green dot says it finished a turn you have not seen |
+  | **Earlier** | Was put away: its agent is stopped and its conversation kept |
+
+  A row says the session's title, its agent, what it is doing or how many turns it has had, and
+  when it last did anything. A click shows that conversation beside the pane, opening the session
+  again if it was put away; the others go on working. **New session**, at the pane's head under
+  the project's name, is begun by what you ask in it. A row's two buttons, shown when the pointer
+  is on it, put an idle session away and delete it; **Delete**, at a second click, removes the
+  conversation for good. The agent in use is at the pane's foot, and opens **Agents**.
+  - **The pane and the conversation are hidden and shown apart,** by the two buttons at the left
+    of the top bar. With the pane hidden, its button carries a dot while any session works or
+    waits, and a session that waits for your answer says so above the form, with **Show** to go to
+    it.
   - **The picture shows where the others are.** The box the shown session's agent is in is
     outlined as below; a box another session's agent is working in has a dotted outline.
-  - **The clock beside the tabs lists every session the project has kept,** the newest first,
-    with its agent, its turns and when it last did something. A click shows one, opening it again
-    if it was put away. **Delete**, at a second click, removes a session's conversation for good.
   - **The sessions share the project's files,** and each agent is told when another is at work.
     So what a turn is said to have changed is what changed in the project while it ran, and
     **Undo** puts back what every session changed since that turn began. It waits until no turn is
@@ -303,6 +341,34 @@ server is given the command `neojac mcp`, started in the project (or with `--pro
 | `docs` | A page of this documentation, what defines a word, or the list of pages |
 
 Each call reads the project as it stands, so an answer is never of a file as it was.
+
+An agent at work in `neojac code` is given two tools more, which act on the page of the one it
+works with:
+
+| Tool | Does |
+|---|---|
+| `show` | Shows something on the page as the agent speaks of it: a layer opened or a module with what it takes and gives (`focus`), the spaces (`view`), a file's code at a line beside the picture (`file`, `line`). A name or a file the project has none of is refused, and the agent is told |
+| `app` | Runs the project's apps in the page's [App card](#running-an-app), by `do`: `list` says the apps, what each shows and which is running; `start` runs one (`app`, `args`), waits until it is built and up and says how that went with what it printed; `stop` ends it; `output` is what it has printed; `calls` lists what of it can be called from outside; `call` calls one (`name`, and `given`, its arguments as a JSON object) and gives the status and the answer |
+
+- **An agent is told of both as its session begins:** that you are looking at the page, that it
+  goes where the agent shows, and that the App card runs what the agent starts. So an agent
+  asked where something is, or whether it works, shows it and runs it without being asked to.
+- **The page goes where the agent shows,** and the conversation has a line for it (**Showed
+  logic.calc module**), which a click follows again later.
+- **It follows until you look elsewhere.** Once you move the picture yourself while a turn runs,
+  the page stays where you put it, and a line above the form says where the agent is (**The agent
+  is showing … Go there**): a click goes there and follows again. The next turn follows afresh.
+  **Follow**, switched off, keeps the picture where you put it altogether; what the agent shows is
+  still offered in that line.
+- **The card opens on the app the agent starts,** as it does when you start one, and the
+  conversation has a line for it (**Showed the app web**). It is the same app the card runs: you
+  see what the agent sees, type into its terminal, and stop it yourself. An agent calls an app as
+  a caller from outside who is not signed in, so what needs a signed-in caller answers it as it
+  would answer anyone.
+- **The tools are their session's alone.** `neojac code` gives each session's agent a key of its
+  own for them, which reaches that session's showing, and the app, and nothing else of the page:
+  an agent cannot answer what it asked you, or reach another session, by it. `neojac mcp` started
+  by anything else has no such tools.
 
 ## The project over time
 
