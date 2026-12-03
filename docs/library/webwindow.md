@@ -50,7 +50,7 @@ bar of its own:
 
 | Menu | Holds |
 |---|---|
-| The one named for the title | About, Hide, Hide Others, Show All, and Quit (⌘Q) |
+| The app's own, named for the program, or for the app bundle it is in | About, Hide, Hide Others, Show All, and Quit (⌘Q) |
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All, with their usual keys, for the page's fields |
 | View | Reload (⌘R), Enter Full Screen (⌃⌘F) |
 | Window | Minimize (⌘M), Zoom, Close (⌘W) |
@@ -58,8 +58,8 @@ bar of its own:
 - Quitting the app closes the window, and `show` returns as it does when the window's own close
   button is used. When the Mac is shutting down or its user signing out, the program ends at once
   and `show` does not return.
-- The window opens where it was and at the size it had when a window of that title was last
-  closed by the same program.
+- The window opens where it was and at the size it had when the same program last closed its
+  window.
 - A link that asks for a new window (`target="_blank"`, `window.open`) opens in the user's
   browser. The page in the window stays.
 - `alert`, `confirm` and `prompt` are the Mac's own dialogs, and a file field opens its file
