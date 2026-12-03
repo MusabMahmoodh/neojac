@@ -556,6 +556,10 @@
             {
               "title": "Jac's own modules",
               "page": "library/jaclang.md"
+            },
+            {
+              "title": "A window that shows a page",
+              "page": "library/webwindow.md"
             }
           ]
         }

@@ -1,6 +1,6 @@
 ---
 description: stdjac, the library of the language's abstractions that neojac compiles into every app - the words of it that are built in and the names a program imports from it, the contracts it shares with the plugins, the transport's contract, and which modules the build adds by itself.
-keywords: stdjac, stdjac.remote, stdjac.graph, stdjac.codec, stdjac.plan, stdjac.app, stdjac.window, stdjac.desktop, stdjac.crossing, stdjac.cpython_space, stdjac.node_space, stdjac.jsx, stdjac.archwire, RemoteError, RemoteUnavailable, RemoteTimeout, RemoteRejected, RemoteDecodeError, RemoteFailed, transport.contract, Transport, Request, Response, Tick, Claim, CannotListen, json_fail, CodecError, jobj, grant, AccessLevel, DataError
+keywords: stdjac, stdjac.remote, stdjac.graph, stdjac.codec, stdjac.plan, stdjac.app, stdjac.desktop, stdjac.crossing, stdjac.cpython_space, stdjac.node_space, stdjac.jsx, stdjac.archwire, RemoteError, RemoteUnavailable, RemoteTimeout, RemoteRejected, RemoteDecodeError, RemoteFailed, transport.contract, Transport, Request, Response, Tick, Claim, CannotListen, json_fail, CodecError, jobj, grant, AccessLevel, DataError
 ---
 # stdjac
 
@@ -99,7 +99,7 @@ These are part of an app's program because of what the app is. A program never i
 | Module | Is |
 |---|---|
 | `stdjac.app` | What starts every app's program: asks the project's plugins for what carries it out, runs a job where the process was started for one, takes its address, starts the spaces of other hosts, opens the data and listens |
-| `stdjac.desktop`, `stdjac.window` | A desktop app's window ([Hosts](hosts.md#desktop-apps)) |
+| `stdjac.desktop` | A desktop app's window, which it shows with [`webwindow`](../library/webwindow.md) ([Hosts](hosts.md#desktop-apps)) |
 | `stdjac.cpython_space`, `stdjac.node_space` | Running a cpython or node space in a native app's process |
 | `stdjac.crossing` | What a crossing in a browser, hermes or node space is compiled to |
 | `stdjac.jsx` | The names JSX gives a JavaScript host's modules: `JsxElement`, `JsxPage`, `JsxLayout`, `Ref`, `new` ([Components](components.md)) |
