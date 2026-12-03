@@ -1,6 +1,6 @@
 ---
 description: How neojac replaces itself with a newer release - what neojac update fetches, checks and tries before it keeps a release, when a release takes over, which neojac follows the releases by itself and how often it asks, how to stay at a release or turn it off, and where it keeps what (neojac update, NEOJAC_UPDATE).
-keywords: update, neojac update, upgrade, self-update, auto-update, newest release, follows the releases, update off, update on, downgrade, NEOJAC_UPDATE, neojac.next
+keywords: update, neojac update, upgrade, self-update, auto-update, app update, Neojac.app, disk image, dmg, newest release, follows the releases, update off, update on, downgrade, NEOJAC_UPDATE, neojac.next
 ---
 # update
 
@@ -28,6 +28,29 @@ neojac update off         # it stays as it is until `neojac update` is run
    which `neojac` is a file half written.
 
 A step that fails ends the update and changes nothing: neojac is the file it was.
+
+### An app
+
+A neojac that is an app's program, `Neojac.app/Contents/MacOS/Neojac` on macOS
+([Install](../start/install.md#the-app-on-macos)), is replaced as an app is: whole.
+
+| Step | For the one file | For an app |
+|---|---|---|
+| What is fetched and checked | `neojac-<version>-<platform>.gz` | `neojac-<version>-<platform>.dmg`, the disk image the app was installed from |
+| What is tried | The file | The image is opened and its app copied out; the program inside the copy builds and runs the one-line program |
+| Where it is kept ready | `.neojac.next`, beside neojac | `.Neojac.app.next`, beside the app |
+| How it takes over | One rename | The app is moved aside, the new one moved into its place, and the old one removed. If the new one cannot be moved in, the old one is moved back |
+
+So the app's program, what the app says its version is, its icon and its signature are always one
+release's. The directory that must be yours to write to is the one the app is in, `/Applications`
+for one.
+
+An app **follows the releases from its first start**, as a neojac the installer put in place
+does, when no neojac on the machine follows them yet. `neojac update off`, run with the app's
+program, stops it, and it is not turned on again by a later start. Its start is also one of the
+moments it asks which release is the newest, at most once a day. A release that is ready takes
+over when the app next starts with nothing of it running, so quitting the app and opening it
+again is how a release that is ready is taken.
 
 The digest is published with the release it describes. It tells a damaged or cut-off download from
 a whole one. It does not tell a release from one that was altered where it is published.
@@ -57,7 +80,7 @@ a copy placed any other way (in a container image, by a build script that pins i
 nothing and is never replaced unless `neojac update` is run with it.
 
 The neojac that follows asks which release is the newest when a build, a test run, an install or
-`neojac dev` starts, at most once a day. It asks alongside the command, in a process of its own:
+`neojac dev` starts, or when it starts as [an app](#an-app), at most once a day. It asks alongside the command, in a process of its own:
 the command waits for nothing and is no slower when the network is. What it asks for is one small
 file of the newest release, `neojac-version.txt`; nothing about the machine or its use is sent.
 
@@ -93,10 +116,12 @@ about which neojac follows the releases:
 | Path | What it is |
 |---|---|
 | `follows` | The path of the neojac that follows the releases. Absent when none does |
+| `offered` | That an app has been made the one that follows, once, so that `neojac update off` is not undone by its next start |
 | `asked` | When the newest release was last asked for |
 | `ready` | Which neojac a release is ready for, and its version, from when it is tried until it takes over |
 | `log` | What the last update that ran alongside a command printed |
 | `fetching` | Held by an update while it runs, so that two never fetch at once |
 
-The release that is ready is `.neojac.next`, beside the neojac it is for. `install.sh --uninstall`
+The release that is ready is `.neojac.next`, beside the neojac it is for, or `.Neojac.app.next`
+beside an app. `install.sh --uninstall`
 removes all of it.
