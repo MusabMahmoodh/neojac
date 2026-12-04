@@ -158,6 +158,8 @@ A plain build also links less:
 
 The link then has that much less to read and write on every build. A `--release` build links all of it in, and its program is one file that needs nothing of neojac's to run.
 
+A program built for a place (`--place`, [Plugins](../apps/plugins.md#the-place-a-program-is-built-for)) is taken where it runs, which is not where its build's cache is. So its Rust is linked into it, in a plain build too: it starts in an image, or on another machine, with no cache beside it.
+
 Use a plain build while developing and `--release` for what you ship or measure.
 
 On macOS a `--release` program is also linked without a debug map. A debug map names the object files a program was linked from by where they were on the machine that built it (the build cache, and what neojac wrote out of itself there), for a debugger on that machine. Without it the program's symbols stay, it names nothing its user does not have, and the same sources build to the same bytes wherever they are built.
