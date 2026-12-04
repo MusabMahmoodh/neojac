@@ -77,7 +77,7 @@ A Rust crate is kept under the rustc that compiles it, its command line and ever
 
 Nothing in the cache is ever out of date: an entry is named by everything it was made from, so an edit makes a build look for another entry and leaves the old one as it was. What is deleted is deleted to keep the cache to a size, and only costs compiling it again.
 
-One entry is read by a program as well as by builds: the shared library of a plain build's Rust modules, which the program loads from the cache ([build](build.md#--release)). A program whose library was deleted does not start until it is built again, which makes the library again.
+One entry is read by a program as well as by builds: the shared library of a plain build's Rust modules, which the program loads from the cache ([build](build.md#--release)). A program whose library was deleted does not start until it is built again, which makes the library again. A program built with `--release` or for a place holds its Rust itself, and reads nothing here.
 
 `NEOJAC_CACHE_SIZE` is that size: a number of bytes, or one followed by `K`, `M` or `G` (`500M`, `20G`). Unset, it is 10G.
 
