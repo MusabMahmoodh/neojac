@@ -236,7 +236,7 @@ with entry {
 | E5090 `... as a C type` | A list, dict or Jac object in a declaration | Use the C types (`neojac docs C library`) |
 | E1021 `cannot iterate PtrView` | A view in a `for` | `for i in range(len(v))` |
 | E1145 | The header or crate has no such name | Check spelling; for Rust, `pub` and `#[unsafe(no_mangle)]` |
-| E5138 | A Rust item or method Jac cannot bind; the message says why (a type that borrows, a type parameter the call must name) | Use what it returns instead, name the type (`c.first_as[u64]()`), or give it a C signature |
+| E5138 | A Rust item or method Jac cannot bind; the message says why (a type that borrows, a type parameter the call must name, a `&Path` or another reference to a type that is not `Sized`, a type its crate gives no public path) | Use what it returns instead, name the type (`c.first_as[u64]()`), or give it a C signature |
 | E1625 | No instance of a generic Rust function or method for these types | Give an argument of a type the bounds hold for (`u32(3)`, not `"three"`) |
 | E1308 | A task of a foreign call is given what another thread could change, or a Rust value that is not `Send` | Give it numbers, a `str`, `bytes` or a `ptr`; or call it with no `flow`, inside a Jac function |
 | E1637 | An `own` binding takes a Rust value whose drop runs code from a managed local or field | Bind it `own` where it is made (`s: own HashSet[u32] = HashSet[u32].new();`), or keep the binding managed |
