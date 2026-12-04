@@ -57,6 +57,7 @@ The tools neojac carries read their own variables as they always do: `neojac pyt
 | `NEOJAC_PORT_TO` | rustc, under `neojac port` | The file rustc writes a crate's typed trees to, instead of compiling it: how `neojac port` reads Rust ([port](../toolchain/port.md)) |
 | `NEOJAC_DEPENDENCY_DIGEST` | A build of Rust crates | A digest of a crate's dependencies, which the crate can read with `env!` |
 | `JAC_APP` | An app's launcher, for a node space | The app's name, which picks its `JAC_<APP>_*` variables. Set it to run the launcher as another app's |
+| `NEOJAC_CODE_FOR` | `neojac code --window`, the app, and a `neojac code` that opens another project, for the `neojac code` each starts | The process that started it: the server ends when that process does. It takes the variable out of its environment as it starts, so nothing it runs is given it ([code](../toolchain/code.md#in-a-window-of-its-own)) |
 | `JAC_DEV_FRAMED`, `NEOJAC_DEV_TO` | A tool that runs `neojac dev` | A desktop app opens no window of its own, and the file `neojac dev` appends what it does to ([Building apps](../apps/building.md#working-on-an-app)) |
 | `JAC_DEV_LISTEN`, `JAC_DEV_SERVED`, `JAC_DEV_PAGE` | `neojac dev` | Where the app's program listens, the page space a dev server serves in its place, and the page a window opens ([Building apps](../apps/building.md#a-page-from-its-bundlers-dev-server)) |
 

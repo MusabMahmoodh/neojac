@@ -1,6 +1,6 @@
 ---
-description: Installing a neojac release with the installer, its options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
-keywords: installer, install.sh, uninstall
+description: Installing a neojac release with the installer or, on macOS, as the app Neojac, the installer's options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
+keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, Open Anyway
 ---
 # Install
 
@@ -26,6 +26,28 @@ hello from neojac
 `neojac --version` prints `neojac <version> (<platform>, <commit>)`. A neojac that was built from a checkout instead of installed from a release prints `neojac, built from source (<platform>)`.
 
 The documentation came with it. `neojac docs` prints the map of its pages, and `neojac docs <word>` the page that defines a word, an error code or a command; see [docs and skills](../toolchain/docs.md) (`neojac docs toolchain/docs`).
+
+## The app on macOS
+
+On macOS a release is also an app: `neojac-<version>-macos-aarch64.dmg`, among the release's
+files, holds `Neojac.app`. Open the image and drag the app into Applications.
+
+- **The app is neojac, the same file.** Opened, it is `neojac code` in a window of its own, on the
+  project it opened last ([code](../toolchain/code.md#neojac-as-an-app)). It follows the releases
+  by itself ([update](../toolchain/update.md#an-app)).
+- **It is the command line too,** with no second copy. Link its program somewhere on `PATH`:
+
+  ```sh
+  ln -s /Applications/Neojac.app/Contents/MacOS/Neojac ~/.local/bin/neojac
+  ```
+
+  Started by that name, or with any argument, it is `neojac`. The installer above is not needed
+  beside it, and puts a second neojac in place if it is run.
+- **It is not signed by a developer Apple knows yet.** macOS will not open it the first time: it
+  says that it cannot check the app. Open **System Settings › Privacy & Security** and choose
+  **Open Anyway** for Neojac, once. An app taken out of its image with `curl` or `cp` in place of
+  a browser is not held this way.
+- It needs macOS 14 or later, on Apple Silicon.
 
 ## What the installer does
 
@@ -91,7 +113,7 @@ Four more places are written when neojac runs, not when it is installed:
 
 ## Uninstalling
 
-`--uninstall` removes `$NEOJAC_BIN_DIR/neojac` with a release that is ready beside it, neojac's cache and `~/.neojac`, what is recorded of neojac's use and of its updates. Of the cache it removes what neojac keeps there (its formats' directories, `store/`, `linked/`, `cross/`, `fetched/`, `browse/`), and the directory itself when that leaves it empty: a directory `NEOJAC_CACHE_DIR` names that holds other things keeps them. It leaves your projects' `.jac/` directories; delete those yourself.
+`--uninstall` removes `$NEOJAC_BIN_DIR/neojac` with a release that is ready beside it, neojac's cache and `~/.neojac`, what is recorded of neojac's use and of its updates. Of the cache it removes what neojac keeps there (its formats' directories, `store/`, `linked/`, `cross/`, `fetched/`, `browse/`), and the directory itself when that leaves it empty: a directory `NEOJAC_CACHE_DIR` names that holds other things keeps them. It leaves your projects' `.jac/` directories; delete those yourself. The app is removed as any app is, by moving `Neojac.app` to the Trash; `--uninstall` removes what it kept in the cache and in `~/.neojac`.
 
 ## Platforms the installer does not cover
 

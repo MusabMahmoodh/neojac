@@ -1,6 +1,6 @@
 ---
-description: neojac code, a project worked on in a browser - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
-keywords: code, workbench, viewer, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
+description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
+keywords: code, workbench, viewer, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
 
@@ -11,6 +11,7 @@ agents, the project's history, and its apps as they run.
 ```sh
 neojac code                          # open the project, or a directory that is to become one
 neojac code platform                 # open it on one layer
+neojac code --window                 # open it in a window of its own
 neojac code --listen 9090            # serve it at another port
 neojac code --record shop-recording  # write what the page shows as files
 ```
@@ -26,7 +27,9 @@ a cookie, and the server answers nothing without it: the page can start an agent
 so only the browser that was given its address may ask it to.
 
 It serves until it is interrupted. It opens no browser: open the address in one, or have
-[`neojac browse`](browse.md) do it.
+[`neojac browse`](browse.md) do it. With `--window` it shows the page itself, in
+[a window of its own](#in-a-window-of-its-own), and on macOS neojac is
+[an app](#neojac-as-an-app) that does.
 
 ## What it opens
 
@@ -64,17 +67,77 @@ with where it is, and under every one but this the sessions it last kept.
 - **A click on a project opens it;** a click on one of its sessions opens it on that
   conversation. A project some `neojac code` is serving is gone to at once. For one that none
   serves, this `neojac code` starts another there, as you would by running it in that directory,
-  and the page goes to it when it is up. What it started ends with it.
+  and the page goes to it when it is up. What it started ends with it, however it ends.
 - **A directory is opened by its full path,** typed at the foot of the list: a project, or a
   directory that is none yet.
 - **The list is neojac's own,** `projects.json` in its configuration directory, beside the
   address of each `neojac code` that is running (`code/`), which only you can read: an address
   carries its page's key. A hosted workspace is one project, and lists none.
 
+## In a window of its own
+
+`neojac code --window` shows the page in a window of the desktop's own web view
+([`webwindow`](../library/webwindow.md)) in place of a browser, and ends when the window is
+closed.
+
+```sh
+neojac code --window                 # the project, in a window
+neojac code --window core.clock      # on one module
+neojac code --window --diff          # on what the branch changed
+```
+
+- **The window is the command's own program,** and the page's server is a `neojac code` it starts
+  for itself, at a free port of `127.0.0.1` unless `--listen` names one. The address is printed
+  as ever, and a browser given it shows the same page.
+- **A project that is served already is shown as it is.** Where a `neojac code` serves the
+  project and nothing but `--window` is asked for, the window opens on that one's page and starts
+  no server of its own, saying `A neojac code serves this project already, at <address>: the
+  window shows that one.` Closing the window then leaves that server serving. The app does the
+  same.
+- **Closing the window ends both.** So does quitting the app it is on macOS, and so does anything
+  else that ends the window's program: its server ends with it, however it ended.
+- **The window carries neojac's icon and the page's title,** and on macOS the menus an app has
+  ([webwindow](../library/webwindow.md#each-platforms-window)). A link that leaves the page opens
+  in your browser.
+- **It takes what says where the page opens** (a layer or a module, `--view`, `--profile`,
+  `--diff`, `--base`, `--at`) and `--listen`. With `--secret`, `--address`, `--record` or `--page`
+  it is refused: `--window shows the page on this machine: it goes with no --secret, --address,
+  --record or --page`.
+- **Where no window can be shown** it says `code: the window cannot be shown:` with the reason,
+  stops its server and ends with status 1. macOS and Linux have a window; Windows has none yet.
+
+### neojac as an app
+
+On macOS a release is also an app, `Neojac.app`
+([Install](../start/install.md#the-app-on-macos)). The app's program is neojac itself, the same
+file: started by the name `Neojac` with no arguments, as the Finder starts an app's program, it is
+`neojac code --window` in the project it opened last.
+
+- **The project is the one opened last,** by the app or by `neojac code`. Where none has been
+  opened yet, the app asks for a folder with the Mac's own chooser: a project, or a folder that is
+  to become one, which the chooser can make. Dismissing the chooser ends the app. Another project
+  is opened from the project's name in the page
+  ([above](#what-it-opens)).
+- **It takes the environment of your shell.** An app the Finder starts has none of what a
+  terminal's shell sets: `PATH` for one, by which an agent finds `git`, `node` and its own tools.
+  The app starts your shell as a terminal does (a login, interactive one), takes the environment
+  it ends up with, and runs its server, its agents, its builds and its apps with that.
+- **`neojac` is on that `PATH`.** Where your shell finds no `neojac`, the app adds its own to the
+  end of `PATH`, by a link in neojac's cache, so that an agent that runs `neojac check` or
+  `neojac build` runs the app's program. A `neojac` your shell does find is left the one it finds.
+- **What its server says is kept** in `app.log` in neojac's configuration directory, written anew
+  each time the app starts. A project that cannot be opened is said in the window.
+- **It follows the releases** from its first start ([update](update.md#an-app)).
+- **With any argument it is the command line.** `Neojac.app/Contents/MacOS/Neojac version`,
+  `... build`, `... code` are `neojac version`, `neojac build`, `neojac code`. A link to that file
+  named `neojac`, somewhere on `PATH`, is the command line with no second copy of neojac
+  ([Install](../start/install.md#the-app-on-macos)).
+
 ## What it takes
 
 ```text
 neojac code [<layer> | <module>] [--listen <address | port>]
+neojac code --window [<layer> | <module>]
 neojac code --view spaces [--profile <profile>]
 neojac code [<layer> | <module>] --diff [--base <revision>]
 neojac code [<layer> | <module>] --at <revision> [--diff]
@@ -100,6 +163,8 @@ is any free port). A port alone is that port at `127.0.0.1`: `--listen 9090`. An
 and a port, `0.0.0.0:9090`. Anything else is refused (`--listen takes an address and a port, as
 127.0.0.1:8090, or a port alone, not localhost`), and so is a port past 65535. There is no `--port`
 and no `--host`: either is answered with `--listen`.
+
+`--window` shows the page in [a window of its own](#in-a-window-of-its-own).
 
 `--secret`, `--workspace`, `--origin`, `--address`, `--app-listen` and `--app-address` are for
 [running it for someone else's browser](#hosted-for-someone-elses-browser), `--page` for
