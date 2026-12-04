@@ -26,6 +26,8 @@ A page that renders in JavaScript shows nothing to `curl`. `snapshot` shows what
 | Command | What it does |
 |---|---|
 | `open <url>` | Starts the session if there is none, opens the page, and prints its title and address once it has loaded |
+| `back`, `forward` | Goes a page back or forward in the tab's history, and prints the title and address of the page it comes to. With no page that way it is an error |
+| `reload` | Loads the page again, and prints its title and address once it has loaded |
 | `close` | Ends the session: the browser exits and what it kept is removed. `close --all` ends every session |
 | `session list` | Prints the sessions that are open, one name a line |
 
@@ -161,6 +163,8 @@ The headless shell draws WebGL in software, so a screenshot shows it on a machin
 
 `get` waits for its element as an action does, for it to be in the page; `is` answers at once.
 
+A selector's element is found and read in one document, so a page that loads again between a command's finding it and its reading it is never read in part. A read whose document goes while it is answered is made again in the document that is then there, up to the [timeout](#waiting). What `open`, `reload`, `back` and `forward` print is read the same way, from a document that has loaded: a page that loads itself again as it is opened (one that does so when its address's fragment changes) is not an error.
+
 ## Waiting
 
 `wait` returns when what it is given holds, and fails when the timeout passes first.
@@ -192,7 +196,7 @@ The headless shell draws WebGL in software, so a screenshot shows it on a machin
 
 - A tab the page opens (a link with `target="_blank"`, `window.open`) is listed, and is not made current.
 - A ref already says which frame its element is in, so `click @e34` needs no `frame`. `frame` is for selectors and `eval`.
-- A frame that loads again while a command acts in it is waited for, up to the [timeout](#waiting): the command acts in, and reads from, the document the frame then has.
+- A page or a frame that loads again while a command acts in it is waited for, up to the [timeout](#waiting): the command acts in, and reads from, the document that is then there.
 - **An `alert`, `confirm` or `prompt` stops the page until it is answered.** The command that opened one says so and succeeds (`a dialog opened (confirm "Sure?"): answer it with …`), and until `dialog accept` or `dialog dismiss` every other command on that page is refused with the same instruction.
 
 ## What the page logged
