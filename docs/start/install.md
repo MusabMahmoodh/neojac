@@ -1,6 +1,6 @@
 ---
 description: Installing a neojac release with the installer or as the app Neojac, from a disk image on macOS, a Debian package on Linux and a zip on Windows, the installer's options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
-keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, Open Anyway, deb, Debian package, Ubuntu, Linux app, desktop entry, apt install, dpkg, Windows app, Neojac.exe, Start menu, SmartScreen
+keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, code signing, notarized, Gatekeeper, deb, Debian package, Ubuntu, Linux app, desktop entry, apt install, dpkg, Windows app, Neojac.exe, Start menu, SmartScreen
 ---
 # Install
 
@@ -43,10 +43,9 @@ files, holds `Neojac.app`. Open the image and drag the app into Applications.
 
   Started by that name, or with any argument, it is `neojac`. The installer above is not needed
   beside it, and puts a second neojac in place if it is run.
-- **It is not signed by a developer Apple knows yet.** macOS will not open it the first time: it
-  says that it cannot check the app. Open **System Settings › Privacy & Security** and choose
-  **Open Anyway** for Neojac, once. An app taken out of its image with `curl` or `cp` in place of
-  a browser is not held this way.
+- **It is signed and notarized by Apple.** macOS opens it as any app it knows: the first time, it
+  says the app came from the internet and asks whether to open it, once. The app carries its
+  notarization with it, so that holds on a Mac that is offline too.
 - It needs macOS 14 or later, on Apple Silicon.
 
 ## The app on Linux
