@@ -1,12 +1,12 @@
 ---
-description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS, Linux and Windows - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
-keywords: code, workbench, viewer, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
+description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS, Linux and Windows - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, its apps run where they can be seen, and neojac's documentation beside them, dark or light; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
+keywords: code, workbench, viewer, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
 
 `neojac code` opens a project in a browser, to be worked on there: its architecture as
 [`neojac arch`](arch.md) draws it, the code of what is opened, sessions of work with coding
-agents, the project's history, and its apps as they run.
+agents, the project's history, its apps as they run, and neojac's [documentation](#the-docs).
 
 ```sh
 neojac code                          # open the project, or a directory that is to become one
@@ -257,6 +257,38 @@ to be is what an editor is told, and the first answer about a file waits for its
 checked, which the code view says while it lasts (`checking main.jac...`). The server also indexes
 the project's other programs in the background, as it does for an editor. A file that is not Jac
 is shown as it is, with no answers. Only files of the project and of neojac's runtime are shown.
+
+## The docs
+
+**Docs** in the top bar shows neojac's documentation, the pages [`neojac docs`](docs.md) prints,
+in place of the picture. The sessions and the conversation stay where they are, so a page can be
+read beside what an agent says.
+
+- **The map is at the left**, by the documentation's sections, with the page being read marked, and
+  the page beside it, set for reading. Its Jac is colored by neojac's own lexer, as the code is.
+- **A link to another page moves the reader there**, to the heading it names. The page read and
+  its heading are in the address (`#docs=language%2Fwalkers&sect=spawning`), beside what else it
+  holds, so an address opens the docs where they were, and the browser's Back goes back.
+- **One box searches and looks up.** Typing shows the pages that mention the text, as
+  [`docs search`](docs.md#search) finds them, each at the heading it matched. When the text is a
+  word `neojac docs <word>` answers with a page (a diagnostic's code, a keyword, a command, a rule
+  of the grammar), what defines it is the first result. Enter goes to the first result, and Escape
+  clears the box.
+- **A diagnostic's code opens its entry.** Resting on a diagnostic in the code shows it with its
+  code; a click on the code opens the docs at what it means and how to fix it.
+- **`×`, or Docs again, shows the picture**, as do Layers, Spaces, Changes and Find, which show
+  something in it.
+
+The pages are the ones this neojac carries, read by `neojac code`'s server when the page first
+asks for them; [a page served apart](#the-page-apart-from-its-server) asks its server, as it does for
+the picture. A recording has no Docs.
+
+## Dark and light
+
+The page is dark. The sun at the right of the top bar makes it light, and the moon then makes it
+dark again. The choice is kept for a year in the cookie `neojac_theme` (`light` or `dark`), for
+the whole site: a page whose host names a `site` in [`where.json`](#the-page-apart-from-its-server)
+keeps it for every name under that domain, so one choice holds across the host's pages.
 
 ## Working with an agent
 
@@ -576,7 +608,9 @@ neojac code's page is written in /srv/code/r/0.5.8
 | `index.html` | `Content-Type: text/html; charset=utf-8`, and the content policy below |
 | `page/*.mjs`, `page/*.js` | `Content-Type: text/javascript; charset=utf-8` |
 | `page/*.css` | `Content-Type: text/css; charset=utf-8` |
-| `page/*.map` | `Content-Type: application/json` |
+| `page/*.map`, `page/static/code.files.json` | `Content-Type: application/json` |
+| `page/static/code.files/brand/fonts/*.woff2` | `Content-Type: font/woff2`: the page's fonts, Geist and Geist Mono, with their licences beside them |
+| `page/static/code.files/brand/mark.svg` | `Content-Type: image/svg+xml`: neojac's mark |
 | `where.json` | `Content-Type: application/json` and `Cache-Control: no-store`, made for each visit |
 
 `neojac code` serving its own page sends it with this content policy, and the policy holds for a
@@ -612,6 +646,7 @@ cached, and asks the server that names:
 | `until` | A time, in seconds since 1970, the page counts down to beside the notice |
 | `queue` | How many wait, which the page shows as `3 waiting` |
 | `project` | What the host calls the project, which the page shows as its name in place of the name of the directory the server runs in |
+| `site` | The domain the host serves its pages under (`neojac.dev`), for which the page keeps [its theme](#dark-and-light): a choice made on one of the host's names holds on all of them |
 | `agents` | What its host says of the workspace's agents, which the Agents panel shows in place of adding one: `host` (true), `platform` (whether the host offers an agent of its own), `own` (whether a key of the account's own is given), the allowance of the host's agent (`dollars`, `used`, `left`) and the `console` where a key is given |
 
 **What `where.json` says next takes effect in the open page.** A token of another role makes a
@@ -722,7 +757,7 @@ shop is recorded in shop-recording: 214 answers
 Each is the answer the server would give, a file of its own under `answers/`, and `record.json`
 maps the address the page asks for it at to its file. A page told `{"recorded": "<where the files
 are>"}` by `where.json` reads them and says **Recorded**: it changes nothing and asks no language
-server, and a name in the code says nothing when rested on. Its App card frames the address
+server, and a name in the code says nothing when rested on. It has no Docs. Its App card frames the address
 `where.json` gives the app by its name in `apps`; an app's page as files is made by its own build
 (a wasm space's). What the recording does not hold (a layer opened at an earlier step, a name looked
 up with Find) is not shown.
