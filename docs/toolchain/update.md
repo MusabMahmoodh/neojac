@@ -52,6 +52,11 @@ moments it asks which release is the newest, at most once a day. A release that 
 over when the app next starts with nothing of it running, so quitting the app and opening it
 again is how a release that is ready is taken.
 
+**A neojac a Debian package installed** ([Install](../start/install.md#the-app-on-linux)) is the
+one file, in a directory that is root's. It follows no releases and asks for none, as any neojac
+in [a directory that is not yours to write to](#where-nothing-is-replaced), and `neojac update` says
+who can replace it. A newer release is a newer package, installed over it.
+
 The digest is published with the release it describes. It tells a damaged or cut-off download from
 a whole one. It does not tell a release from one that was altered where it is published.
 

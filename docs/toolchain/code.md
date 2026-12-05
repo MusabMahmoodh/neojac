@@ -1,5 +1,5 @@
 ---
-description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
+description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS and Linux - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
 keywords: code, workbench, viewer, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
@@ -108,18 +108,20 @@ neojac code --window --diff          # on what the branch changed
 
 ### neojac as an app
 
-On macOS a release is also an app, `Neojac.app`
-([Install](../start/install.md#the-app-on-macos)). The app's program is neojac itself, the same
-file: started by the name `Neojac` with no arguments, as the Finder starts an app's program, it is
-`neojac code --window` in the project it opened last.
+A release is also an app: `Neojac.app` on macOS
+([Install](../start/install.md#the-app-on-macos)), and Neojac in the desktop's menu on Linux,
+which a Debian package installs ([Install](../start/install.md#the-app-on-linux)). The app's
+program is neojac itself, the same file: started by the name `Neojac` with no arguments, as the
+Finder starts an app's program and a desktop's menu its entry's, it is `neojac code --window` in
+the project it opened last.
 
 - **The project is the one opened last,** by the app or by `neojac code`. Where none has been
-  opened yet, the app asks for a folder with the Mac's own chooser: a project, or a folder that is
+  opened yet, the app asks for a folder with the desktop's own chooser: a project, or a folder that is
   to become one, which the chooser can make. Dismissing the chooser ends the app. Another project
   is opened from the project's name in the page
   ([above](#what-it-opens)).
-- **It takes the environment of your shell.** An app the Finder starts has none of what a
-  terminal's shell sets: `PATH` for one, by which an agent finds `git`, `node` and its own tools.
+- **It takes the environment of your shell.** An app the Finder or a desktop's menu starts has
+  none of what a terminal's shell sets: `PATH` for one, by which an agent finds `git`, `node` and its own tools.
   The app starts your shell as a terminal does (a login, interactive one), takes the environment
   it ends up with, and runs its server, its agents, its builds and its apps with that.
 - **`neojac` is on that `PATH`.** Where your shell finds no `neojac`, the app adds its own to the
@@ -127,11 +129,13 @@ file: started by the name `Neojac` with no arguments, as the Finder starts an ap
   `neojac build` runs the app's program. A `neojac` your shell does find is left the one it finds.
 - **What its server says is kept** in `app.log` in neojac's configuration directory, written anew
   each time the app starts. A project that cannot be opened is said in the window.
-- **It follows the releases** from its first start ([update](update.md#an-app)).
+- **It follows the releases** from its first start on macOS ([update](update.md#an-app)). On
+  Linux its package is root's, and a newer release is a newer package.
 - **With any argument it is the command line.** `Neojac.app/Contents/MacOS/Neojac version`,
   `... build`, `... code` are `neojac version`, `neojac build`, `neojac code`. A link to that file
   named `neojac`, somewhere on `PATH`, is the command line with no second copy of neojac
-  ([Install](../start/install.md#the-app-on-macos)).
+  ([Install](../start/install.md#the-app-on-macos)); the Linux package installs that link, as
+  `/usr/bin/neojac`.
 
 ## What it takes
 
