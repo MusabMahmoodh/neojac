@@ -36,6 +36,8 @@ neojac fmt .
 
 A project is built by its apps: its `archwire.jac` declares the app `shop`, whose space starts at `main`, and a module of the project is not built by its path ([build](build.md#a-module-of-a-project)).
 
+A project is kept in a git repository, which neojac's own commands read: `neojac git init` at the root makes one, with the git neojac carries, and every command warns of a project that is in none ([git](git.md#every-project-is-a-repository)).
+
 ## The project's root
 
 A module's root is the nearest directory at or above its own that holds a `jac.toml`, wherever neojac is run from. `neojac check app/main.jac` and `cd app && neojac check main.jac` read the same `jac.toml`. A main module with no `jac.toml` above it has its own directory as its root, with no settings, and is built by its path.
@@ -192,7 +194,7 @@ A module may have a file for each platform it differs on, `fs.linux.jac`, `fs.da
 dist/
 ```
 
-That is a `.gitignore` for a project.
+That is a `.gitignore` for a project, which is a git repository ([git](git.md)).
 
 ## What neojac shows while it works
 

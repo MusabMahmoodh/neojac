@@ -790,7 +790,10 @@ neojac absorb --record         # and run its build, to write what that links
 neojac absorb crates           # the manifests under crates/, into the project this directory is in
 ```
 
-A directory with no `jac.toml` in it or above it becomes a project: `absorb` makes the file.
+A directory with no `jac.toml` in it or above it becomes a project: `absorb` makes the file. A
+project in no git repository becomes one too: `absorb` makes the repository at the project's
+root, with the [git neojac carries](git.md), ignores `.jac/` there, and lists `.git` in what it
+wrote. It commits nothing: `neojac git add -A` and `neojac git commit` are yours.
 
 ### Which manifests are the project's
 
@@ -985,7 +988,7 @@ moved to replaced-by-neojac/
   uv.lock         jac.lock reproduces its pins
 
 neojac writes these from jac.toml and jac.lock now, and git still tracks them
-  git rm --cached Cargo.toml pyproject.toml
+  neojac git rm --cached Cargo.toml pyproject.toml
 ```
 
 | File | Moved by | What stands where it was |
@@ -1045,7 +1048,7 @@ rewritten
   removes a dependency (`"-"`), one to a `link:`, `catalog:` or `workspace:` target, or a root
   that already has `overrides` of npm's own.
 - **A `package.json` absorb rewrote, and one with a `workspace:` link, is no longer the bytes it
-  was**: `git diff` shows the change, which is the rewrite.
+  was**: `neojac git diff` shows the change, which is the rewrite.
 
 ### Recording a build
 
