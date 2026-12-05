@@ -87,8 +87,9 @@ to write to, and open `Neojac.exe`.
   your `PATH` to use it from a terminal.
 - **It shows its page with WebView2,** which is part of Windows 11 and installed on most
   Windows 10 ([webwindow](../library/webwindow.md#each-platforms-window)).
-- **It is not signed.** Windows asks before it runs a program it does not know: choose **More
-  info**, then **Run anyway**, once.
+- **Both programs are signed,** and Windows names their publisher. It may still ask before it
+  runs a program it has seen little of, as a new release is: choose **More info**, then **Run
+  anyway**, once.
 - **A newer release is a newer zip,** unpacked over the folder: neojac does not replace itself on
   Windows yet ([update](../toolchain/update.md#where-nothing-is-replaced)).
 - The Windows release is built on Linux and is not tested on Windows by the build that makes it.
