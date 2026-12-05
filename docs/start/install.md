@@ -1,6 +1,6 @@
 ---
 description: Installing a neojac release with the installer or as the app Neojac, from a disk image on macOS, a Debian package on Linux and a zip on Windows, the installer's options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
-keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, Open Anyway, deb, Debian package, Ubuntu, Linux app, desktop entry, apt install, dpkg, Windows app, Neojac.exe, Start menu, SmartScreen
+keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, code signing, notarized, Gatekeeper, deb, Debian package, Ubuntu, Linux app, desktop entry, apt install, dpkg, Windows app, Neojac.exe, Start menu, SmartScreen
 ---
 # Install
 
@@ -43,10 +43,9 @@ files, holds `Neojac.app`. Open the image and drag the app into Applications.
 
   Started by that name, or with any argument, it is `neojac`. The installer above is not needed
   beside it, and puts a second neojac in place if it is run.
-- **It is not signed by a developer Apple knows yet.** macOS will not open it the first time: it
-  says that it cannot check the app. Open **System Settings › Privacy & Security** and choose
-  **Open Anyway** for Neojac, once. An app taken out of its image with `curl` or `cp` in place of
-  a browser is not held this way.
+- **It is signed and notarized by Apple.** macOS opens it as any app it knows: the first time, it
+  says the app came from the internet and asks whether to open it, once. The app carries its
+  notarization with it, so that holds on a Mac that is offline too.
 - It needs macOS 14 or later, on Apple Silicon.
 
 ## The app on Linux
@@ -88,8 +87,9 @@ to write to, and open `Neojac.exe`.
   your `PATH` to use it from a terminal.
 - **It shows its page with WebView2,** which is part of Windows 11 and installed on most
   Windows 10 ([webwindow](../library/webwindow.md#each-platforms-window)).
-- **It is not signed.** Windows asks before it runs a program it does not know: choose **More
-  info**, then **Run anyway**, once.
+- **Both programs are signed,** and Windows names their publisher. It may still ask before it
+  runs a program it has seen little of, as a new release is: choose **More info**, then **Run
+  anyway**, once.
 - **A newer release is a newer zip,** unpacked over the folder: neojac does not replace itself on
   Windows yet ([update](../toolchain/update.md#where-nothing-is-replaced)).
 - The Windows release is built on Linux and is not tested on Windows by the build that makes it.
