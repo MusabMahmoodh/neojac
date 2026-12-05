@@ -1,6 +1,6 @@
 ---
-description: The webwindow module, which shows a URL in a window of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux - until the window is closed, and asks for a directory with the desktop's chooser.
-keywords: webwindow, webwindow.show, webwindow.choose_directory, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
+description: The webwindow module, which shows a URL in a window of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - until the window is closed, and asks for a directory with the desktop's chooser.
+keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.choose_directory, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
 ---
 # A window that shows a page
 
@@ -31,7 +31,8 @@ with entry {
 | `webwindow.choose_directory(prompt: str) -> str \| None` | Asks for a directory with the desktop's own chooser, under the line `prompt`, and gives its path, or `None` when the chooser is dismissed. A directory may be made in the chooser. Raises `OSError` as `show` does |
 
 - `icon` is the path of an image file, a PNG for one, that stands for the program while its
-  window is open: in the Dock on macOS, and as the window's icon on Linux. A file that cannot be
+  window is open: in the Dock on macOS, as the window's icon on Linux, and as the window's icon and
+  its button in the taskbar on Windows. A file that cannot be
   read as an image is left out. An app bundle's own icon stands without it.
 - With `titled_by_page` the window takes the page's title (`<title>`, `document.title`) each time
   the page sets one, and keeps `title` until it does.
@@ -49,7 +50,8 @@ with entry {
 |---|---|---|
 | macOS | WKWebView in an AppKit window, both part of macOS | `there is no desktop session to show a window in`: the program was started outside a signed-in desktop, over SSH or by a daemon |
 | Linux | WebKitGTK 4.1 in a GTK 3 window, opened as the window opens | `GTK 3 and WebKitGTK 4.1 are not installed`, or `there is no display to show a window on` |
-| Windows, and every other | None yet | `neojac has no web view for this platform yet` |
+| Windows | WebView2, the web view of Microsoft Edge, in a window of Windows' own. Its runtime is part of Windows 11 and installed on most Windows 10; the program finds it where it is installed and carries nothing of it | `the WebView2 runtime is not installed`, or `there is no desktop to show a window on` |
+| Every other | None | `neojac has no web view for this platform yet` |
 
 On macOS the program becomes an app while the window is open, with an icon in the Dock and a menu
 bar of its own:
@@ -70,3 +72,15 @@ bar of its own:
   browser. The page in the window stays.
 - `alert`, `confirm` and `prompt` are the Mac's own dialogs, and a file field opens its file
   chooser.
+
+On Windows:
+
+- The window's size is in points: it is scaled by the display's setting, and again when the
+  window is moved to a display with another.
+- A link that asks for a new window (`target="_blank"`, `window.open`) opens in the user's
+  browser, when its address is `http:` or `https:`. A page that closes itself (`window.close()`)
+  closes the window.
+- The web view keeps its data (cookies, storage, its cache) in `WebView2` under a directory named
+  for the program in the user's local application data: `%LOCALAPPDATA%\<program>\WebView2`.
+- Where the runtime starts and then fails, the reason is `the WebView2 runtime could not be
+  started` or `the WebView2 runtime made no web view`, with Windows' code for the failure.

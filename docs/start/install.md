@@ -1,6 +1,6 @@
 ---
-description: Installing a neojac release with the installer or as the app Neojac, from a disk image on macOS and a Debian package on Linux, the installer's options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
-keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, Open Anyway, deb, Debian package, Ubuntu, Linux app, desktop entry, apt install, dpkg
+description: Installing a neojac release with the installer or as the app Neojac, from a disk image on macOS, a Debian package on Linux and a zip on Windows, the installer's options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
+keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, Open Anyway, deb, Debian package, Ubuntu, Linux app, desktop entry, apt install, dpkg, Windows app, Neojac.exe, Start menu, SmartScreen
 ---
 # Install
 
@@ -75,6 +75,27 @@ sudo apt install ./neojac-<version>-linux-x86_64.deb
 A Linux that does not install Debian packages has the installer, and `neojac code --window` is
 the same window there.
 
+## The app on Windows
+
+On Windows a release is also a zip, `neojac-<version>-windows-x86_64.zip`, among the release's
+files. It holds one folder, `Neojac`. Unpack it where you keep programs, somewhere that is yours
+to write to, and open `Neojac.exe`.
+
+- **`Neojac.exe` is the app:** `neojac code` in a window of its own, on the project it opened
+  last ([code](../toolchain/code.md#neojac-as-an-app)). It opens no console. The first time it
+  starts it puts a shortcut to itself in your Start menu.
+- **`bin\neojac.exe` is neojac,** the one file, and the command line. Add the folder's `bin` to
+  your `PATH` to use it from a terminal.
+- **It shows its page with WebView2,** which is part of Windows 11 and installed on most
+  Windows 10 ([webwindow](../library/webwindow.md#each-platforms-window)).
+- **It is not signed.** Windows asks before it runs a program it does not know: choose **More
+  info**, then **Run anyway**, once.
+- **A newer release is a newer zip,** unpacked over the folder: neojac does not replace itself on
+  Windows yet ([update](../toolchain/update.md#where-nothing-is-replaced)).
+- The Windows release is built on Linux and is not tested on Windows by the build that makes it.
+- It is removed by deleting the folder and the Start menu's shortcut. What it kept is in
+  `%APPDATA%\neojac` and `%LOCALAPPDATA%\neojac`.
+
 ## What the installer does
 
 1. Works out the platform from `uname`: `linux-x86_64`, `linux-aarch64` or `macos-aarch64`.
@@ -145,7 +166,7 @@ Four more places are written when neojac runs, not when it is installed:
 
 | Platform | What to do |
 |---|---|
-| Windows | Each release has `neojac-<version>-windows-x86_64.exe.gz`, which unpacks to the one file `neojac.exe`; it is built on Linux and not yet tested on Windows. The installer refuses to run under MSYS, MinGW or Cygwin and points at that download; under WSL2 it installs the Linux release |
+| Windows | Each release has [the app](#the-app-on-windows), a zip, and `neojac-<version>-windows-x86_64.exe.gz`, which unpacks to the one file `neojac.exe`; both are built on Linux and not tested on Windows by the build that makes them. The installer refuses to run under MSYS, MinGW or Cygwin and points at that download; under WSL2 it installs the Linux release |
 | macOS on Intel | No release. A neojac on another platform builds programs for it: `--target macos-x86_64` |
 | Anything else | The installer stops with `Unsupported operating system` or `Unsupported architecture` |
 

@@ -1,5 +1,5 @@
 ---
-description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS and Linux - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
+description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS, Linux and Windows - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, and its apps run where they can be seen; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
 keywords: code, workbench, viewer, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
@@ -104,13 +104,15 @@ neojac code --window --diff          # on what the branch changed
   it is refused: `--window shows the page on this machine: it goes with no --secret, --address,
   --record or --page`.
 - **Where no window can be shown** it says `code: the window cannot be shown:` with the reason,
-  stops its server and ends with status 1. macOS and Linux have a window; Windows has none yet.
+  stops its server and ends with status 1.
 
 ### neojac as an app
 
 A release is also an app: `Neojac.app` on macOS
-([Install](../start/install.md#the-app-on-macos)), and Neojac in the desktop's menu on Linux,
-which a Debian package installs ([Install](../start/install.md#the-app-on-linux)). The app's
+([Install](../start/install.md#the-app-on-macos)), Neojac in the desktop's menu on Linux,
+which a Debian package installs ([Install](../start/install.md#the-app-on-linux)), and
+`Neojac.exe` on Windows, in the folder a zip holds
+([Install](../start/install.md#the-app-on-windows)). The app's
 program is neojac itself, the same file: started by the name `Neojac` with no arguments, as the
 Finder starts an app's program and a desktop's menu its entry's, it is `neojac code --window` in
 the project it opened last.
@@ -130,7 +132,13 @@ the project it opened last.
 - **What its server says is kept** in `app.log` in neojac's configuration directory, written anew
   each time the app starts. A project that cannot be opened is said in the window.
 - **It follows the releases** from its first start on macOS ([update](update.md#an-app)). On
-  Linux its package is root's, and a newer release is a newer package.
+  Linux its package is root's, and a newer release is a newer package. On Windows neojac does
+  not replace itself yet: a newer release is a newer zip.
+- **On Windows `Neojac.exe` is a program of its own,** which starts `bin\neojac.exe`, the one
+  file, with no console window: Windows opens a console for a console program, which a command
+  line must be. The first time it starts, the app puts a shortcut to itself in your Start menu.
+  It does so again only after its folder is moved, so a shortcut you delete stays deleted. The
+  `PATH` the app adds is its `bin`.
 - **With any argument it is the command line.** `Neojac.app/Contents/MacOS/Neojac version`,
   `... build`, `... code` are `neojac version`, `neojac build`, `neojac code`. A link to that file
   named `neojac`, somewhere on `PATH`, is the command line with no second copy of neojac
