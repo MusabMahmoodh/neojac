@@ -210,7 +210,9 @@ each call goes through a shim it compiles.
 - **A crate's ordinary public items** (functions, structs and their methods, enums) are imported
   through a wire from the crate, or an import where the project has no `archwire.jac`. A Jac
   file inside a crate names the crate's dependencies by their Rust paths
-  (`import from adder { Bag }`), and a file outside it does not.
+  (`import from adder { Bag }`), and a file outside it does not. A dependency has the name
+  cargo gives it in the crate's Rust: its library's name, or the name the manifest renames it
+  to, whichever table of the manifest declares it.
 - **An item the crate gives as its own** (`pub use dep::{el, Element}`) is one of its items, and
   is the dependency's: `Element` is one class whichever crate it is imported from. A value of
   a type one of the crate's dependencies defines (`pub fn color() -> dep::Color`) is that type's,
@@ -955,6 +957,17 @@ graph import {
   and says what to build; neojac runs rustc on each crate, and each build script and procedural
   macro, as cargo would. A build script's output lines mean what they mean to cargo, in both
   spellings (`cargo::rustc-link-lib=static=cadd` and `cargo:rustc-link-lib=static=cadd`).
+- **A crate is built as its cargo workspace builds it.** cargo plans a crate at the root of the
+  workspace it is a package of, which is the crate itself where it is in no other. What cargo
+  reads only at a workspace's root so holds for the crate, whether the program calls its
+  `extern "C"` items or imports its Rust items: `[patch]`, `[replace]`, `[profile]`, and the
+  workspace's `Cargo.lock`, which cargo writes there when it is missing. A crate that needs
+  its dependencies patched says so in its own manifest, or in its workspace's.
+- **The crates a program imports Rust items of are packages of one workspace.** rustc reads
+  them together, and a type two of them share is one type only where cargo resolved them
+  together. Crates of two workspaces are E5190, which names both: give them one root, a
+  `Cargo.toml` with `[workspace]` and both as `members`. Crates whose `extern "C"` items a
+  program calls are each built on their own, so those may be of any number of workspaces.
 - **Profiles.** Each crate compiles with its profile's settings as cargo resolves them for it,
   `lto = "off"` among them, and a profile's own `rustflags` (cargo's `profile-rustflags`), which
   rustc is given ahead of those of `RUSTFLAGS`, as cargo gives them. One package that two Rust modules build with different settings
