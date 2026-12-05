@@ -637,7 +637,7 @@ height = 600
 | `min_width`, `min_height` | 640, 480 |
 
 The window is the platform's own web view, shown with the
-[`webwindow`](../library/webwindow.md) module: WKWebView on macOS, WebKitGTK 4.1 on Linux. On
+[`webwindow`](../library/webwindow.md) module: WKWebView on macOS, WebKitGTK 4.1 on Linux, WebView2 on Windows. On
 macOS the app has its icon in the Dock and its own menu bar while it runs, and quitting it there
 closes the window. Where the window cannot be shown the app says
 `this app's window cannot be shown:` with the reason, and ends with status 1:
@@ -646,7 +646,7 @@ closes the window. Where the window cannot be shown the app says
 |---|---|
 | macOS | `there is no desktop session to show a window in` |
 | Linux | `GTK 3 and WebKitGTK 4.1 are not installed`, `there is no display to show a window on` |
-| Windows | `neojac has no web view for this platform yet` |
+| Windows | `the WebView2 runtime is not installed`, `there is no desktop to show a window on` |
 
 ### One program, with a server or without
 
