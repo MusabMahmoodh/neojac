@@ -84,7 +84,8 @@ As in CPython:
 
 - A socket is not inherited by child processes, and its `fileno()` is `-1` once it is closed.
 - A timeout that passes raises `TimeoutError: timed out`; connecting to a port nothing listens
-  on raises `ConnectionRefusedError`.
+  on raises `ConnectionRefusedError` as soon as the connection is refused, whatever the
+  socket's timeout.
 - Writing to a socket whose peer has gone raises `BrokenPipeError` or `ConnectionResetError`:
   the process is not ended by `SIGPIPE`.
 - A call that waits (`connect`, `accept`, the sends and receives, `sendfile`, a wait for a
@@ -97,7 +98,9 @@ As in CPython:
 `select.select(rlist, wlist, xlist, timeout=None)` takes descriptors, as ints or as objects with
 a `fileno()`, and gives back the objects that are ready. `select.poll()` is there on Linux,
 macOS and WASI, `select.epoll` on Linux, `select.kqueue` and `select.kevent` on macOS; Windows
-has `select` alone, over sockets. Each has its system's constants (`POLLIN`, `EPOLLIN`,
+has `select` alone, and it takes sockets only, as CPython's does there: a pipe or a file raises
+`OSError` (`winerror` 10038), and three empty lists raise `OSError` (`winerror` 10022) where
+elsewhere they wait for the timeout. Each has its system's constants (`POLLIN`, `EPOLLIN`,
 `KQ_FILTER_READ`, ...).
 
 `selectors` picks for the program: `DefaultSelector` is `EpollSelector` on Linux,
@@ -269,9 +272,22 @@ with entry {
 ## Platforms
 
 `socketserver`'s Unix-socket and forking servers and `select.poll` are for Linux and macOS;
-`epoll` is Linux's and `kqueue` macOS's. `socketpair()` gives Unix sockets where the system has
-them. `ssl` needs OpenSSL 3 where the program runs on
+`epoll` is Linux's and `kqueue` macOS's. `socketpair()` gives Unix sockets on Linux and macOS,
+and on Windows, as CPython's does there, two TCP sockets connected over the loopback. `ssl`
+needs OpenSSL 3 where the program runs on
 Linux (`libssl.so.3`, `libcrypto.so.3`), and carries it on macOS and Windows.
+
+On Windows a socket's error is Winsock's, as CPython's is: its `winerror` is Winsock's code, and
+its `errno` the number CPython gives that code, for most the same (`[WinError 10061] No
+connection could be made because the target machine actively refused it` has `errno` 10061,
+`errno.ECONNREFUSED` and `errno.WSAECONNREFUSED` there).
+Stream `AF_UNIX` sockets bind, listen, connect and accept there too (Windows 10 1803 and later),
+with a path shorter than 108 bytes, where CPython's Windows build has no `AF_UNIX`. A socket's
+file is seen by `os.stat` and `os.path.exists`, and removed with `os.remove`. Windows does not
+always tell the peer that a Unix stream has ended when a socket is closed straight after a send,
+in any program, one written in C included: the peer's read may wait for good. A protocol over a
+Unix socket marks the end of each message itself, with a line or a length, or calls
+`shutdown(socket.SHUT_WR)` before `close`.
 
 On WASI (preview 1) a program makes no sockets: it is given them by its host. `socket.socket()`
 with no `fileno`, `socketpair`, `bind`, `listen`, `connect`, `sendto`, `recvfrom`,
