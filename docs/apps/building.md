@@ -555,4 +555,4 @@ one with it. An app that runs a space is refused `--under`, since what it answer
 | E5160 | An npm tree's packages are not installed as `jac.toml` and `jac.lock` say: `neojac install` |
 | `bundling site with vite` fails, with Vite's own error | The bundler's error: a file a module imports missing, a Vite plugin its configuration names not among the tree's packages |
 | `<app> can't start with the data it kept in ...` | The program's types changed under kept data ([An app's data](data.md)) |
-| `<app> can't listen on <address>: Address already in use` | Another program listens on its address: set `JAC_<APP>_LISTEN` ([Serving a space](server.md#the-shortest-server)) |
+| `<app> can't listen on <address>: Address already in use` (on Windows, `Only one usage of each socket address ... is normally permitted`) | Another program listens on its address: set `JAC_<APP>_LISTEN` ([Serving a space](server.md#the-shortest-server)) |
