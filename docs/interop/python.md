@@ -227,12 +227,13 @@ in the cache, a small program that becomes neojac, which started through it is t
 
 | In the cache | What it is |
 |---|---|
-| `2/names/<id>/python/python3.15` | A small program that becomes neojac, which started through it, or through a virtual environment's `python`, is that Python. It is a file of its own, so the real path of `sys.executable` is still a Python. On Windows, a launcher that runs it |
+| `2/names/<id>/python/python3.15` | A small program that becomes neojac, which started through it, or through a virtual environment's `python`, is that Python. It is a file of its own, so the real path of `sys.executable` is still a Python. On Windows it is `python\python.exe`, a launcher that carries the path of the neojac that made it and the store it reads, and runs `neojac python` with its arguments, whatever environment it is started in |
 | `linked/<id>/` | CPython as the shared library neojac loads into its own process, built of the library below |
 | `store/<id>/lib/cpython/lib/python3.15/` | The standard library, written out of neojac |
 | `store/<id>/lib/cpython/include/python3.15/` (`Include/` on Windows) | The headers a C extension builds against |
 | `store/<id>/lib/cpython/typeshed/` | typeshed's stubs of the standard library, which checking reads |
 | `store/<id>/lib/cpython/<platform>/` | The interpreter as a library, which a Jac program using Python links (`python315.dll` on Windows) |
+| `store/<id>/lib/cpython/libs/` (Windows) | `python315.lib`, the import library of `python315.dll` that an extension module links, where `sysconfig.get_config_var("LIBDIR")` names it, as in CPython's own installation |
 
 The interpreter is told by its file, as CPython's own program is. Run by its path, as
 `neojac python`, as a virtual environment's `python`, as `python3` found on `PATH`, or through a
@@ -243,7 +244,9 @@ is that `lib/cpython`. A file `<name>._pth` beside it, named for the name it is 
 
 A virtual environment made with it (`neojac python -m venv`, or the project's `.jac/venv`) is a
 standard one: its `bin/python` (`Scripts\python.exe` on Windows) runs that environment, and
-`bin/pip` installs into it. One made with `--copies` holds a copy of neojac under that name, and is that environment's Python all
+`bin/pip` installs into it. Its packages are in `lib/python3.15/site-packages`, and in
+`Lib\site-packages` on Windows, as CPython lays out a virtual environment; a program's import of
+a package and an app's build read them there. One made with `--copies` holds a copy of neojac under that name, and is that environment's Python all
 the same: its `pyvenv.cfg`'s `home` names the name's directory in the cache. When the cache has been
 deleted, the next neojac command in the project that needs Python makes the name again, where it
 was.
@@ -266,7 +269,7 @@ as CPython's `LDSHARED` does, and name it with the interpreter's tag
 |---|---|---|
 | Linux | `-shared -fPIC` | `spam.cpython-315-x86_64-linux-gnu.so` (`aarch64` on arm64) |
 | macOS | `-bundle -undefined dynamic_lookup` | `spam.cpython-315-darwin.so`, a Mach-O bundle |
-| Windows | `-shared -L <the interpreter's directory> -lpython315` | `spam.cp315-win_amd64.pyd`, a DLL importing the C API from `python315.dll` through the import library beside the interpreter |
+| Windows | `-shared -L <sysconfig's LIBDIR> -lpython315` | `spam.cp315-win_amd64.pyd`, a DLL importing the C API from `python315.dll` through its import library, `python315.lib` in `LIBDIR`, where distutils' `build_ext` also looks |
 
 ```sh
 include="$(neojac python -c 'import sysconfig; print(sysconfig.get_path("include"))')"
