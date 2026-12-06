@@ -106,4 +106,5 @@ The program calls the SQLite library the system provides: `/usr/lib/libsqlite3.d
 so are its keywords, its limits and whether it loads extensions. macOS's SQLite is built without
 extension loading: there `enable_load_extension` and `load_extension` raise the `AttributeError`
 CPython raises where its SQLite has none (`'sqlite3.Connection' object has no attribute
-'enable_load_extension'`).
+'enable_load_extension'`). Windows' `winsqlite3.dll` loads extensions, as Linux's SQLite does: there
+`enable_load_extension` and `load_extension` are CPython's.
