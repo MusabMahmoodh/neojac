@@ -93,7 +93,7 @@ A program reads `JAC_GC` and `JAC_THREADS` from the environment it was started w
 | `JAC_<APP>_ARRANGEMENT` (which arrangement an app is, of those its artifact holds) | [Building apps](../apps/building.md#several-arrangements-in-one-artifact) |
 | `JAC_REMOTE_<SPACE>`, `JAC_REMOTE_TOKEN`, `JAC_DEPLOY_KEY` | [Crossings](../apps/crossings.md) |
 
-The standard library reads the variables Python's does, with Python's meaning: `HOME`, `TMPDIR` (for `tempfile`), `PYTHONTZPATH` (for `zoneinfo`), `PYTHON_CPU_COUNT` (for `os.cpu_count`), `COMSPEC` (for `subprocess` on Windows), and the rest, through `os.environ`.
+The standard library reads the variables Python's does, with Python's meaning: `HOME`, `TMPDIR` (for `tempfile`), `PYTHONTZPATH` (for `zoneinfo`), `PYTHON_CPU_COUNT` (for `os.cpu_count`), `COMSPEC` and `SYSTEMROOT` (for `subprocess`'s shell on Windows), and the rest, through `os.environ`.
 
 ## Read by the installer
 
