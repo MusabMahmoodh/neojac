@@ -183,7 +183,9 @@ Early in a run, when the tests outnumber the processors, each test's builds comp
 
 The slots are bytes in a named pipe, one for each processor not in use, and `NEOJAC_SLOTS` names the pipe to everything the run starts. It is the pipe GNU make's jobserver keeps, so rustc and a crate's build script, which are handed it as `CARGO_MAKEFLAGS=--jobserver-auth=fifo:<pipe>`, share the same slots. A test that runs programs of its own at once can too: read a byte from the pipe, without blocking, before starting each one after the first, and write it back when that one ends.
 
-A `neojac test` started where `NEOJAC_SLOTS` is set draws on that pipe and makes none of its own, so a test that runs `neojac test` adds no processors to the run. On Windows there is no such pipe, and each build sizes itself by the machine.
+On Windows the slots are a named semaphore, as GNU make's and cargo's jobserver keep them there: its count is the processors not in use, and `NEOJAC_SLOTS` names it (`neojac-slots-<pid>`). rustc and a build script are handed it as `CARGO_MAKEFLAGS=--jobserver-auth=<name>`. A slot is taken by a wait on the semaphore that does not wait, and given back by releasing it.
+
+A `neojac test` started where `NEOJAC_SLOTS` is set draws on those slots and makes none of its own, so a test that runs `neojac test` adds no processors to the run.
 
 ## Reading the output
 
