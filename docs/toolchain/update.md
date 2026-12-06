@@ -18,14 +18,20 @@ neojac update off         # it stays as it is until `neojac update` is run
 ## What an update does
 
 1. **It fetches the release**: the download for this machine's platform,
-   `neojac-<version>-<platform>.gz`, from where this neojac's own release was published.
+   `neojac-<version>-<platform>.gz` (`neojac-<version>-<platform>.exe.gz` on Windows), from
+   where this neojac's own release was published.
 2. **It checks the download against its digest**, the `.sha256` published beside it. A download
    that does not match is not kept.
 3. **It tries the release**: the fetched neojac builds a one-line program, and the program runs.
    A release that cannot do that on this machine is not kept.
-4. **It keeps the release ready** beside neojac, as `.neojac.next` in the same directory.
+4. **It keeps the release ready** beside neojac, as `.neojac.next` in the same directory
+   (`.neojac.exe.next` on Windows).
 5. **The release takes over**: one rename puts it in neojac's place, whole. There is no moment at
-   which `neojac` is a file half written.
+   which `neojac` is a file half written. On Windows, where a program that is running cannot be
+   replaced or removed but can be renamed, `neojac.exe` is first moved aside in its directory,
+   as `.neojac.exe.<pid>.was`, and the release is then moved to its name; if that fails, the
+   move aside is undone. What was moved aside is removed as a later command starts, once no
+   process runs it.
 
 A step that fails ends the update and changes nothing: neojac is the file it was.
 
@@ -44,6 +50,10 @@ A neojac that is an app's program, `Neojac.app/Contents/MacOS/Neojac` on macOS
 So the app's program, what the app says its version is, its icon and its signature are always one
 release's. The directory that must be yours to write to is the one the app is in, `/Applications`
 for one.
+
+On Windows the app is the folder `Neojac` ([Install](../start/install.md#the-app-on-windows)):
+its `bin\neojac.exe` is the one file, replaced as above, and `Neojac.exe`, which only starts it,
+is not replaced.
 
 An app **follows the releases from its first start**, as a neojac the installer put in place
 does, when no neojac on the machine follows them yet. `neojac update off`, run with the app's
@@ -70,7 +80,7 @@ run or `neojac dev` never finds itself a different neojac half way through.
 - Otherwise it says the release is ready, and the release takes over when a command next starts
   with no other running. That command prints one line on standard error,
   `neojac 0.6.0 took over from 0.5.3`, and then runs as the new release, with the arguments it was
-  given.
+  given (on Windows, by running the new release and ending with its status).
 
 A command counts as running from its start to its end. A program that `neojac run` started is not
 neojac, and does not count. A command that stays up does: `neojac dev`, a viewer that is serving,
@@ -111,7 +121,6 @@ other running. What the process printed is in `~/.neojac/update/log`.
 | CI (`CI`, `GITHUB_ACTIONS` and the others [telemetry](telemetry.md#turning-it-off) knows) | The same as `NEOJAC_UPDATE=off` |
 | A neojac built from source | It has no release. `neojac update` says so, and it follows nothing |
 | A directory that is not yours to write to | A neojac in one asks for nothing, and `neojac update` says who can replace it |
-| Windows | `neojac update` says it does not replace neojac there yet |
 
 ## Where it is kept
 
@@ -127,6 +136,6 @@ about which neojac follows the releases:
 | `log` | What the last update that ran alongside a command printed |
 | `fetching` | Held by an update while it runs, so that two never fetch at once |
 
-The release that is ready is `.neojac.next`, beside the neojac it is for, or `.Neojac.app.next`
-beside an app. `install.sh --uninstall`
+The release that is ready is `.neojac.next` (`.neojac.exe.next` on Windows), beside the neojac it
+is for, or `.Neojac.app.next` beside an app. `install.sh --uninstall`
 removes all of it.
