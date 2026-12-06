@@ -80,7 +80,8 @@ BaseException
 | `repr(e)` | `ValueError('bad input')` |
 | `e.__cause__` | The exception named by `raise ... from`, else `None` |
 | `e.__traceback__` | The calls it has passed through, outermost first, as CPython's traceback objects: each has its line (`tb_lineno`), its function's name and file (`tb_frame.f_code.co_name`, `co_filename`), and in `tb_next` the call it made, `None` for the one that raised. `None` before it is raised |
-| `OSError`: `errno`, `strerror`, `filename`, `filename2` | Set when it is made with two to five arguments, as in CPython, and `None` otherwise. Each is the value it was given, typed `any`, as CPython keeps whatever it is given: `OSError(1, 2, 3).strerror` is `2`, and the message `[Errno 1] 2: 3`. Its message is then `[Errno 2] No such file or directory: 'f.txt'`. Its `args` are the two first where a filename is given (`OSError(2, "gone", "f").args` is `(2, 'gone')`), and all it was made with where none is |
+| `OSError`: `errno`, `strerror`, `filename`, `filename2` | Set when it is made with two to five arguments, as in CPython, and `None` otherwise. Each is the value it was given, typed `any`, as CPython keeps whatever it is given: `OSError(1, 2, 3).strerror` is `2`, and the message `[Errno 1] 2: 3`. Its message is then `[Errno 2] No such file or directory: 'f.txt'`. Its `args` are the two first where a filename is given (`OSError(2, "gone", "f").args` is `(2, 'gone')`), and all it was made with where none is. One the runtime raises has CPython's: `(errno, strerror)`, and on Windows, with no file named, `(errno, strerror, None, winerror, None)` |
+| `OSError.winerror` | Windows only, as in CPython: the fourth argument it was made with, else `None`. An int one is Windows' error code: `errno` is then the error number CPython gives that code (in `args` too), and the message reads `[WinError 5] Access is denied: 'f.txt'`. Every `OSError` the runtime raises from a Windows error has it set. Elsewhere there is no such field (E1030) |
 | `StopIteration.value` | Its one argument, `None` where it was made with none |
 | `SystemExit.code` | Its one argument: the exit status; `None` where it was made with none |
 | `ExceptionGroup`: `message`, `exceptions` | Made as `ExceptionGroup(message, [e1, e2])` |
@@ -183,7 +184,8 @@ done
 - **`SyntaxError`, `IndentationError` and `TabError` are raised by libraries only**, for
   malformed input of their own (`xml.etree.ElementTree.ParseError` is a `SyntaxError`), with
   CPython's attributes (`msg`, `filename`, `lineno`, `offset`, `text`, `end_lineno`,
-  `end_offset`) and message. A Jac program is compiled before it runs, so the language has no
+  `end_offset`) and message, which names the file by its name after the last separator, `\`
+  alone on Windows and `/` elsewhere, as CPython's does. A Jac program is compiled before it runs, so the language has no
   syntax errors left to raise.
 - **`add_note`, `__notes__`, `__context__` and `with_traceback` are not members** (E1030).
   `__cause__` and `__traceback__` are. A traceback holds what the table above lists, and a frame

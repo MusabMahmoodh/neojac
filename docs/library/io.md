@@ -56,6 +56,7 @@ b'hello world' 11
 | `IncrementalNewlineDecoder(decoder, translate, errors="strict")` | Translates `\r\n` and `\r` to `\n` across chunks |
 | `StringIO(initial_value="", newline="\n")` | A text stream in memory: `write`, `writelines`, `read`, `readline`, `readlines`, iteration, `seek`, `tell`, `truncate`, `getvalue`, `close`, `closed`, `newlines`, and `with` |
 | `BytesIO(initial_bytes=b"")` | A binary stream in memory: the same, and `read1`, `readinto`, `getbuffer` (a writable view of the contents) |
+| `_WindowsConsoleIO(file, mode="r", closefd=True, opener=None)` | Windows only, as CPython's: a console as raw UTF-8 bytes, written with `WriteConsoleW` and read with `ReadConsoleW`; `file` is a descriptor, `"CONIN$"`, `"CONOUT$"` or `"CON"`. The [standard streams](sys.md#the-standard-streams) are over one when they are a console; `open()` does not choose it |
 | `IOBase`, `RawIOBase`, `BufferedIOBase`, `TextIOBase` | Base classes a program's class inherits to be a stream |
 | `open_code(path)`, `text_encoding(encoding, stacklevel=2)` | A file opened to read as code (`"rb"`); the encoding `open` uses for `None` (`"utf-8"`) |
 | `UnsupportedOperation` | Both an `OSError` and a `ValueError`, as in CPython |
@@ -112,10 +113,14 @@ As in CPython:
 - Every operation on a closed stream raises `ValueError: I/O operation on closed file`; closing
   twice is allowed. A stream that has no descriptor raises `UnsupportedOperation` from
   `fileno()`.
-- Standard output is written out at each line when it is a terminal, and as its buffer fills
-  otherwise (a pipe, a file); standard error at each line. Both are written out as the program
-  ends. Call `sys.stdout.flush()`, or `print(..., flush=True)`, where another process must see
-  the output at once.
+- A binary stream's `write` (`FileIO`, `BufferedWriter`, `BufferedRandom`, `BytesIO`) takes
+  `bytes`, `bytearray` or `memoryview`. A value of another type that reaches it through an `any`
+  raises `TypeError: a bytes-like object is required, not 'str'` (or the type it is).
+- A `FileIO` puts the descriptor it opens or is given in binary mode, as CPython's does, so on
+  Windows only a text stream turns `"\n"` into `"\r\n"`: `os.fdopen(os.open(path, flags), "w")`
+  writes each line end once.
+- Standard output and standard error reach their file as they are written
+  ([sys](sys.md#the-standard-streams)).
 - Building output with `StringIO` and calling `getvalue()` once is linear in the text written.
 
 ## Writing a stream of your own

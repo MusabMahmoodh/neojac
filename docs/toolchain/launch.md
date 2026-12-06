@@ -44,7 +44,8 @@ the session. The session is kept for the commands that follow, on this machine a
 
 `NEOJAC_CONFIG_DIR` names another directory for it ([Environment](../reference/environment.md)).
 The file holds the address, the account's name and the session's token, and only its owner can
-read it. Every other command of `launch` says `you are not signed in` until there is one.
+read it: on Windows its access control list grants it to the user, SYSTEM and Administrators
+alone, and takes nothing from its directory's. Every other command of `launch` says `you are not signed in` until there is one.
 
 ### An account, and its console
 

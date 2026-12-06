@@ -191,6 +191,12 @@ holds, as its app needs:
 | `spaces/<space>/` | The code of each cpython space it runs in its process |
 | `eco/web/spaces/<space>/` | The code of each node space it runs in its process, under its tree's packages, where Node resolves them from |
 
+The launcher of a node or cpython space's `dist/<app>/` is a shell script on Linux and macOS. On
+Windows it is a program, `<app>.exe`, that
+runs the interpreter on the code beside it with the arguments it is given and ends with its
+status; it needs no neojac, so the directory runs wherever it is moved, as on the other
+platforms.
+
 ### What the artifact holds
 
 A library's pages go where the library's code goes: inside the program that loaded it. The

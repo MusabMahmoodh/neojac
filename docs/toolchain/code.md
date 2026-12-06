@@ -131,9 +131,8 @@ the project it opened last.
   `neojac build` runs the app's program. A `neojac` your shell does find is left the one it finds.
 - **What its server says is kept** in `app.log` in neojac's configuration directory, written anew
   each time the app starts. A project that cannot be opened is said in the window.
-- **It follows the releases** from its first start on macOS ([update](update.md#an-app)). On
-  Linux its package is root's, and a newer release is a newer package. On Windows neojac does
-  not replace itself yet: a newer release is a newer zip.
+- **It follows the releases** from its first start on macOS and Windows ([update](update.md#an-app)).
+  On Linux its package is root's, and a newer release is a newer package.
 - **On Windows `Neojac.exe` is a program of its own,** which starts `bin\neojac.exe`, the one
   file, with no console window: Windows opens a console for a console program, which a command
   line must be. The first time it starts, the app puts a shortcut to itself in your Start menu.
@@ -309,8 +308,8 @@ neojac agent                                           # the ones added, the one
 - **An agent keeps its own sign-in.** One that is signed in by its own command needs nothing more.
   `--env <NAME>=<value>` gives an agent a variable of its environment, such as an API key, and
   `--env <NAME>` takes the value this environment has. The agents and their variables are kept in
-  `agents.json` in neojac's configuration directory, which only you can read, never in the
-  project. **Agents** in the page does the same: it lists the registry, adds from it, and sets
+  `agents.json` in neojac's configuration directory, which only you can read (on Windows, by
+  its access control list), never in the project. **Agents** in the page does the same: it lists the registry, adds from it, and sets
   or forgets a variable, whose value the page is never sent.
 - **Agents, at the foot of the sessions, also says whether each agent is ready, and signs it in.**
 
