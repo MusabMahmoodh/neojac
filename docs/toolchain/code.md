@@ -308,8 +308,8 @@ neojac agent                                           # the ones added, the one
 - **An agent keeps its own sign-in.** One that is signed in by its own command needs nothing more.
   `--env <NAME>=<value>` gives an agent a variable of its environment, such as an API key, and
   `--env <NAME>` takes the value this environment has. The agents and their variables are kept in
-  `agents.json` in neojac's configuration directory, which only you can read, never in the
-  project. **Agents** in the page does the same: it lists the registry, adds from it, and sets
+  `agents.json` in neojac's configuration directory, which only you can read (on Windows, by
+  its access control list), never in the project. **Agents** in the page does the same: it lists the registry, adds from it, and sets
   or forgets a variable, whose value the page is never sent.
 - **Agents, at the foot of the sessions, also says whether each agent is ready, and signs it in.**
 
