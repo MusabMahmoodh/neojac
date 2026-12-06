@@ -226,9 +226,19 @@ runs on glibc 2.29 and later). On Windows, the `l` and `p` forms of `exec` and `
 
 - **Linux, macOS, WASI:** `os.name` is `"posix"`, `os.sep` is `/`, `os.path` is `posixpath`.
 - **Windows:** `os.name` is `"nt"`, `os.sep` is `\` and `os.altsep` is `/`; `getcwd`,
-  `listdir` and `walk` give `\`-separated paths and take either separator. `chmod` sets or
-  clears the read-only attribute, as CPython's does, and `symlink`'s `target_is_directory` makes
-  a directory link.
+  `listdir` and `walk` give `\`-separated paths and take either separator. As CPython's there:
+  - `chmod` sets or clears the read-only attribute.
+  - `symlink` makes a directory link when `target_is_directory` is given or when the target,
+    read from the link's directory, is a directory. `remove` and `unlink` remove a link or a
+    junction to a directory.
+  - `putenv` and `unsetenv`, and so `os.environ`, change the C runtime's environment, which C's
+    `getenv`, a child and Python code in the same program read.
+  - `stat` of a file whose reparse point no filter handles, such as an `AF_UNIX` socket's, reads
+    the reparse point itself, so `os.path.exists` sees the socket and `remove` removes it.
+  - A read of an empty pipe set not to block raises `BlockingIOError`, and a write to a full one
+    writes what fits, raising `BlockingIOError` only when not a byte fits.
+  - `kill` sends `signal.CTRL_C_EVENT` and `signal.CTRL_BREAK_EVENT` to a console process group,
+    and ends a process with any other number as its exit status ([signal](posix.md#signals-on-windows)).
 
 ## Related
 

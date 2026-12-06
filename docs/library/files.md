@@ -116,8 +116,10 @@ b'HELLO mapped world'
 b'scratch' True
 ```
 
-On Windows, `shutil.disk_usage` and `shutil.chown` are not written yet (E1145), and `rmtree`
-walks the tree by its paths, as CPython's does there.
+On Windows `shutil.disk_usage` asks Windows of the path, or, for a file, of the directory it is
+in, as CPython's does there, and a failure is the `OSError` of Windows' error, with `winerror`
+set. `shutil.chown` is not written yet there (E1145), and `rmtree` walks the tree by its paths,
+as CPython's does there.
 
 ## Archives
 
