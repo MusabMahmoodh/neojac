@@ -550,7 +550,7 @@ with them. Ctrl-C is what it is on any terminal `neojac dev` runs on: it ends `n
 - **The address beside a call is where it is declared:** a click shows the code.
 - **OpenAPI** is the calls over HTTP as an OpenAPI 3.1 document.
 
-On Windows the app is given no terminal: Output shows what it prints, and it reads nothing.
+On Windows the terminal is a pseudo-console of the card's size, which Windows draws: the program sees a terminal there as it does on a pty elsewhere, and reads what is typed. Ending it closes the console, which ends every process on it.
 
 ## Hosted: for someone else's browser
 
