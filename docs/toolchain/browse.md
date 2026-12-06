@@ -55,9 +55,9 @@ The browser is Chrome's headless shell, the build Google publishes for testing. 
 | `--chrome <path>` | That program, a Chrome or Chromium, started by neojac |
 | `--cdp <address>` | A browser that is already running, which neojac attaches to and `close` leaves running. The address is its debugging port (`9222`), `host:port`, an `http://` address, or its `ws://` debugger address |
 
-- **The sandbox is on.** Chrome does not sandbox a browser root runs, so for root neojac starts it without and says so. Elsewhere `--no-sandbox` starts it without: a container that gives no user namespaces needs it, and Chrome's own message, which neojac prints, says when.
+- **The sandbox is on.** On Linux and macOS, Chrome does not sandbox a browser root runs, so for root neojac starts it without and says so. Elsewhere `--no-sandbox` starts it without: a container that gives no user namespaces needs it, and Chrome's own message, which neojac prints, says when.
 - **On Linux the headless shell uses the system's libraries** (NSS, GLib, X11's and others), which a desktop has and a bare container may not. When one is missing the browser does not start; neojac prints the loader's message and where the packages it needs are listed (`deb.deps` and `rpm.deps`, which Google ships with the browser).
-- It runs on Linux (x86_64 and arm64) and on macOS on Apple silicon. On Windows `neojac browse` says it does not run there yet.
+- It runs on Linux (x86_64 and arm64), on macOS on Apple silicon, and on Windows (x86_64).
 
 ## Snapshots and refs
 
@@ -230,9 +230,9 @@ A command that fails prints `neojac: browse: <why>` on stderr and exits with 1. 
 
 ## How a session is held
 
-- **The host.** `open` starts `neojac browse serve` in the background. It starts the browser, and answers each command over a socket in the session's directory, one at a time. `neojac browse serve` run by hand is the same host in the foreground, which is how a container keeps a session as its main process.
-- **The browser's connection.** The host speaks the DevTools protocol to the browser over a pipe the two share, not a network port: nothing else on the machine can reach it, and the browser exits when the host does. A browser given with `--cdp` is reached at the address given.
-- **The session's directory** is `browse/<session>/` beside the build cache (`~/.cache/neojac/browse/` on Linux, under `NEOJAC_CACHE_DIR` when that is set): the socket, the browser's profile, and a log of what the browser and the host wrote. `close` removes them. A host that was killed leaves them, and the next `open` of that session, or `close --all`, clears them.
+- **The host.** `open` starts `neojac browse serve` in the background. It starts the browser, and answers each command over a socket in the session's directory, one at a time. `neojac browse serve` run by hand is the same host in the foreground, which is how a container keeps a session as its main process. On Windows the host runs in a process group of its own and a console of its own with no window, which the browser shares, so closing the console that started it, or Ctrl+C there, does not end it.
+- **The browser's connection.** The host speaks the DevTools protocol to the browser over a pipe the two share, not a network port: nothing else on the machine can reach it, and the browser exits when the host does. On Windows the pipe is two handles the browser inherits, named on its command line (`--remote-debugging-io-pipes`). A browser given with `--cdp` is reached at the address given.
+- **The session's directory** is `browse/<session>/` beside the build cache (`~/.cache/neojac/browse/` on Linux, `~/Library/Caches/neojac/browse/` on macOS, `%LOCALAPPDATA%\neojac\browse\` on Windows, under `NEOJAC_CACHE_DIR` when that is set): the socket (a Unix-domain socket, which Windows has from Windows 10 1803), the browser's profile, and a log of what the browser and the host wrote. `close` removes them. A host that was killed leaves them, and the next `open` of that session, or `close --all`, clears them.
 
 ## What it leaves out
 
