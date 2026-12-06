@@ -312,9 +312,11 @@ rex says woof
 ```
 
 An override keeps the parameters and return type of the method it replaces,
-and may add parameters after them that have defaults. The word `override` is for the reader: the compiler accepts an overriding
-method without it. See [Inheritance](inheritance.md) for dispatch and for
-methods found through several bases.
+and may add parameters after them that have defaults. It may give a
+parameter another default: a call that leaves the parameter out takes the
+default of the method that runs, as Python does. The word `override` is for the reader: the compiler accepts an overriding
+method without it. See [Inheritance](inheritance.md#overriding-and-dispatch) for dispatch, defaults
+through a base, and methods found through several bases.
 
 ## `abst`
 
