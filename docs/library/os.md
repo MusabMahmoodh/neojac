@@ -228,6 +228,9 @@ runs on glibc 2.29 and later). On Windows, the `l` and `p` forms of `exec` and `
 - **Windows:** `os.name` is `"nt"`, `os.sep` is `\` and `os.altsep` is `/`; `getcwd`,
   `listdir` and `walk` give `\`-separated paths and take either separator. As CPython's there:
   - `chmod` sets or clears the read-only attribute.
+  - A path of 260 characters or more is opened, listed, renamed and removed like any other, on
+    every machine: the runtime gives Windows the verbatim form of its full path (`\\?\C:\...`).
+    CPython takes such a path only where the machine's long-path setting is on.
   - `symlink` makes a directory link when `target_is_directory` is given or when the target,
     read from the link's directory, is a directory. `remove` and `unlink` remove a link or a
     junction to a directory.

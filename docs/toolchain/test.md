@@ -139,7 +139,7 @@ Beside each runner are `<runner>.build.log`, what its build printed; `<runner>.t
 
 ### A test's own directory
 
-Tests of one module run at the same time, so a test that writes files writes them where no other test does: in the directory `NEOJAC_TEST_DIR` names. It is there when the test starts, it is the test's alone, and it is the same directory each run, under `<runner>.tests/` and named by the test's name, so what a test leaves there (a project it built, with that project's own build cache) is there the next time. `neojac test` empties nothing in it: a test that needs a directory empty makes it so. The directory of a test that is renamed or removed is deleted.
+Tests of one module run at the same time, so a test that writes files writes them where no other test does: in the directory `NEOJAC_TEST_DIR` names. It is there when the test starts, it is the test's alone, and it is the same directory each run, under `<runner>.tests/` and named by the test's name, so what a test leaves there (a project it built, with that project's own build cache) is there the next time. `neojac test` empties nothing in it: a test that needs a directory empty makes it so. On Windows a tree that holds read-only files, as a git repository's objects are, is removed as [Files and directories](../library/files.md) shows. The directory of a test that is renamed or removed is deleted.
 
 ```jac
 import os;

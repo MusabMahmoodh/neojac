@@ -13,6 +13,12 @@ structure shared with C, a value's bits.
 Nothing checks an address. Reading or writing memory the program does not own, or a value's data
 after the program lets the value go, is undefined, as in C.
 
+A value is let go at its last use ([Ownership](../language/ownership.md)), not where its scope
+ends, and taking its address is a use like any other. So the address `__bytes_data(b)` gives holds
+for the statement that takes it, and no longer unless `b` is used after it: a structure a later
+call reads through an address it was given earlier belongs in memory that lasts until then, which
+is what `__alloca` gives, or in memory from C's `malloc`, freed after the call.
+
 The atomic intrinsics, `__atomic_load_i64` and the rest, are with `Atomic` in
 [Atomic integers](../language/numbers-atomics.md) (`neojac docs __atomic_fence`). The memory
 profile's `__rc_*` functions are in [Memory](../language/memory.md) (`neojac docs memory`). Other
