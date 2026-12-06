@@ -57,7 +57,7 @@ True 2
 
 | Module | What it has | Platforms |
 |---|---|---|
-| `signal` | `signal`, `getsignal`, `raise_signal`, `strsignal`, `valid_signals`, `alarm`, `pause`, `setitimer`, `getitimer`, `siginterrupt`, `pthread_sigmask`, `pthread_kill`, `sigpending`, `sigwait`, `sigwaitinfo`, `sigtimedwait`, `pidfd_send_signal`, `set_wakeup_fd`, the `Signals`, `Handlers` and `Sigmasks` enums and the target's signal numbers | All; Windows has CPython's few signals there |
+| `signal` | `signal`, `getsignal`, `raise_signal`, `strsignal`, `valid_signals`, `alarm`, `pause`, `setitimer`, `getitimer`, `siginterrupt`, `pthread_sigmask`, `pthread_kill`, `sigpending`, `sigwait`, `sigwaitinfo`, `sigtimedwait`, `pidfd_send_signal`, `set_wakeup_fd`, the `Signals`, `Handlers` and `Sigmasks` enums and the target's signal numbers | All; Windows has CPython's few signals and functions there ([below](#signals-on-windows)) |
 | `errno` | The target's error numbers and `errorcode` | All |
 | `pwd`, `grp` | `getpwnam`, `getpwuid`, `getpwall`, `struct_passwd`; `getgrnam`, `getgrgid`, `getgrall`, `struct_group` | Linux, macOS |
 | `resource` | `getrlimit`, `setrlimit`, `prlimit`, `getrusage`, `struct_rusage`, `getpagesize`, the `RLIMIT_*` and `RUSAGE_*` constants, `error` | Linux, macOS |
@@ -116,6 +116,8 @@ runs later, on the main thread, as CPython's does:
 - when `raise_signal`, `pause`, `pthread_sigmask` or `pthread_kill` returns, before `signal()`
   changes a handler, and when `sigwaitinfo` or `sigtimedwait` is interrupted.
 
+A signal raised on another thread is handled on the main thread too, at its next such point.
+
 CPython also runs handlers between any two statements of the main thread; a native program does
 not, so a signal that arrives while a loop computes is handled at the loop's next call that
 waits. `SIGINT` raises `KeyboardInterrupt` at the same points.
@@ -146,6 +148,44 @@ with entry {
 ```output
 stopped by SIGALRM in its first sleep: True
 ```
+
+`set_wakeup_fd(fd, *, warn_on_full_buffer=True)` names a descriptor, which must be in
+non-blocking mode, that each signal's number is written to as a byte when the signal comes, so
+that a loop waiting on that descriptor wakes; it gives back the one named before, or -1. It works
+only on the main thread, as CPython's does: on another it raises `ValueError` (`set_wakeup_fd
+only works in main thread of the main interpreter`). A write that fails is reported on standard
+error (`Exception ignored while trying to write to the signal wakeup fd: ...`) when the main
+thread next handles signals.
+
+### Signals on Windows
+
+`signal` on Windows has CPython's shape there. Its signals are `SIGINT`, `SIGILL`, `SIGFPE`,
+`SIGSEGV`, `SIGTERM`, `SIGBREAK` and `SIGABRT`, and `NSIG` is 23; `Signals` also has
+`CTRL_C_EVENT` (0) and `CTRL_BREAK_EVENT` (1), which `os.kill` sends and `signal.signal` refuses.
+`SIG_DFL` and `SIG_IGN` are the `Handlers` enum's members, `getsignal` gives `SIG_DFL` for each
+signal until it is set, and `valid_signals()` gives a set. Its functions are `signal`,
+`getsignal`, `raise_signal`, `strsignal`, `valid_signals`, `set_wakeup_fd` and
+`default_int_handler`; the rest are POSIX's.
+
+- **A console's control events are signals.** Ctrl+C is `SIGINT`; Ctrl+Break, and the console
+  closing, the user logging off and the system shutting down, are `SIGBREAK`. They come on a
+  thread of the console's, and the other signals through the C runtime's handler; either only
+  notes the signal, and its handler runs on the main thread, as above.
+- **`time.sleep` and a read on the main thread are cut short** by a signal, as on POSIX. A
+  `select` is not: it runs the handlers that are waiting before it waits and after.
+- **`os.kill(pid, signal.CTRL_C_EVENT)` and `os.kill(pid, signal.CTRL_BREAK_EVENT)`** send the
+  event to the console process group `pid` names (a child started with
+  `subprocess.CREATE_NEW_PROCESS_GROUP`); any other number ends the process with
+  `TerminateProcess`, that number its exit status, as CPython's `os.kill` does there.
+- **`set_wakeup_fd`** takes a socket, as CPython's does there, and sends each signal's number to
+  it, whichever thread the signal comes on, or a C runtime descriptor, which it writes to. A
+  handle that is neither raises `OSError` (`[WinError 6] The handle is invalid`). A send that
+  fails is reported as `Exception ignored while trying to send to the signal wakeup fd: ...`,
+  except one that would block when `warn_on_full_buffer` is `False`.
+
+`errno` on Windows has CPython's numbers there: the C runtime's for most (`EAGAIN` is 11), and
+Winsock's for the errors of sockets, under both names (`errno.ECONNREFUSED` and
+`errno.WSAECONNREFUSED` are 10061, `errno.EWOULDBLOCK` 10035), with `errorcode` naming each.
 
 ## Differences from CPython
 
