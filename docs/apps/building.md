@@ -191,6 +191,10 @@ holds, as its app needs:
 | `spaces/<space>/` | The code of each cpython space it runs in its process |
 | `eco/web/spaces/<space>/` | The code of each node space it runs in its process, under its tree's packages, where Node resolves them from |
 
+On Windows the program is `<app>.exe` and its libraries are `.dll` files, and CPython's home is
+laid out as CPython lays one out there: `python315.zip` and `python315.dll` beside the program, and
+the project's Python packages in `Lib/site-packages/`.
+
 The launcher of a node or cpython space's `dist/<app>/` is a shell script on Linux and macOS. On
 Windows it is a program, `<app>.exe`, that
 runs the interpreter on the code beside it with the arguments it is given and ends with its
@@ -388,6 +392,11 @@ what the change reaches (above), then:
 | Changed what the app's program is or loads as it starts | Stops the program and starts it again |
 | Changed only a page | Leaves the program running |
 | Failed | Prints the diagnostics and leaves what is running as it was |
+
+A build writes the artifact while the last one's program runs. On Windows, where a program that is
+running cannot be replaced or removed but can be renamed, the program and each library it loaded
+are first moved aside beside themselves, as `.<name>.<pid>.was`, and removed by a later build once
+no process runs them.
 
 - **What is watched.** Every file under the project's root but those in `dist/` there, and in any
   `.jac/`, `node_modules/` or `.git/`. neojac looks ten times a second. `jac.toml` and `jac.lock`
