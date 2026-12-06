@@ -909,8 +909,10 @@ graph import {
 | `tally ++> main { tally_twice }` | Jac binds the crate's names, as `import from tally { tally_twice }` does |
 
 A crate takes names from a Jac module and a C module whole; any other wire into it is E5141. A Jac
-function a crate calls that raises an exception returns 0 to Rust, and the exception's traceback is
-printed on standard error.
+function a crate calls by name that raises an exception returns 0 to Rust, and the exception's
+traceback is printed on standard error. One a crate calls through an `extern "C" fn` pointer is a
+callback, and what it raises is raised where Jac called into the crate, though the crate kept
+the pointer from an earlier call ([A callback that raises](c-libraries.md#a-callback-that-raises)).
 
 ## A crate's files
 

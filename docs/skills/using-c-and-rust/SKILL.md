@@ -97,6 +97,10 @@ Only a named function is a callback as it is; a function value (a variable, a pa
 record's field) is passed converted, `Callable[[ptr, ptr], i32](cmp)` or `ptr(cmp)`, and one with
 no C address (a closure that captures) raises `TypeError` there. A function pointer C may give
 as `NULL` is `Callable[...] | None`, `None` where C's is null: test it before calling it.
+A callback that raises returns zero to C, which runs on; its exception is raised where Jac called
+the C function that ran the callback, whichever call gave C the callback, and a `try` around
+that call catches it. A callback C calls meanwhile runs whole, and one that raises too has its
+traceback printed on standard error.
 `ptr[u16]("text")` and `ptr[u32]("text")` are C's `u"text"` and `U"text"`, of a literal only.
 A C++ library's pointer to a function of C++ types (`int (*f)(Counter &, int)`), a member's
 parameter or a free function's, takes a def or a static method by its name, of exactly its Jac
