@@ -158,6 +158,8 @@ A plain build also links less:
 
 The link then has that much less to read and write on every build. A `--release` build links all of it in, and its program is one file that needs nothing of neojac's to run.
 
+A program built for a place (`--place`, [Plugins](../apps/plugins.md#the-place-a-program-is-built-for)) is taken where it runs, which is not where its build's cache is. So its Rust is linked into it, in a plain build too: it starts in an image, or on another machine, with no cache beside it.
+
 Use a plain build while developing and `--release` for what you ship or measure.
 
 On macOS a `--release` program is also linked without a debug map. A debug map names the object files a program was linked from by where they were on the machine that built it (the build cache, and what neojac wrote out of itself there), for a debugger on that machine. Without it the program's symbols stay, it names nothing its user does not have, and the same sources build to the same bytes wherever they are built.
@@ -189,14 +191,14 @@ neojac: unknown platform 'plan9'; one of macos-aarch64, macos-x86_64, linux-aarc
 
 A release carries every target's C headers and runtime. What it carries only for its own platform (the C libraries, the CPython and the Node a program using Python or Node links) is inside that platform's neojac, which the first build that needs it fetches from the same release, and says so (`neojac: fetching neojac for <platform>, for its <what>`). The file is checked against the release's SHA-256 and kept beside the build cache, in `cross/<version>/<platform>/`, and neojac reads those parts out of it as it reads its own ([The build cache](cache.md#what-neojac-writes-out-of-itself)). A neojac built from source has no release to fetch from, and builds for another platform only what needs none of them.
 
-Windows programs are built the same way on every platform, and neojac's own Windows release is built on Linux; neither has been tested on Windows yet.
+Windows programs are built the same way on every platform, and neojac's own Windows release is built on Linux; neojac's tests run its Windows build on Windows.
 
 ### What a program does on each platform
 
 The same program behaves the same on each, but for what the platform decides:
 
 - **How it ends.** A program that links the C library ends through C's `exit`, whatever ends it (the end of its entry, `sys.exit(n)`, an uncaught exception): C's output buffers are flushed and the `atexit` handlers a C module registered run, before the exit status is returned.
-- **Windows.** The standard streams are in binary mode from the start, as CPython puts them, so what a program writes to them reaches them byte for byte. A text file opened with `open(path, "w")` ends each line it writes with CR LF, as CPython's does there, and so does `logging.FileHandler`. The environment (`os.environ`, and `JAC_GC` and `JAC_THREADS` as a program starts) is read as UTF-8 from Windows' UTF-16 block. A `--lib` DLL's entry is `DllMain`.
+- **Windows.** Descriptors 0, 1 and 2 are in binary mode from the start, as CPython puts them, and the standard streams over them end lines as CPython's do there: each `"\n"` printed or written to `sys.stdout` or `sys.stderr` is written `"\r\n"`, and `sys.stdin` and `input()` read `"\r\n"` and `"\r"` as a line's end, while `sys.stdout.buffer` and `os.write` write bytes as they are given. A console is written and read in Unicode, whatever its code page ([sys](../library/sys.md#the-standard-streams)). A text file opened with `open(path, "w")` ends each line it writes with CR LF, as CPython's does there, and so does `logging.FileHandler`. The environment (`os.environ`, and `JAC_GC` and `JAC_THREADS` as a program starts) is read as UTF-8 from Windows' UTF-16 block. A `--lib` DLL's entry is `DllMain`.
 - **Windows and WASI.** `fcntl`, `termios` and `tty` import, and every call of them raises `RuntimeError` (`fcntl is unavailable on this platform`).
 - **WASI.** The C library is wasi-libc: `os.getcwd()` and `os.chdir()` work in its working directory, `os.listdir`, `os.putenv` and `time.sleep` work, `sys.argv` holds the arguments, and a path resolves against every directory the runtime preopens (the current directory, on neojac's Node).
 
@@ -295,7 +297,7 @@ neojac build tools/count.jac tools/sort.jac -o tools
 
 - **What the library loads by what a program does** (`io` where one calls `open`, the codecs where one encodes) is loaded for every program of the executable when one of them needs it.
 - **The programs are one project's, and none uses Python** (E5154): a program using Python carries its interpreter and standard library, and is built alone. `--lib`, `--c-archive` and `--gui` build one program.
-- **It is built for Linux and macOS.** A build of several programs for Windows or WASI is refused.
+- **It is built for Linux, macOS and Windows.** A build of several programs for WASI is refused.
 
 ## --lib: a shared library
 

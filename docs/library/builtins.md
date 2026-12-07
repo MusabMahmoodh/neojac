@@ -98,8 +98,9 @@ a-b!
 
 ### `input(prompt="") -> str`
 
-Writes `prompt`, reads one line from standard input and returns it without its newline. At the
-end of input it raises `EOFError`.
+Writes `prompt`, reads one line from standard input and returns it without its line end. A line
+ends where `sys.stdin`'s lines end: at `"\n"`, and on Windows also at `"\r\n"` or `"\r"`
+([sys](sys.md#the-standard-streams)). At the end of input it raises `EOFError`.
 
 ### `open(file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None)`
 

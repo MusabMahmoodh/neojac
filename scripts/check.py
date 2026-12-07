@@ -109,7 +109,7 @@ def modules(d):
     jac.toml's [check] exclude does not name: each file `<name>.jac` but
     archwire.jac. A file whose name has another dot is an annex of a module
     (`store.impl.jac`, `store.test.jac`) or its file for one target
-    (`window.linux.jac`), which a check of the module reads."""
+    (`cache.linux.jac`), which a check of the module reads."""
     with open(os.path.join(ROOT, d, "jac.toml"), "rb") as f:
         excluded = tomllib.load(f).get("check", {}).get("exclude", [])
     return sorted(

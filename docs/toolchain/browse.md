@@ -26,6 +26,8 @@ A page that renders in JavaScript shows nothing to `curl`. `snapshot` shows what
 | Command | What it does |
 |---|---|
 | `open <url>` | Starts the session if there is none, opens the page, and prints its title and address once it has loaded |
+| `back`, `forward` | Goes a page back or forward in the tab's history, and prints the title and address of the page it comes to. With no page that way it is an error |
+| `reload` | Loads the page again, and prints its title and address once it has loaded |
 | `close` | Ends the session: the browser exits and what it kept is removed. `close --all` ends every session |
 | `session list` | Prints the sessions that are open, one name a line |
 
@@ -53,9 +55,9 @@ The browser is Chrome's headless shell, the build Google publishes for testing. 
 | `--chrome <path>` | That program, a Chrome or Chromium, started by neojac |
 | `--cdp <address>` | A browser that is already running, which neojac attaches to and `close` leaves running. The address is its debugging port (`9222`), `host:port`, an `http://` address, or its `ws://` debugger address |
 
-- **The sandbox is on.** Chrome does not sandbox a browser root runs, so for root neojac starts it without and says so. Elsewhere `--no-sandbox` starts it without: a container that gives no user namespaces needs it, and Chrome's own message, which neojac prints, says when.
+- **The sandbox is on.** On Linux and macOS, Chrome does not sandbox a browser root runs, so for root neojac starts it without and says so. Elsewhere `--no-sandbox` starts it without: a container that gives no user namespaces needs it, and Chrome's own message, which neojac prints, says when.
 - **On Linux the headless shell uses the system's libraries** (NSS, GLib, X11's and others), which a desktop has and a bare container may not. When one is missing the browser does not start; neojac prints the loader's message and where the packages it needs are listed (`deb.deps` and `rpm.deps`, which Google ships with the browser).
-- It runs on Linux (x86_64 and arm64) and on macOS on Apple silicon. On Windows `neojac browse` says it does not run there yet.
+- It runs on Linux (x86_64 and arm64), on macOS on Apple silicon, and on Windows (x86_64).
 
 ## Snapshots and refs
 
@@ -161,6 +163,8 @@ The headless shell draws WebGL in software, so a screenshot shows it on a machin
 
 `get` waits for its element as an action does, for it to be in the page; `is` answers at once.
 
+A selector's element is found and read in one document, so a page that loads again between a command's finding it and its reading it is never read in part. A read whose document goes while it is answered is made again in the document that is then there, up to the [timeout](#waiting). What `open`, `reload`, `back` and `forward` print is read the same way, from a document that has loaded: a page that loads itself again as it is opened (one that does so when its address's fragment changes) is not an error.
+
 ## Waiting
 
 `wait` returns when what it is given holds, and fails when the timeout passes first.
@@ -192,7 +196,7 @@ The headless shell draws WebGL in software, so a screenshot shows it on a machin
 
 - A tab the page opens (a link with `target="_blank"`, `window.open`) is listed, and is not made current.
 - A ref already says which frame its element is in, so `click @e34` needs no `frame`. `frame` is for selectors and `eval`.
-- A frame that loads again while a command acts in it is waited for, up to the [timeout](#waiting): the command acts in, and reads from, the document the frame then has.
+- A page or a frame that loads again while a command acts in it is waited for, up to the [timeout](#waiting): the command acts in, and reads from, the document that is then there.
 - **An `alert`, `confirm` or `prompt` stops the page until it is answered.** The command that opened one says so and succeeds (`a dialog opened (confirm "Sure?"): answer it with …`), and until `dialog accept` or `dialog dismiss` every other command on that page is refused with the same instruction.
 
 ## What the page logged
@@ -226,9 +230,9 @@ A command that fails prints `neojac: browse: <why>` on stderr and exits with 1. 
 
 ## How a session is held
 
-- **The host.** `open` starts `neojac browse serve` in the background. It starts the browser, and answers each command over a socket in the session's directory, one at a time. `neojac browse serve` run by hand is the same host in the foreground, which is how a container keeps a session as its main process.
-- **The browser's connection.** The host speaks the DevTools protocol to the browser over a pipe the two share, not a network port: nothing else on the machine can reach it, and the browser exits when the host does. A browser given with `--cdp` is reached at the address given.
-- **The session's directory** is `browse/<session>/` beside the build cache (`~/.cache/neojac/browse/` on Linux, under `NEOJAC_CACHE_DIR` when that is set): the socket, the browser's profile, and a log of what the browser and the host wrote. `close` removes them. A host that was killed leaves them, and the next `open` of that session, or `close --all`, clears them.
+- **The host.** `open` starts `neojac browse serve` in the background. It starts the browser, and answers each command over a socket in the session's directory, one at a time. `neojac browse serve` run by hand is the same host in the foreground, which is how a container keeps a session as its main process. On Windows the host runs in a process group of its own and a console of its own with no window, which the browser shares, so closing the console that started it, or Ctrl+C there, does not end it.
+- **The browser's connection.** The host speaks the DevTools protocol to the browser over a pipe the two share, not a network port: nothing else on the machine can reach it, and the browser exits when the host does. On Windows the pipe is two handles the browser inherits, named on its command line (`--remote-debugging-io-pipes`). A browser given with `--cdp` is reached at the address given.
+- **The session's directory** is `browse/<session>/` beside the build cache (`~/.cache/neojac/browse/` on Linux, `~/Library/Caches/neojac/browse/` on macOS, `%LOCALAPPDATA%\neojac\browse\` on Windows, under `NEOJAC_CACHE_DIR` when that is set): the socket (a Unix-domain socket, which Windows has from Windows 10 1803), the browser's profile, and a log of what the browser and the host wrote. `close` removes them. A host that was killed leaves them, and the next `open` of that session, or `close --all`, clears them.
 
 ## What it leaves out
 

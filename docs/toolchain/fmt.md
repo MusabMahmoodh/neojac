@@ -14,6 +14,8 @@ neojac fmt --fix .          # first rewrite what has a fix, then format
 
 Formatting changes how a file is spaced and broken into lines, never what it means. Before writing a file, `fmt` parses what it is about to write and stops with an internal error unless that is the same syntax tree with the same comments in the same order.
 
+A file `fmt` writes ends each line with a line feed (`\n`), on Windows as on Linux and macOS. A file that is already in the layout is not written, whatever its line ends are.
+
 ## An example
 
 Before:

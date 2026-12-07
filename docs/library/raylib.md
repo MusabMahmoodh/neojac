@@ -217,7 +217,7 @@ them. What a page has of the window, option by option, is in
 | E1328, `borrows mutably; lend it with &mut` | `&x` was lent to a pointer the function writes through: `UpdateCamera(&mut camera, CAMERA_ORBITAL)` |
 | The window opens and closes at once | The loop's condition is false at the start: `WindowShouldClose()` is true only after the user closes the window or presses Escape |
 | A key is seen held and never pressed | `IsKeyPressed` is true for one frame, the first the key is down in: test it once a frame, in the loop |
-| The page says `this browser cannot suspend a WebAssembly module` | The browser has no JavaScript Promise Integration |
+| The page says `this browser cannot suspend a WebAssembly module ... nor was the space built to pause itself` | The page was built by an older neojac, and the browser has no JavaScript Promise Integration (Safari, a desktop app's web view). Built again, the page has a module that [pauses itself](../apps/hosts.md#what-a-wasm-space-takes-from-its-page) there |
 | A texture loads in the window and not in the page | Its file is not listed for the page's space: `[spaces.<space>] files` in `jac.toml` |
 | Lines beginning `INFO:` on the output | raylib's own log: `SetTraceLogLevel(LOG_WARNING)` before `InitWindow` keeps the warnings alone |
 
