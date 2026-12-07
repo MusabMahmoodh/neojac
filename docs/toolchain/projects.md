@@ -264,7 +264,7 @@ On a terminal, diagnostics and the status line are colored. The usual variables 
 
 The status line's marks (`✓`, the spinner, `·`, `…`) need a UTF-8 locale, read from `LC_ALL`, `LC_CTYPE` or `LANG`. Without one the line uses ASCII (`|/-\`, ` - `, `...`) and the outcome has no mark.
 
-On Windows, neojac does not yet ask what the console is, so it writes there as it does to a file: no status line and no color.
+On Windows a console is a terminal, as a pseudo-console is: neojac asks it to read VT sequences, as Windows' own command-line programs do, and draws its status line and colors there, at the console's width. A console that cannot read them is written to as a file is. A console shows every character, so the marks are the Unicode ones there whatever `LANG` says.
 
 ### NEOJAC_PROGRESS_TO
 

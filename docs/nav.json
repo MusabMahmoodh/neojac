@@ -546,7 +546,7 @@
               "page": "library/urllib.md"
             },
             {
-              "title": "The Windows modules: msvcrt and winreg",
+              "title": "The Windows modules: msvcrt, winreg and _winapi",
               "page": "library/windows.md"
             },
             {

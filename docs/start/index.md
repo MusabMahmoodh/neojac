@@ -102,7 +102,7 @@ Releases run on:
 | `linux-x86_64` | |
 | `linux-aarch64` | |
 | `macos-aarch64` | Apple Silicon. There is no Intel macOS release |
-| `windows-x86_64` | `neojac.exe`, built on Linux and not yet tested on Windows. The installer does not install it |
+| `windows-x86_64` | `neojac.exe`, built on Linux and not tested on Windows by the build that makes it. The installer does not install it |
 
 A neojac on any of them builds programs for all of these, and for `macos-x86_64` and `wasm32-wasi` (WebAssembly), with `--target`. See [build](../toolchain/build.md).
 

@@ -44,6 +44,13 @@ counterparts, so one declaration serves every platform: `labs` binds `llabs`, `s
 `strtoll`, `ftell` binds `_ftelli64`, and POSIX names such as `strdup`, `fileno` and `unlink`
 bind the names the Universal CRT gives them (`_strdup`, `_fileno`, `_unlink`).
 
+On Windows `c` and `m` are linked with the toolchain's `libucrtbase.a`, mingw-w64's import
+library of `ucrtbase.dll` together with the functions the Universal CRT's headers define instead
+of `ucrtbase.dll` exporting them: the `printf` family, `snprintf` among them, is linked into
+the program, so a declaration of `printf` serves every platform. The Universal CRT
+has no C11 `aligned_alloc`, since its `free` cannot release over-aligned memory: a module's
+Windows variant asks `_aligned_malloc` for such memory and gives it back with `_aligned_free`.
+
 ### By file
 
 A quoted name is a library file's name, taken exactly:

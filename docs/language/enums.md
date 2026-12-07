@@ -146,7 +146,9 @@ The members of an enum are also available at compile time, as
 
 `enum Name: int` declares an enum whose members are ints as well as
 members. A member is used where an `int` is: in arithmetic, and in
-comparisons with ints and with each other.
+comparisons with ints and with each other. Members order by their values,
+among themselves as with ints: `sorted`, `list.sort`, `min` and `max` take
+a list of them, and a list of `any` that holds them beside ints.
 
 ```jac
 enum Status: int {
@@ -163,6 +165,8 @@ with entry {
     print(s.name, s.value, s == 404, s + 1, int(s), is_error(s));
     print(Status.OK < Status.NOT_FOUND, Status(200).name);
     print(s, f"{s}", repr(s));
+    ranked = [Status.NOT_FOUND, Status.OK];
+    print(sorted(ranked), min(ranked), max(ranked));
 }
 ```
 
@@ -170,6 +174,7 @@ with entry {
 NOT_FOUND 404 True 405 404 True
 True OK
 404 404 <Status.NOT_FOUND: 404>
+[<Status.OK: 200>, <Status.NOT_FOUND: 404>] 200 404
 ```
 
 An int-typed member prints as its number (`str`, `print` and f-strings),
