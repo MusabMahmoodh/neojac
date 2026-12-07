@@ -458,7 +458,9 @@ curl -X POST http://127.0.0.1:8000/__jac/spawn/api/notes/MyNotes -H "Authorizati
 ```
 
 - **A username** is 3 to 32 of `a-z`, `0-9`, `.`, `_` and `-`, starting with a letter or a digit,
-  compared lowercased. So it is never an email address, which `login` also takes.
+  compared lowercased, unless the project's `username` says otherwise. Whatever it says, a
+  username is never empty and never holds `@` or `:`, so it is never an email address, which
+  `login` also takes, nor the name of an account another service vouches for (`github:<id>`).
 - **A password** has at least 8 characters. It is kept as a salted PBKDF2-HMAC-SHA256 hash.
 - **A token** is 32 random bytes in hex. The plugin keeps only its SHA-256.
 - **An email**, when given, must be an email address (`that isn't an email address`).
@@ -466,7 +468,7 @@ curl -X POST http://127.0.0.1:8000/__jac/spawn/api/notes/MyNotes -H "Authorizati
   `incorrect username or password` (the same for a wrong password and an unknown account).
 - **Attempts are limited** in each 15 minutes, by the project's limits: 5 sign-ins for one
   username from one client address, 30 sign-ins from one client address, 10 registrations from
-  one client address.
+  one client address. Each number, and the 15 minutes, is a setting, below.
 - **Where the app mails,** an account is made only with an address, and a link that checks it is
   mailed as it is made. A check link lasts a day, and a link that sets a password an hour; each
   is followed once, and the plugin keeps only its token's SHA-256. Following a reset link ends
@@ -482,7 +484,7 @@ curl -X POST http://127.0.0.1:8000/__jac/spawn/api/notes/MyNotes -H "Authorizati
   (`too many attempts: try again later`). The plugin keeps the SHA-256 of a program's secret.
 
 Its settings are `auth`'s, which every `auth` plugin is given and a project writes in `[auth]`,
-and two of its own, in `[auth.accounts]`
+and its own, in `[auth.accounts]`
 ([An abstraction's settings](plugins.md#an-abstractions-settings)):
 
 ```toml
@@ -492,12 +494,21 @@ email_required = true
 
 [auth.accounts]
 rounds = 1200000
+username = "[a-z0-9_]{3,20}"
+username_rule = "a username is 3 to 20 letters, digits or '_'"
+login_per_user = 20
 ```
 
 | Setting | Type | Default | Meaning |
 |---|---|---|---|
 | `path` | `str` | `accounts.db` in the app's data directory | The plugin's: the SQLite file |
 | `rounds` | `int` | `600000` | The plugin's: the rounds of a password's hash, for a password set from now on |
+| `username` | `str` | `"[a-z0-9][a-z0-9._-]{2,31}"` | The plugin's: the regular expression a new username matches whole, after it is lowercased, so an uppercase letter in it matches nothing. An empty name, and one with `@` or `:`, is refused whatever it says. One that is not a regular expression, or that matches an empty name, stops the program as it starts |
+| `username_rule` | `str` | `"a username is 3 to 32 letters, digits, '.', '_' or '-', starting with a letter or a digit"` | The plugin's: the refusal a name `username` does not match is given. An empty one stops the program as it starts |
+| `login_per_user` | `int` | `5` | The plugin's: sign-ins for one username from one client address in each `limit_seconds` |
+| `login_per_client` | `int` | `30` | The plugin's: sign-ins from one client address in each `limit_seconds`, counted apart for each way: by password, through GitHub, through Google |
+| `register_per_client` | `int` | `10` | The plugin's: registrations from one client address in each `limit_seconds` |
+| `limit_seconds` | `int` | `900` | The plugin's: the window the three limits above count over. The limits on a program's sign-in by code and on mailed links keep their 15 minutes. A limit or window below 1 stops the program as it starts |
 
 `auth`'s, `auth.contract.AuthSettings`:
 
@@ -518,7 +529,7 @@ Google.
 All of the above but the file is the library `accountbook`'s, which a plugin that keeps accounts
 where several servers reach them is built on
 ([Plugins](plugins.md#what-a-plugin-imports)): such a plugin is given `auth`'s settings as this one
-is, and has `rounds` too.
+is, and has `rounds`, `username`, `username_rule` and the limits too.
 
 #### Signing in through GitHub
 
@@ -540,7 +551,8 @@ SSO_GITHUB_CLIENT_ID=<id> SSO_GITHUB_CLIENT_SECRET=<secret> dist/api-linux-x86_6
   hash as the caller leaves and the verifier when they are back (PKCE), and the `state` they
   carry is signed over it and lasts 10 minutes. A link to the way back, opened in another
   browser, signs no one in (`this sign-in was not begun here: try again`).
-- **Attempts are limited** to 30 in each 15 minutes from one client address.
+- **Attempts are limited** to 30 in each 15 minutes from one client address, by the settings
+  that limit sign-ins by password (`login_per_client`, `limit_seconds`).
 - Neither value is written in `jac.toml` or kept in the program
   ([Plugins](plugins.md#secrets)). `JAC_AUTH_GITHUB_ID` and `JAC_AUTH_GITHUB_SECRET`, when set,
   are read in their place.
@@ -568,7 +580,8 @@ SSO_GOOGLE_CLIENT_ID=<id> SSO_GOOGLE_CLIENT_SECRET=<secret> JAC_AUTH_ORIGIN=http
 - **Who they are is the ID token** Google's token endpoint gives for the code: read straight from
   Google over TLS, which stands for its signature, and held to this client, to Google as its
   issuer and to its time.
-- **Attempts are limited** to 30 in each 15 minutes from one client address.
+- **Attempts are limited** to 30 in each 15 minutes from one client address, by the settings
+  that limit sign-ins by password (`login_per_client`, `limit_seconds`).
 
 A sign-in through a service this plugin does not offer is another auth plugin, again with no code
 in the project.

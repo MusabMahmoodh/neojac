@@ -22,11 +22,7 @@ import from auth.contract {
     bearer_token,
 }
 
-glob USERNAME: str = "[a-z0-9][a-z0-9._-]{2,31}",
-     LOGIN_PER_USER: int = 5,
-     LOGIN_PER_CLIENT: int = 30,
-     REGISTER_PER_CLIENT: int = 10,
-     LIMIT_SECONDS: int = 900,
+glob LIMIT_SECONDS: int = 900,
      AWAY_SECONDS: int = 600,
      SERVICE_SECONDS: float = 20.0,
      DEVICE_SECONDS: int = 600,
@@ -67,7 +63,14 @@ obj Book {
 }
 
 obj AccountsAuth(Auth, AuthSettings) {
-    has rounds: int = 600000;
+    has rounds: int = 600000,
+        username: str = "[a-z0-9][a-z0-9._-]{2,31}",
+        username_rule: str = "a username is 3 to 32 letters, digits, '.', '_' or '-', starting "
+            "with a letter or a digit",
+        login_per_user: int = 5,
+        login_per_client: int = 30,
+        register_per_client: int = 10,
+        limit_seconds: int = 900;
 
     has book: dyn Book | None postinit,
         host: dyn AuthHost | None postinit,

@@ -302,7 +302,7 @@ Giving one a value in `jac.toml` is E1053.
 | Plugin | Carries out | Its settings |
 |---|---|---|
 | `sqlite` | `store`: a space's graph, as rows in a SQLite file, which the programs of one machine may keep together | `path`, the file: `graph.db` in the app's data directory |
-| `accounts` | `auth`: accounts of a username and a password, and their sessions, in a SQLite file; signing in through GitHub and through Google, where the program runs with an OAuth client's ID and secret; and addresses checked and passwords set again by mailed links, where the app sends mail | `path` and `rounds`, beside `auth`'s own ([Serving a space](server.md#the-accounts-plugin)) |
+| `accounts` | `auth`: accounts of a username and a password, and their sessions, in a SQLite file; signing in through GitHub and through Google, where the program runs with an OAuth client's ID and secret; and addresses checked and passwords set again by mailed links, where the app sends mail | `path`, `rounds`, the username rule and the sign-in limits, beside `auth`'s own ([Serving a space](server.md#the-accounts-plugin)) |
 | `http` | `transport`: requests over HTTP, a call's reply as JSON and a stream's events as they are made, and the server that answers them | `client_header`, the header a gateway in front of it writes each request's client address into ([Serving a space](server.md#the-address-a-caller-calls-from)) |
 | `anthropic` | `llm`: a model behind Anthropic's Messages API | `model`, `address`, `timeout`, `retries`, `rates`, and the secret `key` ([By and sem](../language/by-and-sem.md#the-model-plugins)) |
 | `openai` | `llm`: a model behind an OpenAI-compatible Chat Completions API: OpenAI's, or another provider's or a local server's that speaks it | `model`, `address`, `timeout`, `retries`, `rates`, and the secret `key` ([By and sem](../language/by-and-sem.md#the-model-plugins)) |
@@ -469,8 +469,10 @@ so only a plugin of `auth` declares it.
 
 - **`AccountsAuth` is an `Auth` but for where its accounts are kept.** A plugin's class extends it
   and gives `open_book(host)`, the `Book` it keeps them in. It derives from `AuthSettings`, and
-  adds a setting of its own, `rounds`, which is the plugin's beside its own: `accounts` adds
-  `path` ([Serving a space](server.md#the-accounts-plugin)).
+  adds settings of its own, which are the plugin's beside its own: `rounds`, the username rule
+  (`username`, `username_rule`) and the sign-in limits (`login_per_user`, `login_per_client`,
+  `register_per_client`, `limit_seconds`). `accounts` adds `path`
+  ([Serving a space](server.md#the-accounts-plugin)).
 - **A `Book` is seventeen methods, each one step done whole:** a session by its token's hash,
   one begun and one ended, an account found by its username or email, one made unless either is
   taken, the user an identity of another service names (as it is known, and made where it is
