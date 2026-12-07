@@ -173,7 +173,7 @@ where the call needs one and `x-jac-key` where it is the project's own.
 | Native spaces, the pages they serve and a window | `dist/<app>-<platform>`: one program, with every page it serves or shows inside it |
 | Native spaces that run a cpython or node space, or use npm or Python packages, or load shared libraries | `dist/<app>-<platform>/`: the program `<app>` and what it reads, beside it |
 | One node space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its modules, Node and the project's npm packages |
-| One cpython space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its code, CPython and its home |
+| One cpython space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its code with the pages it serves, CPython and its home |
 | One hermes space | `dist/<app>/`: the phone app's bundles, as Expo exported them |
 
 `<platform>` is the machine's: `macos-aarch64`, `linux-x86_64` and so on. A program's directory
@@ -216,8 +216,9 @@ again and links the program again; its code is not compiled again. The files are
 memory when the program starts: the system maps them with the program, and a file is answered
 from there when it is asked for.
 
-An app whose program runs a cpython space alone carries its library pages in its code's tree,
-`@app/@jac/pages/`, which only that program reads.
+An app that runs a cpython space alone has no program of its own to link them into: its pages,
+its own and its libraries', are files in its code's tree, `@app/@jac/pages/`, which only its
+program reads and answers as they are.
 
 Copy the artifact to a machine of that platform and run the program; nothing else is needed
 there. When an app's artifact changes from a single program to a directory (it starts running a
