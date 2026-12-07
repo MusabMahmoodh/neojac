@@ -1,0 +1,10 @@
+[project]
+name = "web_app"
+
+[spaces.site.ui]
+plugin = "dom"
+
+[spaces.site.document]
+title = "Web app"
+lang = "en"
+noscript = "This app needs JavaScript."
