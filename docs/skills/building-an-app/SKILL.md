@@ -270,3 +270,6 @@ kill $API_PID
 - `neojac docs graph import`: wires and edge rules.
 - `neojac docs host`: native, node, cpython spaces in one app.
 - `neojac docs E1212` (any code): its message and fix.
+- `examples/web_app` (https://github.com/jaseci-labs/neojac/tree/main/examples/web_app; a
+  release does not carry it): these steps as one small app, a server and a page that signs in,
+  with a `/healthz` route and a script that serves it on a host and port, to copy as a start.
