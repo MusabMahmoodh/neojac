@@ -755,7 +755,8 @@ neojac npx tsc --version
   take what they wrote there ([Packages](../toolchain/packages.md#running-npm)). Where there is no
   `jac.toml`, they are npm as it is anywhere.
 - Node exports Node-API, Node's C++ API, V8's and libuv's (what their headers mark for export), as
-  Node's own Windows build does. So the native addons packages ship load as they do on Node:
+  Node's own Windows build does. So, on Linux and macOS ([Windows loads none
+  yet](#platforms-and-size)), the native addons packages ship load as they do on Node:
   Node-API addons, and V8 addons built against the same C++ library, libc++. Their headers are
   neojac's `lib/node/include/node/`, which a C module's table names `{lib}/node/include/node` and
   which neojac's own compilers read in its cache, beside the pages `neojac docs --path` names,
@@ -796,10 +797,13 @@ neojac node -e 'console.log(require("./hello.node").hello(14))'
 
 ## Platforms and size
 
-neojac carries Node for Linux (x86_64 and arm64) and macOS on Apple silicon. On Windows,
-`neojac node` says that neojac carries no Node. A program can import JavaScript only when it is built
-for the platform neojac runs on, with that platform's Node; a build for another platform refuses
-each such import (E5090).
+neojac carries Node for Linux (x86_64 and arm64), macOS on Apple silicon and Windows on x86_64. A
+program can import JavaScript only when it is built for the platform neojac runs on, with that
+platform's Node; a build for another platform refuses each such import (E5090).
+
+On Windows, neojac's Node loads no native addon yet. A `require` of one fails with Node's
+`ERR_DLOPEN_FAILED`, and `neojac cc` links none. So a package whose JavaScript needs its own addon
+does not run there yet: rollup, which vite bundles with, is one.
 
 A program that imports JavaScript links Node, so it is large: over 100 MB.
 

@@ -1,5 +1,6 @@
 import http.client;
 import ipaddress;
+import os;
 import re;
 import select;
 import socket;
