@@ -89,6 +89,27 @@ Its guide: [toolchain/docs](../toolchain/docs.md) (`neojac docs toolchain/docs`)
 
 ## Build and run
 
+### `neojac create`
+
+Make a new project, a git repository with its first commit.
+
+```sh
+neojac create [<directory>]
+```
+
+Makes the project a directory is named for, in that directory, which it makes if it is not there, or in the one it is run in: a jac.toml that names the project, an archwire.jac with one layer, one native space and the app that runs it, a main.jac that prints a line, and a .gitignore of what neojac writes. The app has the project's name, so the name is letters, digits and '_'.
+
+A directory in no git repository is made one, and the files are its first commit. Where git has no name and email for whoever runs it, it asks for them on a terminal and keeps them in git's settings for that account; with no terminal it makes nothing, and says the two commands that set them. In a repository that is there already it writes the files, and leaves them for that repository to commit.
+
+It makes a project where there is none: a directory that has a jac.toml, or holds source files, is refused. `neojac absorb` takes a repository into a project.
+
+| Example | What it does |
+|---|---|
+| `neojac create shelf` | The project shelf, in ./shelf |
+| `neojac create` | A project of the directory it is run in |
+
+Its guide: [toolchain/projects](../toolchain/projects.md) (`neojac docs toolchain/projects`).
+
 ### `neojac build`
 
 Compile a program, or a project's apps.
