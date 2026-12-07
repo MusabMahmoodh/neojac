@@ -105,11 +105,12 @@ neojac build <directory>/package.json
 |---|---|
 | `-o <out>` | The file to write; for an app, where its artifact is written (default: in dist/) |
 | `--release` | Inline more across modules: faster code, from a build that takes longer |
-| `--target <platform>` | Build for another platform: macos-aarch64, macos-x86_64, linux-aarch64, linux-x86_64, windows-x86_64, wasm32-wasi |
+| `--target <platform>` | Build for another platform: macos-aarch64, macos-x86_64, linux-aarch64, linux-x86_64, windows-x86_64, wasm32-wasi, uefi-aarch64, uefi-x86_64 |
 | `--cpu <processor>` | Compile for a processor newer than the platform's baseline: a level of the architecture (x86-64-v2, x86-64-v3, x86-64-v4) or native; the program runs only on processors that have what it has |
 | `--lib` | Build a C-ABI shared library of the main module's :pub functions and globals |
 | `--c-archive` | Write the program's C modules as a static library; the program isn't built |
 | `--gui` | Build a Windows program of the GUI subsystem, which starts without a console |
+| `--bare` | Build a program with no runtime and no C library: its own code and nothing else, started by the system itself |
 | `--monitor` | Have a program using Python fire sys.monitoring's events, for profilers and coverage |
 | `--memory <profile>` | The memory profile: managed, rc or nogc (default: jac.toml's [memory] profile, else managed) |
 | `--emit-ir <file>` | Also write the program's LLVM IR |
@@ -164,6 +165,8 @@ neojac run <app> [<option>...] [-- <argument>...]
 | `--release` | Inline more across modules: faster code, from a build that takes longer |
 | `--cpu <processor>` | Compile for a processor newer than the platform's baseline: a level of the architecture (x86-64-v2, x86-64-v3, x86-64-v4) or native; the program runs only on processors that have what it has |
 | `--gui` | Build a Windows program of the GUI subsystem, which starts without a console |
+| `--bare` | Build a program with no runtime and no C library: its own code and nothing else, started by the system itself |
+| `--target <platform>` | Build it for UEFI and boot it in QEMU: uefi-aarch64 or uefi-x86_64 |
 | `--monitor` | Have a program using Python fire sys.monitoring's events, for profilers and coverage |
 | `--memory <profile>` | The memory profile: managed, rc or nogc (default: jac.toml's [memory] profile, else managed) |
 | `--fresh` | Start the app with no data: what it kept in .jac/data/<app> is set aside, in a directory beside it named for the moment |
@@ -177,6 +180,8 @@ A program is named as `neojac build` names one, and built as it builds one; then
 An app is run from its project's root. It is built as `neojac build <app>` builds it, then runs in neojac's place: a signal sent to `neojac run` is sent to the app, and the status it ends with is the app's.
 
 A phone app (one that runs a hermes space) is installed on the Android phone or emulator that is connected, an emulator started when none is, and started there; a space it reaches at this machine's own address is reached from the phone as this machine's port.
+
+A program built for UEFI (`--target uefi-x86_64`) is booted from its disk image in the QEMU on PATH, with the UEFI firmware a firmware descriptor of that QEMU names, its console on this terminal; neojac exits when the machine is off, with QEMU's status.
 
 | Example | What it does |
 |---|---|
@@ -279,9 +284,11 @@ neojac check [<app>] --space <space> [<option>...]
 
 | Option | What it does |
 |---|---|
-| `--target <platform>` | Build for another platform: macos-aarch64, macos-x86_64, linux-aarch64, linux-x86_64, windows-x86_64, wasm32-wasi |
+| `--target <platform>` | Build for another platform: macos-aarch64, macos-x86_64, linux-aarch64, linux-x86_64, windows-x86_64, wasm32-wasi, uefi-aarch64, uefi-x86_64 |
 | `--memory <profile>` | The memory profile: managed, rc or nogc (default: jac.toml's [memory] profile, else managed) |
 | `--lib` | Check it as the shared library `build --lib` makes |
+| `--bare` | Check it as the program `build --bare` makes, with no runtime and no C library |
+| `--cpu <processor>` | Check it as the program `build --cpu` makes, for a processor newer than the platform's baseline |
 | `--space <space>` | Check one space's program on its host: an app's program of it where an app is named, else the space alone, as emit-js and emit-py load it |
 | `--profile <profile>` | Check the apps as the archwire's profile of that name arranges them |
 | `--place <directory>` | The place the program is for: the directory whose jac.toml provides the plugin of each abstraction the project leaves open (default: this machine, each abstraction's standard plugin) |
@@ -319,7 +326,7 @@ neojac test <file.jac> -o <runner> [<option>...]
 | `-k <text>` | Run only the tests whose names contain <text>; a module with none isn't built |
 | `-j <jobs>` | Run on this many processors, which the runners' builds, the tests and the builds a test starts share (default: one for each core) |
 | `-o <runner>` | Build the one module's test runner, and don't run it |
-| `--target <platform>` | Build for another platform: macos-aarch64, macos-x86_64, linux-aarch64, linux-x86_64, windows-x86_64, wasm32-wasi |
+| `--target <platform>` | Build for another platform: macos-aarch64, macos-x86_64, linux-aarch64, linux-x86_64, windows-x86_64, wasm32-wasi, uefi-aarch64, uefi-x86_64 |
 | `--place <directory>` | The place the program is for: the directory whose jac.toml provides the plugin of each abstraction the project leaves open (default: this machine, each abstraction's standard plugin) |
 | `--diagnostics <form>` | How diagnostics are written on stderr: human (the default), or json, one record a line |
 
