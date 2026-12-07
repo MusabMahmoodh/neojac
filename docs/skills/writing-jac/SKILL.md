@@ -16,6 +16,18 @@ Use it for any Jac you write or edit: a new module, a fix, a feature. Every othe
 | Tests, formatting, lint rules | `testing-and-formatting` |
 | Code written for the reference design | `porting-from-the-reference-design` |
 | A Python module to translate | `porting-from-python` |
+| A server, endpoints, an app of spaces | `building-an-app` |
+| Pages, components, forms | `pages-and-components` |
+| A game in a window (raylib, desktop and wasm) | `building-a-game` |
+| A game on a canvas in the browser, with a server | `building-a-web-game` |
+| A language model, an agent, a chat that streams | `language-models-and-agents` |
+| An npm package or a Node module | `using-npm-packages` |
+| A PyPI package or a CPython module | `using-python-packages` |
+| A C or Rust library | `using-c-and-rust` |
+| Numeric, data-parallel or GPU code | `kernels-and-tensors` |
+| A memory profile, `own`, `&`, regions | `memory-and-ownership` |
+| A plugin for one of the abstractions | `writing-a-plugin` |
+| An existing repository to make a neojac project | `adopting-a-repository` |
 
 ## Before you start
 

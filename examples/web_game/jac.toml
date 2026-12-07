@@ -1,0 +1,10 @@
+[project]
+name = "web_game"
+
+[spaces.site.ui]
+plugin = "dom"
+
+[spaces.site.document]
+title = "Web game"
+lang = "en"
+noscript = "This game needs JavaScript."

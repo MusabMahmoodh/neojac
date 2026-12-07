@@ -1,6 +1,6 @@
 ---
 name: building-a-game
-description: Use when making a game or anything that draws in a window of its own - a platformer, a shooter, a puzzle, a simulation, a visualiser - with raylib, as a neojac project that is one desktop program and one page in the browser from the same main.jac, laid out in layers, tested without a window, and run from neojac code's Apps card.
+description: Use when making a game or anything that draws in a window of its own - a platformer, a shooter, a puzzle, a simulation, a visualiser - with raylib, as a neojac project that is one desktop program and one page in the browser from the same main.jac, laid out in layers, tested without a window, and run from neojac code's Apps card. For a game on a canvas in the browser with a server (accounts, scores), use building-a-web-game.
 ---
 # Building a game
 
@@ -11,8 +11,9 @@ animation", "a simulation I can see", "a level editor". The game is a neojac pro
 `main.jac` is a desktop program and a page in the browser, drawn with
 [raylib](../../library/raylib.md) (`neojac docs raylib`).
 
-For a page of forms, lists and buttons use `pages-and-components` instead, and for a server use
-`building-an-app`.
+For a page of forms, lists and buttons use `pages-and-components` instead, for a server use
+`building-an-app`, and for a game on a canvas in the browser with a server (accounts, a
+leaderboard) use `building-a-web-game`.
 
 ## Before you start
 
