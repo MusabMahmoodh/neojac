@@ -333,11 +333,7 @@ neojac test: no test's name contains 'multiplies'
 
 Runners for another platform cannot run here, with one exception. `neojac test --target wasm32-wasi` builds each runner as a WebAssembly module and runs it on neojac's own Node, which is a WASI runtime (`rt/node/wasi.mjs`), each test as `neojac node <rt>/node/wasi.mjs --env NEOJAC_DIAGNOSTICS_TO=<file> --env NEOJAC_TEST_DIR=<directory> <runner>.wasm --test <name>` from the project's root (`<rt>` is neojac's runtime directory). The project's files are therefore the runner's, and the file a test's result is sent to and the test's own directory are named to it: a program run that way has only the environment it is told to be given.
 
-Nothing else needs installing. neojac has no Node for Windows yet, so there it stops:
-
-```text
-neojac: test: wasm32-wasi test runners run on neojac's Node, which Windows has none of; build one with `neojac test <module> -o <runner> --target wasm32-wasi`
-```
+Nothing else needs installing.
 
 For any other platform that is not this machine's, `neojac test` stops and says how to build a runner instead:
 

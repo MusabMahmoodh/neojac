@@ -166,7 +166,8 @@ which conforms to `transport.contract`'s `Transport`. It carries a `Request` and
 - **An address is claimed before anything else.** A program takes its address with `claim`
   before it sets data aside, opens it or starts the spaces it runs, so a copy that can't listen
   changes nothing. `CannotListen`'s `reason` is the system's own words where the system refused
-  the address (`Address already in use`), else what is wrong with it as written; the program
+  the address (`Address already in use`; Windows' are `Only one usage of each socket address ... is
+  normally permitted`), else what is wrong with it as written; the program
   says it in one line, with its own name, the address and the setting that chooses another
   ([Serving a space](server.md#the-shortest-server)).
 - **A `Claim` is the transport's own.** Each transport's is a class of its own that holds what it

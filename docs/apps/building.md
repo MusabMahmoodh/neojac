@@ -191,6 +191,10 @@ holds, as its app needs:
 | `spaces/<space>/` | The code of each cpython space it runs in its process |
 | `eco/web/spaces/<space>/` | The code of each node space it runs in its process, under its tree's packages, where Node resolves them from |
 
+On Windows the program is `<app>.exe` and its libraries are `.dll` files, and CPython's home is
+laid out as CPython lays one out there: `python315.zip` and `python315.dll` beside the program, and
+the project's Python packages in `Lib/site-packages/`.
+
 The launcher of a node or cpython space's `dist/<app>/` is a shell script on Linux and macOS. On
 Windows it is a program, `<app>.exe`, that
 runs the interpreter on the code beside it with the arguments it is given and ends with its
@@ -389,6 +393,11 @@ what the change reaches (above), then:
 | Changed only a page | Leaves the program running |
 | Failed | Prints the diagnostics and leaves what is running as it was |
 
+A build writes the artifact while the last one's program runs. On Windows, where a program that is
+running cannot be replaced or removed but can be renamed, the program and each library it loaded
+are first moved aside beside themselves, as `.<name>.<pid>.was`, and removed by a later build once
+no process runs them.
+
 - **What is watched.** Every file under the project's root but those in `dist/` there, and in any
   `.jac/`, `node_modules/` or `.git/`. neojac looks ten times a second. `jac.toml` and `jac.lock`
   are watched, so a package added with `neojac install --npm` is noticed as it is added.
@@ -555,4 +564,4 @@ one with it. An app that runs a space is refused `--under`, since what it answer
 | E5160 | An npm tree's packages are not installed as `jac.toml` and `jac.lock` say: `neojac install` |
 | `bundling site with vite` fails, with Vite's own error | The bundler's error: a file a module imports missing, a Vite plugin its configuration names not among the tree's packages |
 | `<app> can't start with the data it kept in ...` | The program's types changed under kept data ([An app's data](data.md)) |
-| `<app> can't listen on <address>: Address already in use` | Another program listens on its address: set `JAC_<APP>_LISTEN` ([Serving a space](server.md#the-shortest-server)) |
+| `<app> can't listen on <address>: Address already in use` (on Windows, `Only one usage of each socket address ... is normally permitted`) | Another program listens on its address: set `JAC_<APP>_LISTEN` ([Serving a space](server.md#the-shortest-server)) |
