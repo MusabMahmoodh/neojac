@@ -703,8 +703,9 @@ height = 600
   stopped, and `<app>: its server ended with status <n>` for any other status but 1, with which
   the server has said why itself.
 - Where the window cannot be shown, the app says why and ends with status 1.
-- Its artifact is `dist/<app>-<platform>`: one program, its pages inside it
-  ([Artifacts](building.md#artifacts)).
+- Its build is what its platform installs: a Debian package, a setup program or a disk image in
+  `dist/`, of its program with its pages inside it ([Installing a desktop app](installing.md)).
+  `neojac run` and `neojac dev` run the program itself.
 
 `[apps.<app>.window]`:
 

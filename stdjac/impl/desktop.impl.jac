@@ -27,7 +27,15 @@ impl show(path: str = "") {
     url = dev.rstrip("/") + page if dev != "" else f"http://{server.at}{page}";
     threading.Thread(target=lambda { server.watch(); }, daemon=True).start();
     try {
-        webwindow.show(url, win.title, win.width, win.height, win.min_width, win.min_height);
+        webwindow.show(
+            url,
+            win.title,
+            win.width,
+            win.height,
+            win.min_width,
+            win.min_height,
+            identifier=win.identifier,
+        );
     } except OSError as e {
         server.end();
         sys.stderr.write(f"this app's window cannot be shown: {e}\n");

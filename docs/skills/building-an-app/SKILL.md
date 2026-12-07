@@ -228,6 +228,13 @@ kill $API_PID
    An app of native spaces alone is one file: the sign-in pages at `/__jac/auth/` (a program's
    sign-in, mailed links), and any library's pages, are inside the program.
 
+   A desktop app (one that runs a browser space, or whose program calls `show()`) builds what its
+   platform installs instead: `dist/<app>-<platform>.deb` on Linux, `-setup.exe` on Windows (from
+   any system, with `--target windows-x86_64`), `.dmg` on macOS (on a Mac only). Give it
+   `name`, `identifier`, `version`, `publisher` and a square PNG `icon` of 1024 pixels under
+   `[apps.<app>]`; run it while you work with `neojac run`, which installs nothing
+   (`neojac docs installing`).
+
 ## What a correct result looks like
 
 - `neojac check api` prints nothing; `neojac run api` prints `listening on http://127.0.0.1:8301/`.

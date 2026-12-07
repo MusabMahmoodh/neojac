@@ -621,6 +621,10 @@
           "page": "apps/building.md"
         },
         {
+          "title": "Installing a desktop app",
+          "page": "apps/installing.md"
+        },
+        {
           "title": "stdjac",
           "page": "apps/stdjac.md"
         },

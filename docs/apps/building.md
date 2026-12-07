@@ -80,9 +80,9 @@ builds a program, and takes its options:
 
 | Option | For an app |
 |---|---|
-| `-o <out>` | Where the artifact is written instead of `dist/`: a file, or a directory where the app's [artifact](#artifacts) is one. One app's, read from the directory the command is run in |
+| `-o <out>` | Where the artifact is written instead of `dist/`: a file, or a directory where the app's [artifact](#artifacts) is one; a desktop app's package, setup program or disk image. One app's, read from the directory the command is run in |
 | `--release` | Inline more across the program's modules |
-| `--target <platform>` | Build the program for another platform, into `dist/<app>-<platform>` |
+| `--target <platform>` | Build the program for another platform, into `dist/<app>-<platform>`; a desktop app, what that platform installs, which for macOS is built on a Mac ([Installing a desktop app](installing.md)) |
 | `--cpu`, `--memory`, `--gui`, `--monitor` | As a program's build takes them |
 | `--emit-ir <file>` | Also write the program's LLVM IR. One app's |
 | `--verify-reuse` | Check each module an earlier build made against what its sources make now |
@@ -113,7 +113,9 @@ For each app, from its archwire:
    bakes into the program (below). Before it, it compiles the browser spaces of each library the
    program loads, stdjac's sign-in pages among them, and the program holds their files
    ([A package's browser spaces](archwire.md#a-packages-browser-spaces)).
-5. Assembles the artifact in `dist/`.
+5. Assembles the artifact in `dist/`. A desktop app's program is assembled in
+   `.jac/build/<app>/app-<platform>/`, and what its platform installs is made of it in `dist/`
+   ([Installing a desktop app](installing.md)).
 
 The work in between is in `.jac/build/<app>/` in the project, and a JavaScript space's in its npm
 tree's, `.jac/build/<app>/` in the tree's directory; compiled modules are in neojac's
@@ -170,7 +172,8 @@ where the call needs one and `x-jac-key` where it is the project's own.
 
 | The app | Its artifact |
 |---|---|
-| Native spaces, the pages they serve and a window | `dist/<app>-<platform>`: one program, with every page it serves or shows inside it |
+| Native spaces and the pages they serve | `dist/<app>-<platform>`: one program, with every page it serves inside it |
+| A window: a [desktop app](hosts.md#desktop-apps) | What its platform installs: `dist/<app>-<platform>.deb` on Linux, `dist/<app>-<platform>-setup.exe` on Windows, `dist/<app>-<platform>.dmg` on macOS ([Installing a desktop app](installing.md)). Its program, with every page it shows inside it, is in `.jac/build/<app>/app-<platform>/`, where `neojac run` and `neojac dev` run it |
 | Native spaces that run a cpython or node space, or use npm or Python packages, or load shared libraries | `dist/<app>-<platform>/`: the program `<app>` and what it reads, beside it |
 | One node space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its modules, Node and the project's npm packages |
 | One cpython space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its code with the pages it serves, CPython and its home |
@@ -313,7 +316,8 @@ process that was `neojac run` is the app's program from then on, with the same p
 and terminal. No process of neojac's stands between the app and whoever started it, so a signal
 sent to `neojac run` is sent to the app, the terminal's Ctrl-C reaches it once, and the status the
 process ends with is the app's own (143 in a shell for an app SIGTERM stopped). On Windows, which
-has no such call, the app is a child process `neojac run` waits for.
+has no such call, the app is a child process `neojac run` waits for, in a job object that ends it
+when `neojac run` ends, killed included.
 
 A serving app installs no handler for SIGINT or SIGTERM: either signal stops its program at once.
 The one exception is an app that is its container's first process, which Linux sends no signal it
@@ -330,7 +334,8 @@ What it has kept stays kept, since each call's changes are written when the call
 
 A script or a test that only runs an app, and has built it, can start the built program itself.
 It is `dist/<app>-<platform>` for an app that is one program, and
-`dist/<app>-<platform>/<app>` for one whose artifact is a directory (an app that serves pages):
+`dist/<app>-<platform>/<app>` for one whose artifact is a directory (an app that serves pages).
+A desktop app's `dist/` holds what its platform installs, so it is run with `neojac run`:
 
 ```sh
 neojac build web
@@ -424,7 +429,8 @@ no process runs them.
 - **Stopping.** Ctrl-C, or SIGINT or SIGTERM to `neojac dev`, stops the program, whole, and the
   dev server it started; `neojac dev` then exits with 128 plus the signal's number.
 - **`dist/`** holds the app's program as `neojac dev` built it, which does not carry the page a
-  dev server serves (below). `neojac build <app>` builds the artifact again with that page: it is
+  dev server serves (below). A desktop app's is in `.jac/build/<app>/app-<platform>/`, and `dist/`
+  is left as it was. `neojac build <app>` builds the artifact again with that page: it is
   not a build `neojac dev` made, and links the program again.
 
 ### A page from its bundler's dev server
@@ -524,6 +530,7 @@ local_users = true
 | Table | Keys | Page |
 |---|---|---|
 | `[apps.<app>]` | `profiles` | [Above](#several-arrangements-in-one-artifact) |
+| `[apps.<app>]` | A desktop app's `name`, `identifier`, `version`, `publisher` and `icon` | [Installing a desktop app](installing.md#what-names-the-app) |
 | `[apps.<app>.remote]` | A URL for each space the app reaches and does not run | [Crossings](crossings.md#where-the-other-space-is) |
 | `[apps.<app>.window]` | `title`, `width`, `height`, `min_width`, `min_height` | [Hosts](hosts.md#desktop-apps) |
 | `[spaces.<space>]` | `base`, `npm`, `files` | [UI plugins and bundlers](ui-bindings.md#choosing-a-spaces-plugins), [Packages](../toolchain/packages.md#which-tree-a-spaces-imports-use) |

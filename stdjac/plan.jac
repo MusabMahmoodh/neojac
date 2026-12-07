@@ -28,7 +28,8 @@ obj Window {
         height: int = 860,
         min_width: int = 640,
         min_height: int = 480,
-        page: str = "/";
+        page: str = "/",
+        identifier: str = "";
 }
 
 obj AppPlan {

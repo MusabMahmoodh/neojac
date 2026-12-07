@@ -1,6 +1,6 @@
 ---
 description: Every environment variable neojac reads, sets for the programs it runs, or that a program it built reads - NEOJAC_*, the names an app may not take, color and terminal variables, SDKROOT and the installer's - with what reads each and what it does.
-keywords: environment variables, NEOJAC_STORE, NEOJAC_CACHE_DIR, NEOJAC_CACHE_SIZE, NEOJAC_CONFIG_DIR, XDG_CONFIG_HOME, APPDATA, NEOJAC_TELEMETRY, NEOJAC_TELEMETRY_URL, DO_NOT_TRACK, CI, HOME, NEOJAC_PROGRESS_TO, NEOJAC_RECORD_TO, NEOJAC, NEOJAC_TEST_DIR, NEOJAC_SLOTS, NEOJAC_DIAGNOSTICS_TO, NEOJAC_EXE, NEOJAC_RUST_SYSROOT, NEOJAC_PORT_TO, NEOJAC_DEPENDENCY_DIGEST, NEOJAC_BIN_DIR, NEOJAC_BROWSE_SESSION, GITHUB_TOKEN, GH_TOKEN, NO_COLOR, FORCE_COLOR, CLICOLOR_FORCE, TERM, XDG_CACHE_HOME, LOCALAPPDATA, SDKROOT, JAC_GC, JAC_THREADS, JAC_APP
+keywords: environment variables, NEOJAC_SIGN_P12, NEOJAC_SIGN_AZURE_ENDPOINT, NEOJAC_NOTARY_KEY, NEOJAC_STORE, NEOJAC_CACHE_DIR, NEOJAC_CACHE_SIZE, NEOJAC_CONFIG_DIR, XDG_CONFIG_HOME, APPDATA, NEOJAC_TELEMETRY, NEOJAC_TELEMETRY_URL, DO_NOT_TRACK, CI, HOME, NEOJAC_PROGRESS_TO, NEOJAC_RECORD_TO, NEOJAC, NEOJAC_TEST_DIR, NEOJAC_SLOTS, NEOJAC_DIAGNOSTICS_TO, NEOJAC_EXE, NEOJAC_RUST_SYSROOT, NEOJAC_PORT_TO, NEOJAC_DEPENDENCY_DIGEST, NEOJAC_BIN_DIR, NEOJAC_BROWSE_SESSION, GITHUB_TOKEN, GH_TOKEN, NO_COLOR, FORCE_COLOR, CLICOLOR_FORCE, TERM, XDG_CACHE_HOME, LOCALAPPDATA, SDKROOT, JAC_GC, JAC_THREADS, JAC_APP
 ---
 # Environment variables
 
@@ -33,10 +33,21 @@ neojac needs no environment variable: a release carries its runtime, its toolcha
 | `NEOJAC_BROWSE_SESSION` | `browse` | The session a command is for, when it has no `--session` (else `default`) ([browse](../toolchain/browse.md#a-session)) |
 | `SDKROOT` | `cc`, `c++` for a macOS target | A macOS SDK whose headers, frameworks and libraries a compile and link use, instead of the macOS stubs neojac carries. `-isysroot` on the command line does the same |
 | `PATH` | The tools | `neojac node` and the Rust tools put their own directories first on it for the programs they start |
+| `NEOJAC_SIGN_P12`, `NEOJAC_SIGN_PASSWORD`, `NEOJAC_NOTARY_KEY`, `NEOJAC_NOTARY_KEY_ID`, `NEOJAC_NOTARY_ISSUER_ID` | `build` of a desktop app for macOS | The Developer ID certificate that signs the app, as a PKCS #12 file in base64, and its password; an App Store Connect API key (its `.p8` file's text), its ID and its issuer's, by which Apple notarizes it. All five or none ([Signing](#signing-an-app)) |
+| `NEOJAC_SIGN_AZURE_TENANT_ID`, `NEOJAC_SIGN_AZURE_CLIENT_ID`, `NEOJAC_SIGN_AZURE_CLIENT_SECRET`, `NEOJAC_SIGN_AZURE_ENDPOINT`, `NEOJAC_SIGN_AZURE_ACCOUNT`, `NEOJAC_SIGN_AZURE_PROFILE` | `build` of a desktop app for Windows | The app registration that may sign (its directory, its ID and a secret of its), the Azure Artifact Signing account's URI, the account and its certificate profile. All six or none ([Signing](#signing-an-app)) |
 
 A build records the state of each variable it read. A change to one, or setting one that was unset (even to an empty value), makes the next build run instead of finding itself up to date ([The build cache](../toolchain/cache.md#when-a-build-has-nothing-to-do)).
 
 The tools neojac carries read their own variables as they always do: `neojac python` reads CPython's (`PYTHONPATH`, `PYTHONMALLOC`, ...), `neojac install` passes pip's (`PIP_INDEX_URL`, `PIP_NO_INDEX`, ...) to pip, and `neojac node`, `npm` and `cargo` read theirs.
+
+### Signing an app
+
+A desktop app's build signs what it installs with what these variables give
+([Installing a desktop app](../apps/installing.md#signing)): given none of a platform's, it is
+unsigned (on macOS, signed ad hoc), and given some and not the rest, the build stops and names
+what is missing. A change to one makes the app's next build make what it installs again, but for
+the password and the client secret, of which the build keeps no trace: after changing one alone,
+remove what `dist/` holds of the app.
 
 ## Set by neojac for what it runs
 
