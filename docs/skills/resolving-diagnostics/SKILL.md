@@ -39,6 +39,24 @@ c3.jac:6:9: error[E1030]: Cart has no field 'totl'
 
 `neojac docs E1030` prints the message's template, what it means, a program that raises it and the fix. A code means one condition everywhere, so the entry applies whatever the message's details.
 
+The codes a new program meets most, what usually raises each, and its fix:
+
+| Code | What raises it | Fix |
+|---|---|---|
+| W3050 | A `# comment` | `neojac fmt --fix` deletes it, or moves it to `notes/<module>.md` where `[fmt]` says `notes = true`; say it in the commit message or the docs (step 6) |
+| W3051 | A docstring, or any string written as a statement | As W3050 |
+| W3055 | A function's body written in the module | `neojac fmt --fix` moves it into an `impl` in `impl/<module>.impl.jac` |
+| W3037 | `-> None` on a function or a method | Drop it, as `neojac fmt --fix` does: `def log(msg: str) {` |
+| E2087 | A declaration with `;` and no `impl`: often a module written again whole after `fmt --fix` had moved its bodies to `impl/<module>.impl.jac` | Write the body in the declaration, or an `impl` in the module or its annex; bodies `fmt --fix` moved are in the annex |
+| E0013 | A keyword as the name of a local, a parameter, a field or a method: `entry`, `by`, `here`, `flow`, `f32` | Another name, or a backtick before the keyword where the name is bound and wherever the bare word would be read as the keyword: `` `entry = 1; `` and ``print(`entry);``. After `.` and in a keyword argument the word is written bare (`neojac docs language/lexical-structure`) |
+| E1540 | In a browser space, a module only the native runtime provides, such as `math` | JavaScript's own `Math`, which needs no import: `Math.floor(x)`, `Math.hypot(a, b)`, `Math.PI` |
+| E1030 | A JavaScript method on a Jac value, such as `xs.push(v)` | The method Python's type has: `xs.append(v)` |
+| E1146 | A name wired into a module that never uses it | Remove the name from the wire in `archwire.jac`, or use it |
+| E2346 | A name of another module used with no wire bringing it in | Add the wire the message gives to `archwire.jac`; E2099 may follow, naming the `edge` rule to add |
+| W2001 | A name read before it is defined or imported, such as `JsNull` or `js_array` | Import it: `import from js { JsNull, js_array }`; or define it, or correct the spelling |
+| E1452 | One local bound to two types | Declare its type where it is first bound, the type that takes both or their union, or use a second name |
+| E2225 | `pass` | Leave the block empty: `{}` |
+
 ### 3. Fix the first error first
 
 neojac checks in phases (syntax, declarations, types and ownership, lint) and reports a later phase only once the earlier ones are clean. Within syntax, one mistake can produce several errors after it, and the parser notices a mistake where the next token is, often on the line after it:
