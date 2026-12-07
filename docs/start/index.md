@@ -25,7 +25,7 @@ Everything is a subcommand of `neojac`. `neojac` alone, or `neojac help` (`--hel
 | Group | Commands | What they do |
 |---|---|---|
 | Learn | `docs`, `skills` | Print this documentation, and playbooks for common tasks |
-| Build and run | `build`, `run`, `dev`, `check`, `test`, `fmt`, `port`, `precommit`, `launch` | Compile a program or a project's apps, run an app, work on one as it rebuilds, check for errors, run tests, format source, translate source in another language, check a commit, and launch an app on the hosting platform |
+| Build and run | `create`, `build`, `run`, `dev`, `check`, `test`, `fmt`, `port`, `precommit`, `launch` | Make a new project, compile a program or a project's apps, run an app, work on one as it rebuilds, check for errors, run tests, format source, translate source in another language, check a commit, and launch an app on the hosting platform |
 | Packages | `install`, `remove`, `absorb`, `packages`, `npm`, `npx` | A project's packages of every ecosystem, a repository's manifests taken into `jac.toml`, and npm on neojac's Node |
 | Runtimes and toolchains | `python`, `node`, `cc`, `c++`, `cargo`, `rustc`, `git`, ... | The CPython, Node, Clang and LLD, Rust and git that neojac carries |
 | Inspect | `lsp`, `query`, `browse`, `arch`, `parse`, `grammar`, `emit-js`, `emit-py` | The language server and its answers, a browser it drives, a project's architecture drawn, syntax trees, the grammar, and what a space compiles to |
