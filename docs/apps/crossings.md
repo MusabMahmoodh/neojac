@@ -351,7 +351,8 @@ page's own origin. So a page needs no URL and no CORS.
   token and without the deployment's key. Only the endpoints the page's modules are wired to are
   forwarded; any other path is 404. A stream's events are forwarded each as it comes.
 
-A desktop app serves its page from a loopback port of its own and forwards in the same way. A
+A desktop app's server serves its page from a loopback port of its own and forwards in the same
+way. A
 phone app's bundle carries the URLs and calls each space directly. Both take them from
 `[apps.<app>.remote]`.
 

@@ -49,7 +49,8 @@ heading, and `fmt --fix` moves what a comment or a docstring said there.
 
 1. **Declare a layer, a space and an app** in `archwire.jac` at the root. A layer groups
    modules for the edge rules between layers (step 5); a space holds modules on a host; an app
-   whose spaces have no `entry` serves them.
+   whose spaces have no `entry` serves them, and one with an `entry` serves when that code calls
+   `serve()` (`neojac docs hosts`).
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac

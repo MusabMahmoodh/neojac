@@ -212,8 +212,12 @@ An `entry` decides what the program does when it starts:
 
 - **A native, node or cpython space with an `entry`** makes its app a program that runs: the
   entry module's `with entry` block is its main code, and the program ends when that code does.
-- **An app whose spaces have no `entry`** serves: its program listens for calls of its spaces'
-  functions and walkers ([Serving a space](server.md)).
+  A native or cpython one serves when that code calls `serve()`, and a native one shows its page
+  in a window when it calls `show()` ([An app's program](hosts.md#an-apps-program)).
+- **An app whose spaces have no `entry`** has the entry its declaration implies: it serves, its
+  program listening for calls of its spaces' functions and walkers ([Serving a space](server.md)),
+  or, when it runs a browser space, shows it in a window
+  ([Desktop apps](hosts.md#desktop-apps)).
 - **A hermes space's `entry`** is the module whose `app` function is the phone app's root
   component.
 - **A browser space's `entry`** is optional. It is where the space's style sheets are imported, and

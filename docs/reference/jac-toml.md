@@ -575,7 +575,7 @@ Settings of one app of the project's `archwire.jac`, by the app's name, read whe
 | `[apps.<app>]` | `profiles` (list of strings, default `[]`) | The archwire profiles whose arrangements of the app its one artifact holds, `"default"` naming the unnamed `graph spaces` block. The program starts as the first until its user chooses another. A name that is no profile is E1274. See [Building apps](../apps/building.md#several-arrangements-in-one-artifact) |
 | `[apps.<app>]` | `name` (default: the app's name), `identifier` (default `app.jac.<app>`; E1289 where it is no application identifier), `version` (default `"1.0.0"`) | A phone app as its phone shows and installs it: the name under its icon, the identifier Android installs it under (as `dev.example.app`), and its version. See [UI plugins and bundlers](../apps/ui-bindings.md#expo) |
 | `[apps.<app>.remote]` | `<space> = "<URL>"` | Where each space the app reaches but does not run is served. A space the app reaches with no URL here is E1212. A deployment overrides it with `JAC_REMOTE_<SPACE>`. See [Crossings](../apps/crossings.md) |
-| `[apps.<app>.window]` | `title` (default: the app's name), `width` (1280), `height` (860), `min_width` (640), `min_height` (480) | The window of a desktop app (one whose `run` holds a browser space), its sizes in pixels |
+| `[apps.<app>.window]` | `title` (default: the app's name), `width` (1280), `height` (860), `min_width` (640), `min_height` (480) | The window of a desktop app (one whose `run` holds a browser space), and of an app whose program calls `show()`, its sizes in pixels |
 
 ## [android]
 

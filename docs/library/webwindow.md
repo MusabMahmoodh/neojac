@@ -38,7 +38,9 @@ with entry {
   the page sets one, and keeps `title` until it does.
 - `show` runs the desktop's event loop until the window closes, so it is called on the program's
   main thread, and nothing else of that thread runs meanwhile. A program that serves the page
-  it shows serves it from another process, as a desktop app does, or from another thread.
+  it shows serves it from another process, as a desktop app does (its window is the process that
+  was started, and its server a child of it, started before the window), or from another
+  thread.
 - The page is whatever the URL gives. A page the program itself serves is on a loopback
   address, which the web view takes as a secure context, as a browser does.
 - The window is not a browser: it has no address bar, no tabs and no way back. A page that needs

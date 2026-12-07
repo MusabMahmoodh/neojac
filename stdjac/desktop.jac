@@ -1,26 +1,41 @@
 import os;
-import signal;
+import socket;
 import subprocess;
 import sys;
+import threading;
 import webwindow;
-def:pub run_asked_window(title: str, width: int, height: int, min_width: int, min_height: int);
 
-obj:pub WindowProcess {
-    has proc: subprocess.Popen | None = None;
+glob DEV_PAGE: str = "JAC_DEV_PAGE",
+     DEV_FRAMED: str = "JAC_DEV_FRAMED",
+     SERVES_WINDOW: str = "JAC_SERVES_WINDOW",
+     SERVER_SAYS: float = 5.0,
+     SERVER_ENDS: float = 10.0;
 
-    def open(port: int);
-    def watch;
+obj Link {
+    has sock: any,
+        kept: bytes = b"";
+
+    def line -> str | None;
 }
 
-def relaunch;
-def close_window(number: int, frame: any);
+obj Server {
+    has child: subprocess.Popen,
+        link: Link | None,
+        at: str = "",
+        again: bool = False,
+        closing: bool = False,
+        gone: bool = False,
+        held: any = threading.Lock();
 
-glob _window: WindowProcess = WindowProcess(),
-     _window_host: bool = register_window_host(
-         WindowHost(
-             run_asked=run_asked_window,
-             open=lambda (port: int) { _window.open(port) },
-             watch=lambda { _window.watch() },
-             relaunch=lambda { relaunch() },
-         ),
-     );
+    def watch;
+    def end;
+}
+
+def:pub show(path: str = "");
+def started(app: str) -> Server;
+def heard(ear: any, token: str, child: subprocess.Popen) -> Link | None;
+def ended(app: str, status: int);
+def again_here;
+
+glob _shown: list[bool] = [],
+     _window_host: bool = register_window_host(WindowHost(show=lambda (path: str) { show(path); }));

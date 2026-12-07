@@ -69,8 +69,10 @@ Called without a session, `mine` fails (the server answers 500 and prints
 A function meant for anonymous callers uses `root.shared`; one that needs the caller's root is
 tagged `:prot`, which refuses anonymous callers before the function runs.
 
-A program that does not serve (one with an `entry`, or any program built outside an app) has one
-root, which `root` always is.
+A program that keeps no graph (one with an `entry`, or any program built outside an app) has one
+root, which `root` always is but in a call it serves: one with an `entry` that calls `serve()`
+gives each signed-in caller a root of their own, in memory, for as long as it runs
+([An app's program](hosts.md#an-apps-program)).
 
 ## What of the graph is in memory
 

@@ -279,7 +279,8 @@ The app's user chooses from a page, with `jacUseArrangement(name)`
 | `GET /__jac/app/arrangement` | `{"names": ["default", "local"], "current": "default", "chosen": false}`: the arrangements, the one this run is, and whether it was chosen. `names` is empty for an app with one arrangement |
 | `POST /__jac/app/arrangement` with `{"name": "local"}` | The same. The choice is kept. A name that is no arrangement is 400 `rejected` (`desk has no arrangement 'nope': it may be default, local`) |
 
-A desktop app then closes its window and starts again in its own place as the arrangement chosen
+A desktop app's server then ends, and its window closes and starts again in its own place as the
+arrangement chosen
 ([Hosts](hosts.md#one-program-with-a-server-or-without)). An app with no window is the arrangement
 chosen the next time it starts.
 
@@ -439,14 +440,14 @@ An app with no page a dev server serves runs as `neojac run` starts it, at its o
 |---|---|
 | `JAC_DEV_LISTEN` | Where the program listens, in place of its own address |
 | `JAC_DEV_SERVED` | The page space the dev server serves, of which the program answers nothing |
-| `JAC_DEV_PAGE` | The dev server's page, which a desktop app's window opens |
+| `JAC_DEV_PAGE` | The dev server's page, which a window `show()` opens shows in place of the server's own |
 
 Two more are for a tool that runs `neojac dev` and shows the app itself, as
 [`neojac code`](../toolchain/code.md#running-an-app) does:
 
 | Variable | Is |
 |---|---|
-| `JAC_DEV_FRAMED` | Set to anything: a desktop app opens no window of its own, and serves its page for the tool to frame |
+| `JAC_DEV_FRAMED` | Set to anything: `show()` opens no window and starts no server of its own, and the program serves its page itself, for the tool to frame |
 | `NEOJAC_DEV_TO` | A file `neojac dev` appends what it does to, a JSON object a line: `{"at": "building"}`, `{"at": "built", "changed": <bool>}` or `{"at": "failed"}` for each build, `{"at": "serving", "space": ..., "page": ...}` when a dev server starts, `{"at": "started", "listen": ...}` when the program does and `{"at": "ended", "status": <int>}` when it ends |
 
 ## Deployment values
