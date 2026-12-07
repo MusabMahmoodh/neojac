@@ -32,7 +32,14 @@ project keeps the rules every project keeps. If a `jac.toml` already there says
 `human_mode = true`, remove it and the `[check.lint]` `ignore` and `exclude` it allowed, run
 `neojac fmt --fix .` at the root and `neojac check` on its programs, and fix by hand what is left.
 
-Work in a clean checkout, so that `git status` shows exactly what a step changed.
+Work in a clean checkout, so that `neojac git status` shows exactly what a step changed. neojac
+carries git, as `neojac git`, with git's own commands, options and output
+(`neojac docs toolchain/git`): use it, and do not look for a `git` on the machine. **Every project
+is a git repository.** A directory that is in none, an unpacked archive, becomes one when it is
+absorbed: `neojac absorb` makes the repository, ignores `.jac/` in it, and lists `.git` in what it
+wrote. Commit there what was unpacked before you absorb (`neojac git init -b main`,
+`neojac git add -A`, `neojac git commit -m "As it was"`), so that the adoption is a change you
+can read and take back.
 
 ## Steps
 
@@ -58,12 +65,12 @@ Read three things in what it prints:
 
 ```sh
 neojac absorb
-git status --short
+neojac git status --short
 ```
 
 It writes `jac.toml`, `jac.lock` where a lock neojac's engines read was there, `archwire.jac`, and
 the lines of `.gitignore` for the manifests it now writes. Each manifest is the same bytes as
-before, so `git diff` on one shows nothing, with two exceptions it tells you of: a
+before, so `neojac git diff` on one shows nothing, with two exceptions it tells you of: a
 `package.json` whose `pnpm.overrides` it rewrote as npm's (listed under `rewritten`), and one
 with a `workspace:` link, which npm is given as a range. If a step fails, every file is as it was.
 
@@ -160,8 +167,9 @@ Only once every step above holds, and only where the maintainers mean neojac to 
 from now on:
 
 ```sh
-git rm --cached pyproject.toml Cargo.toml     # the command absorb printed: neojac writes these now
-git add -A                                    # the moves into replaced-by-neojac/
+neojac git rm --cached pyproject.toml Cargo.toml     # the command absorb printed: neojac writes these now
+neojac git add -A                                    # the moves into replaced-by-neojac/
+neojac git commit -m "Build with neojac"
 ```
 
 absorb has already moved what `jac.toml`, `jac.lock` and the record stand in for into
@@ -205,8 +213,10 @@ each ported file's place.
 ## What a correct result looks like
 
 - `neojac absorb --check` and `neojac absorb` name the same trees.
-- `git status --short` shows `.gitignore` modified and `jac.toml`, `archwire.jac` (and `jac.lock`)
-  new, and nothing else.
+- `neojac git status --short` shows `.gitignore` modified and `jac.toml`, `archwire.jac` (and
+  `jac.lock`) new, and nothing else.
+- No command warns with W2083: the project is in a repository, the one it was in or the one
+  absorb made.
 - `neojac test` passes the tests the repository's own run passes, for each Python project.
 - A second `neojac absorb` prints `nothing changed`.
 - `neojac arch` draws the project, with one layer, `all`.
