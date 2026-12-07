@@ -406,8 +406,12 @@ no process runs them.
   `archwire.jac` that cannot be read. While it stays wrong, each build shows it again.
 - **`--fresh`** applies to the first start only ([An app's data](data.md#a-fresh-start)).
 - **A program that ends** is reported with its status, and starts again at the next change.
-- **Stopping.** Ctrl-C, or SIGINT or SIGTERM to `neojac dev`, stops the program and the dev server
-  it started; `neojac dev` then exits with 128 plus the signal's number.
+- **The program is stopped whole.** What the program started (a desktop app's server, a helper of
+  its own) is stopped with it, and the program starts again only once all of it has ended, so a
+  new run never finds its address still held by the last. On Linux and macOS the program runs as
+  a process group of its own, and on Windows in a job object.
+- **Stopping.** Ctrl-C, or SIGINT or SIGTERM to `neojac dev`, stops the program, whole, and the
+  dev server it started; `neojac dev` then exits with 128 plus the signal's number.
 - **`dist/`** holds the app's artifact as built, but for a page a dev server serves (below),
   whose copy there stays as the last `neojac build` left it.
 

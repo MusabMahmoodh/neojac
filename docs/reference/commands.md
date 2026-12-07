@@ -203,7 +203,7 @@ neojac dev <app> [<option>...] [-- <argument>...]
 | `--place <directory>` | The place the program is for: the directory whose jac.toml provides the plugin of each abstraction the project leaves open (default: this machine, each abstraction's standard plugin) |
 | `-- <argument>...` | What follows is the app's own command line |
 
-Run from a project's root. The app is built and started, and from then on a change to a file of the project builds again what the change reaches. The app's program is started again only when what it is made from changed; a build that fails says why and leaves what is running as it is.
+Run from a project's root. The app is built and started, and from then on a change to a file of the project builds again what the change reaches. The app's program is started again only when what it is made from changed, once it and every process it started have ended; a build that fails says why and leaves what is running as it is.
 
 An app's page is served by its bundler's dev server instead of a bundle, when the bundler has one, so a page edit is one compile, which the open page then shows by itself. The page is at `--listen`, and what it asks of the app goes on to the app's program.
 
