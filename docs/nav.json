@@ -1012,7 +1012,7 @@
               "page": "reference/diagnostics/e22-3.md"
             },
             {
-              "title": "E2240 to E2347: imports in code, a place's plugins, a project's own abstractions, defaults, JavaScript classes, unions, bit-fields, crates, comptime if, Python names, quoted paths, JavaScript's faces, classes over values, TypeScript faces, C tags, C++ bases and a package's browser spaces, a name used without its wire, a relative base an app serves",
+              "title": "E2240 to E2355: imports in code, a place's plugins, a project's own abstractions, defaults, JavaScript classes, unions, bit-fields, crates, comptime if, Python names, quoted paths, JavaScript's faces, classes over values, TypeScript faces, C tags, C++ bases and a package's browser spaces, a name used without its wire, a relative base an app serves, asm bodies, bare spaces, what a C function needs of the processor",
               "page": "reference/diagnostics/e22-4.md"
             },
             {
@@ -1032,7 +1032,7 @@
               "page": "reference/diagnostics/e51.md"
             },
             {
-              "title": "E5173 to E5273: what a host makes, JSX, C calling Jac, a package that is no program, Rust and C++ instances, a class body's try, a surrogate pair, an extension's links and entries, a space with no bundler, React's names under the dom form",
+              "title": "E5173 to E5275: what a host makes, JSX, C calling Jac, a package that is no program, Rust and C++ instances, a class body's try, a surrogate pair, an extension's links and entries, a space with no bundler, React's names under the dom form, what an assembler does not take",
               "page": "reference/diagnostics/e51-2.md"
             },
             {
