@@ -163,7 +163,7 @@ The headless shell draws WebGL in software, so a screenshot shows it on a machin
 
 `get` waits for its element as an action does, for it to be in the page; `is` answers at once.
 
-A selector's element is found and read in one document, so a page that loads again between a command's finding it and its reading it is never read in part. A read whose document goes while it is answered is made again in the document that is then there, up to the [timeout](#waiting). What `open`, `reload`, `back` and `forward` print is read the same way, from a document that has loaded: a page that loads itself again as it is opened (one that does so when its address's fragment changes) is not an error.
+A selector's element is found and read in one document, so a page that loads again between a command's finding it and its reading it is never read in part. An element of a page that is still arriving is read once the page has sent what follows it, or has come to its end: until then what is in the page may be only the element's beginning, and a `get` whose [timeout](#waiting) passes first fails and says the element is still arriving. `is` and `wait` go by what is there. A read whose document goes while it is answered is made again in the document that is then there, up to the [timeout](#waiting). What `open`, `reload`, `back` and `forward` print is read the same way, from a document that has loaded: a page that loads itself again as it is opened (one that does so when its address's fragment changes) is not an error.
 
 ## Waiting
 
