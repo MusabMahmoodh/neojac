@@ -170,7 +170,8 @@ tag is checked as a call is:
 What is written between a component's tags is its `children` parameter.
 
 Props keep their Jac types: a `dict` passed as a prop is a `dict` in the component, not a
-JavaScript object. A function passed as a prop is one JavaScript can call too (a library that
+JavaScript object. What a `dict` becomes where it crosses into JavaScript is in [JavaScript in a
+browser space](browser-js.md#what-a-dict-and-a-list-become). A function passed as a prop is one JavaScript can call too (a library that
 calls what it finds on an element calls it), and an `async` one passed where
 `Callable[[str], Coroutine[any, any, None]]` is declared runs its coroutine when called.
 

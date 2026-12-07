@@ -201,6 +201,7 @@ A second `neojac build web` with nothing changed runs nothing and says the app i
 | [Files](files.md) | `File`, bytes kept outside the graph: a node's field, a page's file input, `@accepts`, when a file goes | `neojac docs File` |
 | [Pages](pages.md) | Routes from `pages/`, layouts, the entry, `@jac/runtime` | `neojac docs pages` |
 | [Components and JSX](components.md) | JSX, state with `has`, effects, hooks, what a component may not do | `neojac docs component` |
+| [JavaScript in a browser space](browser-js.md) | The browser's globals, JavaScript objects and arrays, what a dict becomes, numbers, `window`, promises and `js_promise`, a frame loop, `JsNull` | `neojac docs apps/browser-js` |
 | [UI plugins and bundlers](ui-bindings.md) | The `ui` plugins (React, Preact, Solid, React Native, `none`) and the `bundler` plugins (Vite, Expo); a project's own | `neojac docs apps/ui-bindings` |
 | [Hosts](hosts.md) | What each host runs, reaches and refuses; desktop apps, their arrangements and local users; phone apps | `neojac docs host` |
 | [Building apps](building.md) | `neojac build` and `run`, artifacts, several arrangements in one artifact, incremental builds, deployment values | `neojac docs apps/building` |
