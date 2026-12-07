@@ -178,7 +178,7 @@ graph import {
     reply ++> app | auth | files { json_ok }
     routes ++> app { route_answer, route_of, routes }
     schedule ++> app { scheduled, start_schedule }
-    static_files ++> app { held_file, static_file }
+    static_files ++> app { carried_file }
     signing_parts ++> [
         pages.check { Said, again_on_new_link, mailed_token, reason },
         pages.device { Said, reason },

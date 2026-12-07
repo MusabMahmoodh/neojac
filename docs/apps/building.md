@@ -170,11 +170,10 @@ where the call needs one and `x-jac-key` where it is the project's own.
 
 | The app | Its artifact |
 |---|---|
-| Native spaces only | `dist/<app>-<platform>`: one program |
-| Native spaces that serve pages, or run a cpython or node space, or use npm or Python packages, or load shared libraries | `dist/<app>-<platform>/`: the program `<app>` and what it reads, beside it |
+| Native spaces, the pages they serve and a window | `dist/<app>-<platform>`: one program, with every page it serves or shows inside it |
+| Native spaces that run a cpython or node space, or use npm or Python packages, or load shared libraries | `dist/<app>-<platform>/`: the program `<app>` and what it reads, beside it |
 | One node space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its modules, Node and the project's npm packages |
 | One cpython space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its code, CPython and its home |
-| A browser space it runs (a desktop app) | `dist/<app>-<platform>/`: the program and the pages |
 | One hermes space | `dist/<app>/`: the phone app's bundles, as Expo exported them |
 
 `<platform>` is the machine's: `macos-aarch64`, `linux-x86_64` and so on. A program's directory
@@ -184,7 +183,6 @@ holds, as its app needs:
 |---|---|
 | `<app>` | The program |
 | `libgeom.dylib`, `libhalf.so` | Each shared library the program loads from beside itself: a C module built `shared`, and a library of the project's own that an import names (built with `neojac cc`) |
-| `pages/<space>/` | Each browser space of the project it serves, as its bundler wrote it |
 | `lib/python315.zip` | CPython's standard library, compressed |
 | `lib/python3.15/site-packages/` | The project's Python packages |
 | `eco/web/package.json`, `eco/web/node_modules/` | The packages of an npm tree its code requires (here the tree `eco/web`), with their production dependencies, where the tree is in the project |
@@ -203,15 +201,27 @@ platforms.
 
 ### What the artifact holds
 
-A library's pages go where the library's code goes: inside the program that loaded it. The
-browser spaces of the libraries an app's program loads (stdjac's sign-in pages, at `/__jac/auth/`,
-and a library's own, [A package's browser spaces](archwire.md#a-packages-browser-spaces)) are
-compiled into the program as its files, and served from it, so an app of native spaces alone stays
-one program. Only the project's own browser spaces are files beside it, in `pages/`.
+An app's pages are inside its program. Every browser space it serves or shows in its window, as
+its bundler wrote it (the document, the code, the style sheets, the fonts and images, a wasm
+space's module and the files `jac.toml` lists for the space), and the browser spaces of the
+libraries the program loads (stdjac's sign-in pages, at `/__jac/auth/`, and a library's own,
+[A package's browser spaces](archwire.md#a-packages-browser-spaces)), are linked into the program
+as read-only data, and the program answers a page's files from there. So an app of native spaces
+is one file however many pages it has, and a page is answered as its bundler wrote it, byte for
+byte, from wherever the program is put.
 
-Copy the directory to a machine of that platform and run the program; nothing else is needed
-there. When an app's artifact changes from a single program to a directory (it starts serving a
-page, say), the build removes the other form.
+The files are linked into the program, not stuck on after it: a program signed after it is built
+(on macOS, and on Windows) is signed with its pages. A change to a page's source bundles that page
+again and links the program again; its code is not compiled again. The files are not read into
+memory when the program starts: the system maps them with the program, and a file is answered
+from there when it is asked for.
+
+An app whose program runs a cpython space alone carries its library pages in its code's tree,
+`@app/@jac/pages/`, which only that program reads.
+
+Copy the artifact to a machine of that platform and run the program; nothing else is needed
+there. When an app's artifact changes from a single program to a directory (it starts running a
+cpython space in its process, say), the build removes the other form.
 
 ## Several arrangements in one artifact
 
@@ -390,8 +400,8 @@ what the change reaches (above), then:
 
 | The build | `neojac dev` |
 |---|---|
-| Changed what the app's program is or loads as it starts | Stops the program and starts it again |
-| Changed only a page | Leaves the program running |
+| Changed what the app's program is or loads as it starts, or a page it carries | Stops the program and starts it again |
+| Changed only the page a dev server serves (below) | Leaves the program running |
 | Failed | Prints the diagnostics and leaves what is running as it was |
 
 A build writes the artifact while the last one's program runs. On Windows, where a program that is
@@ -412,15 +422,17 @@ no process runs them.
   a process group of its own, and on Windows in a job object.
 - **Stopping.** Ctrl-C, or SIGINT or SIGTERM to `neojac dev`, stops the program, whole, and the
   dev server it started; `neojac dev` then exits with 128 plus the signal's number.
-- **`dist/`** holds the app's artifact as built, but for a page a dev server serves (below),
-  whose copy there stays as the last `neojac build` left it.
+- **`dist/`** holds the app's program as `neojac dev` built it, which does not carry the page a
+  dev server serves (below). `neojac build <app>` builds the artifact again with that page: it is
+  not a build `neojac dev` made, and links the program again.
 
 ### A page from its bundler's dev server
 
 An app's page is served by its bundler's dev server instead of being bundled, when the bundler has
 one. The shipped `vite` and `expo` bundlers do; [a project's own](ui-bindings.md#a-projects-own-bundler)
 does when its plugin names a `serve` script. The page served is the space whose `base` is `/`, else the first the
-app serves; its other pages are bundled, and served by the program, as in the built app.
+app serves; its other pages are bundled, and carried and served by the program, as in the built
+app. The program `neojac dev` builds does not carry the page the dev server serves.
 
 - **Where things are.** The dev server listens at `--listen` (`127.0.0.1:8000` without it), and
   the app's program at a free port of its own. `--listen` takes an address with its port, or a
@@ -443,7 +455,7 @@ An app with no page a dev server serves runs as `neojac run` starts it, at its o
 | Variable | Is |
 |---|---|
 | `JAC_DEV_LISTEN` | Where the program listens, in place of its own address |
-| `JAC_DEV_SERVED` | The page space the dev server serves, of which the program answers nothing |
+| `JAC_DEV_SERVED` | The page space the dev server serves, which the program does not carry and of which it answers nothing |
 | `JAC_DEV_PAGE` | The dev server's page, which a window `show()` opens shows in place of the server's own |
 
 Two more are for a tool that runs `neojac dev` and shows the app itself, as
@@ -548,8 +560,10 @@ An app of pages alone (one that runs no space) is built for the path another pro
 it under with `--under <path>`: each page the app serves is served below that path, a space whose
 `base` is `/` at the path itself and one at `/admin/` at `<path>admin/`, a package's pages too. Its
 documents name their files there, so the files are served as they are. Since another program
-serves them, the artifact is the pages alone, a directory of each under `pages/`
+serves them, the artifact is the pages alone, as files, a directory of each under `pages/`
 (`dist/game-<platform>/pages/<space>/`), and the app has no program of its own: none is built.
+This is the one build whose pages are files: every app with a program carries its pages inside
+it.
 
 ```sh
 neojac build game --under /play/7/   # the page at /play/7/, a space at /admin/ at /play/7/admin/

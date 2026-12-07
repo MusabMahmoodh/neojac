@@ -299,15 +299,7 @@ impl dispatch(r: Request, caller: str, trusted: bool) -> Response {
         rest = r.path
             if g.base == "/"
             else r.path[len(g.base):] if len(r.path) > len(g.base) else "/";
-        if g.held {
-            return held_file(g.space, rest, g.headers, g.routes);
-        }
-        return static_file(
-            os.path.join(os.path.dirname(sys.executable), "pages", g.space),
-            rest,
-            g.headers,
-            g.routes,
-        );
+        return carried_file(g.space, rest, g.headers, g.routes);
     }
     return Response(status=404, ctype="text/plain", body=b"not found");
 }

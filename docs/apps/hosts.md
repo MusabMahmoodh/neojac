@@ -703,7 +703,8 @@ height = 600
   stopped, and `<app>: its server ended with status <n>` for any other status but 1, with which
   the server has said why itself.
 - Where the window cannot be shown, the app says why and ends with status 1.
-- Its artifact is `dist/<app>-<platform>/`: the program and `pages/<space>/`.
+- Its artifact is `dist/<app>-<platform>`: one program, its pages inside it
+  ([Artifacts](building.md#artifacts)).
 
 `[apps.<app>.window]`:
 

@@ -113,9 +113,9 @@ until grep -q "listening on" api.log; do kill -0 $API_PID || break; sleep 1; don
 kill $API_PID           # SIGTERM: the server stops at once; what it kept stays kept
 ```
 
-The process is the program in `dist/`: `dist/api-<platform>` while the app is native code only,
-`dist/api-<platform>/api` once it serves pages or uses Python or npm packages (`neojac build`
-prints the path). `ps` names it by that file, never `neojac`. Stop it by the id you kept, not by a
+The process is the program in `dist/`: `dist/api-<platform>` while the app is native code and its
+pages, which are inside the program, and `dist/api-<platform>/api` once it uses Python or npm
+packages (`neojac build` prints the path). `ps` names it by that file, never `neojac`. Stop it by the id you kept, not by a
 name: `pkill -f <pattern>` can match the shell that runs it. A job a script starts with `&`
 ignores SIGINT, so use `kill`'s default, SIGTERM.
 
