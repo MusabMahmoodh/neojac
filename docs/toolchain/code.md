@@ -1,6 +1,6 @@
 ---
 description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS, Linux and Windows - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, its apps run where they can be seen, and neojac's documentation beside them, dark or light; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
-keywords: code, workbench, viewer, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
+keywords: code, workbench, viewer, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, new project, make this a repository, git init, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
 
@@ -70,9 +70,25 @@ with where it is, and under every one but this the sessions it last kept.
   and the page goes to it when it is up. What it started ends with it, however it ends.
 - **A directory is opened by its full path,** typed at the foot of the list: a project, or a
   directory that is none yet.
+- **New project makes one,** as [`neojac create`](projects.md#making-a-project-neojac-create)
+  does: you give its name and the directory it is made in, which starts as the one that holds
+  this project. It is a directory of that name with one module that runs, a git repository with
+  its first commit, and the page goes to it. What `neojac create` refuses is refused here in
+  the same words, with nothing made: a name its app could not be run by, a directory that is a
+  project already or that holds source.
+- **Where git has no name and email for you on the machine, New project asks for them,** as
+  the command does on a terminal. They are kept in git's settings for your account, and asked
+  for once. Nothing is made until both are answered.
 - **The list is neojac's own,** `projects.json` in its configuration directory, beside the
   address of each `neojac code` that is running (`code/`), which only you can read: an address
-  carries its page's key. A hosted workspace is one project, and lists none.
+  carries its page's key. A hosted workspace is one project, and lists none, and makes none.
+
+**A project in no git repository is said so,** at the foot of the pane of sessions: a session's
+checkpoints, and Undo with them, are kept in the project's repository
+([W2083](../reference/diagnostics/w00-w20.md#w2083)). **Make this a repository** there runs
+`neojac git init` in the project and adds what a build writes (`.jac/`, `dist/`) to its
+`.gitignore`. It makes no commit: what the first commit holds is yours to say. Opening a
+directory still writes nothing; this is written when you ask for it.
 
 ## In a window of its own
 
