@@ -1,6 +1,6 @@
 ---
 description: The webwindow module, which shows pages in windows of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - each with the menus the program declares, tells a page what was chosen, keeps where a window was, and asks for a directory with the desktop's chooser.
-keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.Window, webwindow.Menu, webwindow.Item, webwindow.run, webwindow.later, webwindow.quit, webwindow.choose_directory, menu bar, menus, menu item, accelerator, keyboard shortcut, mnemonic, several windows, second window, window position, window size, zoom, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
+keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.Window, webwindow.Menu, webwindow.Item, webwindow.run, webwindow.later, webwindow.quit, webwindow.choose_directory, menu bar, menus, menu item, menu key, keyboard shortcut, mnemonic, several windows, second window, window position, window size, zoom, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
 ---
 # Windows that show pages
 
