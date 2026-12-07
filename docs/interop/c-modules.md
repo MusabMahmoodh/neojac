@@ -1575,6 +1575,10 @@ double shapes_jac_scaled(double x, int32_t *calls) {
   `int64_t twice_with(int64_t (*)(int64_t), int64_t);` in the header, and calls what C passed
   as C's function, `f(f(x))`. `ptr(f)` is the address C passed (see
   [Callbacks](c-libraries.md#callbacks)).
+- **An exception a named function raises** cannot reach C. The function returns 0 (a float
+  function 0.0) and the exception's traceback is printed on standard error. Called while a
+  callback's exception waits for C to return, it runs as at any other time, and leaves that
+  exception to be raised ([A callback that raises](c-libraries.md#a-callback-that-raises)).
 - **A header beside a Jac module of its stem** (`cpu.h` beside `cpu.jac`) is that module's face to
   C: a C use of a name it declares is a use of the Jac module. This is how a C file that
   [`neojac port`](../toolchain/port.md#in-a-project) made Jac is still called by the C of its

@@ -532,7 +532,7 @@ neojac absorb [<directory>] [--check | --record] [--json]
 | `--record` | Run each Python project's own build, and the node-gyp build of each npm tree with a binding.gyp, with the toolchain's tools recording, and write what it built: each extension module, made from a crate or from C, as [extensions], what its wheel holds, as [wheel], and in archwire.jac the space that holds the project and the package that ships it. The build's own files are put back from replaced-by-neojac/ for the run |
 | `--json` | Print what it found, and what it wrote, as data |
 
-Takes the manifests a directory holds into the jac.toml of the project it is in, each as a table named by its directory: a package.json with its package-lock.json ([npm]), a pyproject.toml ([pypi]), a Cargo.toml with its Cargo.lock ([cargo]) and a cmodule.toml ([c]). neojac writes each where it stands from then on, and no source moves. A directory with no jac.toml in it or above it becomes a project.
+Takes the manifests a directory holds into the jac.toml of the project it is in, each as a table named by its directory: a package.json with its package-lock.json ([npm]), a pyproject.toml ([pypi]), a Cargo.toml with its Cargo.lock ([cargo]) and a cmodule.toml ([c]). neojac writes each where it stands from then on, and no source moves. A directory with no jac.toml in it or above it becomes a project, and one in no git repository is made one, with .jac/ ignored.
 
 Which manifests are the project's is each ecosystem's own answer. The first manifest of an ecosystem met from the top is a tree, and under it only the workspaces its own tool names are: npm's, cargo's, uv's. Any other manifest there, a fixture's or a template's, is data: its directory is listed in jac.toml's [project] exclude, and nothing under it is taken.
 
@@ -678,6 +678,25 @@ Its arguments, --help among them, are that program's own: `neojac cargo --help` 
 | `neojac cargo build --release` |  |
 
 Its guide: [interop/rust](../interop/rust.md) (`neojac docs interop/rust`).
+
+### `neojac git`
+
+Work with a git repository, with no git installed.
+
+```sh
+neojac git <command> [<argument>...]
+```
+
+Git's command line, on the libgit2 neojac carries: the commands a project's everyday work runs, with git's own options, output and exit statuses. A command or an option it does not have is refused, by name; none is taken to mean something else.
+
+Its arguments, --help among them, are that program's own: `neojac git --help` is its help.
+
+| Example | What it does |
+|---|---|
+| `neojac git status --short` |  |
+| `neojac git commit -am 'Fix the parser'` |  |
+
+Its guide: [toolchain/git](../toolchain/git.md) (`neojac docs toolchain/git`).
 
 ## Inspect
 
