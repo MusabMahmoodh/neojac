@@ -255,7 +255,7 @@ kill $API_PID
 | E0013 | An app, space or function named after a keyword | Rename it |
 | 500, server prints `` `root` is no one's here `` | A `:pub` endpoint reads `root` for an anonymous caller | Use `root.shared`, or tag it `:prot` |
 | `<app> can't start with the data it kept` | A node type changed under kept data | Default the new field, or `--fresh` |
-| `<app> can't listen on <address>: Address already in use` | Port taken | Set `JAC_<APP>_LISTEN` |
+| `<app> can't listen on <address>: Address already in use` (on Windows, `Only one usage of each socket address ...`) | Port taken | Set `JAC_<APP>_LISTEN` |
 
 ## Where to look things up
 

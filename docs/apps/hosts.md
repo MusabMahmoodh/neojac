@@ -1,6 +1,6 @@
 ---
 description: What each host runs, reaches and refuses - native, browser, wasm, node, cpython and hermes spaces, desktop apps in a window with their arrangements and local users, and phone apps - and the artifact each makes.
-keywords: host, hosts, native space, wasm space, node space, cpython space, hermes space, desktop app, phone app, apps.window, @jac/mobui, @jac/wasm_host, JAC_<SPACE>_CODE, local users, local user
+keywords: host, hosts, native space, wasm, wasm space, node space, cpython space, hermes space, desktop app, phone app, apps.window, @jac/mobui, @jac/wasm_host, JAC_<SPACE>_CODE, local users, local user
 ---
 # Hosts
 
@@ -501,7 +501,8 @@ module as Python source.
 An app that runs a cpython space alone is `dist/<app>/`: the launcher `dist/<app>/<app>`, and
 beside it `dist/<app>/@app/`, which holds the code (`@app/py/`, `@app/__main__.py`), CPython
 (`@app/python3.15`) and its home (the standard library compressed in `@app/lib/python315.zip`,
-the project's packages in `@app/lib/python3.15/site-packages`).
+the project's packages in `@app/lib/python3.15/site-packages`). On Windows the home is laid out as
+CPython's is there: `@app/python315.zip`, and the packages in `@app/Lib/site-packages`.
 
 ## Other hosts in a native app's process
 

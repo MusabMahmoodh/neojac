@@ -197,7 +197,8 @@ run game` as the same two from a terminal. Say plainly what you did not verify.
 ## What a correct result looks like
 
 - `neojac check` prints nothing, `neojac fmt --check .` passes, `neojac test` passes, and
-  `neojac build` writes `dist/game-<platform>` and `dist/page-<platform>/`.
+  `neojac build` writes `dist/game-<platform>` (`dist/game-<platform>.exe` on Windows) and
+  `dist/page-<platform>/`.
 - The page shows the game, a held arrow key moves the hero, and no error is in
   `neojac browse errors`.
 - `archwire.jac` has the three layers, the two spaces on one `main`, the two apps, and a wire
