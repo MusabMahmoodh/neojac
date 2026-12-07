@@ -761,12 +761,15 @@ neojac npx tsc --version
   `jac.toml`, they are npm as it is anywhere.
 - Node exports Node-API, Node's C++ API, V8's and libuv's (what their headers mark for export), as
   Node's own Windows build does. So the native addons packages ship load as they do on Node:
-  Node-API addons, and V8 addons built against the same C++ library, libc++. Their headers are
+  Node-API addons, and V8 addons built against the same C++ library, libc++ ([on
+  Windows](#platforms-and-size), those that find Node by a name it has there). Their headers are
   neojac's `lib/node/include/node/`, which a C module's table names `{lib}/node/include/node` and
   which neojac's own compilers read in its cache, beside the pages `neojac docs --path` names,
   whether or not they have been written out there; build one with
   [`neojac cc`](c-and-cpp.md) (`-shared -fPIC` on Linux,
-  `-bundle -undefined dynamic_lookup` on macOS). An addon of Node's C++ API and V8's (`node.h`,
+  `-bundle -undefined dynamic_lookup` on macOS, and on Windows `-shared -lnode` with `-L` naming
+  `lib/node/windows-x86_64/lib/`, beside those headers, where Node's import library is). An addon
+  of Node's C++ API and V8's (`node.h`,
   `v8.h`) builds with `neojac c++` as node-gyp builds one: in C++20, with the module's name
   defined.
 - A project's own addon is a C module's: `neojac absorb --record` writes its table from its
@@ -801,10 +804,32 @@ neojac node -e 'console.log(require("./hello.node").hello(14))'
 
 ## Platforms and size
 
-neojac carries Node for Linux (x86_64 and arm64) and macOS on Apple silicon. On Windows,
-`neojac node` says that neojac carries no Node. A program can import JavaScript only when it is built
-for the platform neojac runs on, with that platform's Node; a build for another platform refuses
-each such import (E5090).
+neojac carries Node for Linux (x86_64 and arm64), macOS on Apple silicon and Windows on x86_64. A
+program can import JavaScript only when it is built for the platform neojac runs on, with that
+platform's Node; a build for another platform refuses each such import (E5090).
+
+On Windows an addon finds Node's API by the module that exports it, where on Linux and macOS
+its names bind to whichever loaded library defines them. neojac's Node is there by both names
+addons look for:
+
+- `libnode.dll`, the name a shared Node has on Windows, which an addon built by GNU tools imports.
+  neojac loads Node as a library of that name, and `lib/node/windows-x86_64/lib/libnode.dll.a` is
+  its import library, which an addon built with `neojac cc` links (`-lnode`).
+- The program that loaded the addon, which on Node is `node.exe`: where the addons that node-gyp
+  and Rust's napi build with Microsoft's tools look. `neojac` exports every name Node exports,
+  each forwarded to `libnode.dll`. A program that imports from npm links Node and exports its
+  API itself.
+
+So a package's prebuilt Node-API addon loads there as on Node: rollup's, which vite bundles with,
+is one. What does not load or build there yet:
+
+- An addon of V8's C++ API that Microsoft's compiler built. neojac's Node is built by Clang with
+  mingw-w64 and exports its C++ names as that ABI spells them, which are not the names such an
+  addon imports.
+- An addon that imports `libnode.dll`, in a program that imports from npm: the program holds Node
+  itself and loads no library of that name. `neojac node` loads it.
+- A project's own addon, the C module's above: `neojac build` does not link it with Node's import
+  library yet.
 
 A program that imports JavaScript links Node, so it is large: over 100 MB.
 

@@ -27,7 +27,7 @@ Everything is a subcommand of `neojac`. `neojac` alone, or `neojac help` (`--hel
 | Learn | `docs`, `skills` | Print this documentation, and playbooks for common tasks |
 | Build and run | `build`, `run`, `dev`, `check`, `test`, `fmt`, `port`, `precommit`, `launch` | Compile a program or a project's apps, run an app, work on one as it rebuilds, check for errors, run tests, format source, translate source in another language, check a commit, and launch an app on the hosting platform |
 | Packages | `install`, `remove`, `absorb`, `packages`, `npm`, `npx` | A project's packages of every ecosystem, a repository's manifests taken into `jac.toml`, and npm on neojac's Node |
-| Runtimes and toolchains | `python`, `node`, `cc`, `c++`, `cargo`, `rustc`, ... | The CPython, Node, Clang and LLD, and Rust that neojac carries |
+| Runtimes and toolchains | `python`, `node`, `cc`, `c++`, `cargo`, `rustc`, `git`, ... | The CPython, Node, Clang and LLD, Rust and git that neojac carries |
 | Inspect | `lsp`, `query`, `browse`, `arch`, `parse`, `grammar`, `emit-js`, `emit-py` | The language server and its answers, a browser it drives, a project's architecture drawn, syntax trees, the grammar, and what a space compiles to |
 | About neojac | `help`, `version` | The commands, and the release |
 
@@ -68,7 +68,7 @@ The file is the executable, and inside it, compressed, everything the executable
 
 | Inside neojac | What it is |
 |---|---|
-| The executable's own code | The Jac compiler, with Clang, LLD, `rustc` and `cargo`: the tools below under their own command lines |
+| The executable's own code | The Jac compiler, with Clang, LLD, `rustc`, `cargo` and git: the tools below under their own command lines |
 | `rt/` | The runtime, as Jac source: the builtins, the standard library, `stdjac`. Every program is compiled with it |
 | `abstractions/`, `libraries/` | The abstractions a program speaks of, their standard plugins, and the libraries those are made with |
 | `docs/` | This documentation and the skills, which `neojac docs` and `neojac skills` print |
@@ -91,6 +91,7 @@ The tools are neojac itself, not separate installs:
 | `neojac node`, `neojac npm`, `neojac npx` | Node, and the npm it ships: a part of neojac the same way |
 | `neojac cc`, `neojac c++`, `neojac ar`, `neojac ld.lld`, ... | Clang and LLD, compiling C and C++ for any platform neojac builds for |
 | `neojac cargo`, `neojac rustc`, `neojac rustdoc` | The Rust toolchain, built against the same LLVM |
+| `neojac git` | Git's command line, on the libgit2 inside neojac: every project is a git repository, and none needs a git installed ([git](../toolchain/git.md)) |
 
 ## Platforms
 
