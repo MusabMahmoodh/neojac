@@ -638,9 +638,11 @@ height = 600
 | `min_width`, `min_height` | 640, 480 |
 
 The window is the platform's own web view, shown with the
-[`webwindow`](../library/webwindow.md) module: WKWebView on macOS, WebKitGTK 4.1 on Linux, WebView2 on Windows. On
-macOS the app has its icon in the Dock and its own menu bar while it runs, and quitting it there
-closes the window. Where the window cannot be shown the app says
+[`webwindow`](../library/webwindow.md) module: WKWebView on macOS, WebKitGTK 4.1 on Linux, WebView2 on Windows. It
+has that module's standard menus (Edit, View and Window), in the menu bar on macOS, where the app
+also has its icon in the Dock and quitting it closes the window, and in a bar of its own on Linux
+and Windows. It opens where it was and as large as it was when the app was last closed
+([webwindow](../library/webwindow.md#where-a-window-was)). Where the window cannot be shown the app says
 `this app's window cannot be shown:` with the reason, and ends with status 1:
 
 | Platform | Reasons |
