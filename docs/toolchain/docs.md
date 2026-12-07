@@ -1,6 +1,6 @@
 ---
-description: neojac docs and neojac skills - the map of the pages, a section, a page, what a word names, search, the pages served to a browser with --serve, --json, --path and --check, where the pages are, and listing, printing and installing skills.
-keywords: documentation, neojac docs, docs search, skill, skills install, SKILL.md, nav.json
+description: neojac docs and neojac skills - the map of the pages, a section, a page, what a word names, search, the pages read in neojac code, the pages written as HTML for a site with --html, --json, --path and --check, where the pages are, and listing, printing and installing skills.
+keywords: documentation, neojac docs, docs search, docs --html, skill, skills install, SKILL.md, nav.json
 ---
 # docs and skills
 
@@ -13,7 +13,7 @@ neojac docs language/walkers    # one page
 neojac docs visit               # the page that defines a word
 neojac docs E1307               # what an error code means, and the fix
 neojac docs search edge filter  # the pages that mention a text
-neojac docs --serve             # the pages, in a browser
+neojac docs --html site/docs    # the pages as HTML, for a site to serve
 neojac skills                   # the skills
 ```
 
@@ -148,21 +148,68 @@ Each result is the page, its title, and the line that holds most of the words, w
 
 ## In a browser
 
-`neojac docs --serve` serves the same pages to a browser, and prints where:
+[`neojac code`](code.md#the-docs) shows the same pages beside a project: **Docs** in its top bar
+opens them in place of the picture, with the map beside the page and one box that searches the
+pages and answers a word.
 
-```text
-The documentation is at http://127.0.0.1:8091/
+## As a site: --html
+
+`neojac docs --html <dir>` writes the pages for a web site to serve, and exits:
+
+```sh
+neojac docs --html site/docs
+neojac docs --html site/docs --under /reference   # the links to a page under another path
 ```
 
-- **A page reads as it is written.** Its headings, tables, lists and code are HTML, and a link to another page, or to a heading of one, goes there.
-- **Jac code is colored by neojac's own lexer.** A keyword, a string, a number and a comment are what the compiler takes them for. An example that shows a lexical error is left plain.
-- **The map is beside the page**, by `nav.json`'s sections, with the page being read marked.
-- **One box searches and looks up.** Typing shows the pages that mention the text, as `docs search` finds them, each at the heading it matched. When the text is a word `neojac docs <word>` answers with a page (a code, a keyword, a command's guide, a rule), what defines it is the first result. Enter goes to the first result, and Escape clears the box.
-- **The page loads nothing from anywhere else.** Its code is a Jac program, compiled for the browser when neojac is built, and it is served from the same address as the pages.
+```text
+259 pages are written as HTML in site/docs
+```
 
-`neojac docs <page | word> --serve` opens at that page, or at what defines the word: `neojac docs E1307 --serve` prints the address of that code's entry. A word that names nothing is the error it is without `--serve`.
+It writes, under `<dir>`, nothing but:
 
-`--listen <address | port>` says where it serves (`127.0.0.1:8091` when not given; port 0 is any free port). A port alone is that port at `127.0.0.1`: `--listen 9091`. It serves until it is interrupted, and opens no browser: open the address in one, or have [`neojac browse`](browse.md) do it. The pages are read once, when it starts.
+- **`<page>.html` for each page**: the page's article as HTML, with no document around it, for the
+  site to put in its own (`language/walkers.html`, `start/index.html`). Its headings carry their
+  ids, its Jac is colored by neojac's own lexer as `<span>`s of the classes `k` (a keyword), `s` (a
+  string), `n` (a number), `c` (a comment) and `t` (a tag), and each link to another page is written
+  under `--under` (`/docs` when not given): `/docs/language/walkers`, and into a page
+  `/docs/language/walkers#spawning`. A link within the page is the heading's id alone,
+  `#spawning`.
+- **`nav.json`**, what a site needs to show and search the pages without neojac:
+
+```json
+{
+  "home": "start/index",
+  "sections": [
+    {
+      "title": "Start here",
+      "pages": [
+        {
+          "page": "start/index",
+          "title": "What neojac is",
+          "description": "What neojac is, what one download contains, ...",
+          "headings": [{"id": "one-command", "text": "One command", "level": 2}]
+        }
+      ]
+    }
+  ],
+  "words": {
+    "E1307": {"page": "reference/diagnostics/e13-1", "sect": "e1307", "says": "The diagnostic's entry"},
+    "visit": {"page": "language/visit", "sect": "", "says": "The page that defines it"}
+  }
+}
+```
+
+| Field | Says |
+|---|---|
+| `home` | The first page of the map |
+| `sections` | The map's sections in order, a section within another after it, then `Other pages` when a page is in none |
+| `page` | A page's address under `--under`: its path in the docs with no `.md`, a section's first page as it is named (`start/index`) |
+| `headings` | The page's own second- and third-level headings, each with the id its HTML gives it |
+| `words` | Every word `neojac docs <word>` answers with a page (a page's path or the last part of it, a diagnostic's code, a keyword, a command with a guide, a rule of the grammar): the page, the heading's id where it leads into one (`sect`, empty otherwise), and what it is (`says`) |
+
+Each file is written whole or not at all, and the same pages write the same bytes. Run again
+into the directory it wrote, it replaces each file and takes away a page that is no longer
+there. It refuses a directory that holds anything else, and writes nothing there.
 
 ## --json
 
@@ -292,12 +339,9 @@ A name that is no skill is an error (`there is no skill '<name>'`), with the nea
 | `there is no section '<heading>'` | No section of the map has that heading. `neojac docs` prints them |
 | `it has no option '--jsn' (did you mean '--json'?)` | A mistyped option |
 | `no documentation found: ...` | This neojac has no `docs/` beside its `bin/` or above it |
-| `--json is an option of the pages printed, and --serve serves them` | `--serve` with `--json`, `--path`, `--check` or `-n` |
-| `--serve opens at a page or a word: the page it serves has the search` | `neojac docs search <text> --serve` |
-| `--listen is where --serve serves the pages` | `--listen` without `--serve` |
-| `--listen takes an address and a port, as 127.0.0.1:8091, or a port alone, not <given>` | `--listen` with a host and no port, a port that is no number, or nothing before the `:` |
-| `--listen takes a port up to 65535, not <port>` | A port past the last one |
-| ``it has no option '--port' (`--listen <address \| port>` takes it)`` | `--port` or `--host`: `--listen` takes both |
-| `cannot serve at <address>: ...; name another with --listen` | The address is taken, or is not this machine's |
-| `this neojac carries no page for the viewer (<bundle>)` | This neojac has no `lib/viewers/docs/`: it was built from source, and the directory `NEOJAC_STORE` names has none |
+| `--json is an option of the pages printed, and --html writes them as HTML` | `--html` with `--json`, `--path`, `--check` or `-n` |
+| `--html writes every page: it takes no page or word` | `neojac docs <word> --html <dir>` |
+| `--under is the path --html writes the pages' links under` | `--under` without `--html` |
+| `<dir> holds <file>, which is not a page --html writes` | `--html` into a directory that holds other files |
+| `<dir> is not a directory` | `--html` given a file |
 | `there is no skill '<name>'` | `neojac skills <name>` or `skills install <name>` with a name no skill has |

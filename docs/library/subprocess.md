@@ -47,11 +47,12 @@ b'a-b'
 | `PIPE`, `STDOUT`, `DEVNULL` | What a stream argument may be, besides an open file descriptor |
 | `SubprocessError`, `CalledProcessError`, `TimeoutExpired` | The module's exceptions; the last two carry `cmd`, `output`, `stdout`, `stderr`, and `returncode` or `timeout` |
 | `list2cmdline(seq)` | The Windows command line that runs `seq`, quoted as CPython quotes it |
+| `STARTUPINFO`, `CREATE_NEW_PROCESS_GROUP`, `CREATE_NO_WINDOW`, `DETACHED_PROCESS`, `CREATE_NEW_CONSOLE`, `CREATE_DEFAULT_ERROR_MODE`, `CREATE_BREAKAWAY_FROM_JOB`, the `*_PRIORITY_CLASS` constants, `STARTF_USESTDHANDLES`, `STARTF_USESHOWWINDOW`, `STD_INPUT_HANDLE`, `STD_OUTPUT_HANDLE`, `STD_ERROR_HANDLE`, `SW_HIDE` | Windows only, as in CPython: what `Popen`'s `startupinfo` and `creationflags` take ([below](#platforms)) |
 
 What the arguments mean is CPython's:
 
-- `args` is a list of strs, or one str with `shell=True` (run by `/bin/sh -c`, or `cmd.exe` on
-  Windows).
+- `args` is a list of strs, or one str with `shell=True` (run by `/bin/sh -c`, or by
+  `%ComSpec%`, `cmd.exe`, on Windows).
 - Standard output and error are `None` in the result unless captured: `capture_output=True`,
   or `stdout=PIPE` and `stderr=PIPE`. `stderr=STDOUT` merges the error stream into the output;
   `DEVNULL` discards it.
@@ -173,14 +174,38 @@ as it was given.
   them as one (`out: str = cp.stdout;`), as the examples do.
 - **`args` is a str or a `list[str]`**; a tuple is refused (E1053).
 - **`env` is a `dict[str, str]`**: pass `os.environ.copy()` rather than `os.environ` (E1053).
-- **On Windows** the names only CPython's Windows build has (the `STARTUPINFO` class, the
-  `STARTF_*` and `SW_*` constants and the priority classes) are not written yet.
+- **On Windows a `STARTUPINFO`'s `hStdInput`, `hStdOutput` and `hStdError` are kept and not
+  read**: a child's standard handles are what `stdin`, `stdout` and `stderr` give it.
 
 ## Platforms
 
 On Windows `Popen` creates the child with `CreateProcess`, building its command line from a
-list with `list2cmdline`, and `shell=True` runs the command with `%COMSPEC%` (`cmd.exe`). A
-negative `returncode` for a child killed by a signal is POSIX's; see [signal](stdlib.md) for
+list with `list2cmdline`, as CPython's does:
+
+- **`shell=True`** runs `%ComSpec% /c "<command>"` with the program `%ComSpec%` names, when it is
+  a full path, or `%SystemRoot%\System32\cmd.exe` when `ComSpec` is unset, and with no window.
+  With neither variable set it raises `FileNotFoundError` (`shell not found: neither %ComSpec%
+  nor %SystemRoot% is set`). With `executable` given, that program is the shell.
+- **A `PIPE` is an anonymous pipe**, and the parent's end is a file object as on POSIX: `read`,
+  `readline`, `write`, `flush`, and `fileno()` for `os.read`, binary or text as the arguments
+  say. `communicate` reads each output stream on a thread of its own, as CPython's does on
+  Windows, so a call that raised `TimeoutExpired` can be made again and goes on reading.
+- **`creationflags`** is given to `CreateProcess`: `CREATE_NEW_PROCESS_GROUP` starts the child
+  in a process group of its own, `CREATE_NO_WINDOW` without a console window, and so on.
+- **`startupinfo`** is a `STARTUPINFO` with `dwFlags`, `wShowWindow`, `lpAttributeList` and
+  `copy()`. `lpAttributeList["handle_list"]` names the handles the child inherits besides its
+  standard ones, and only those; each must be inheritable (`os.set_handle_inheritable`). With no
+  list and `close_fds=False` the child inherits every inheritable handle.
+- **`lpAttributeList["pseudo_console"]`** starts the child on a pseudo-console that
+  [`_winapi.CreatePseudoConsole`](windows.md#_winapi) made: the child's standard streams are
+  the console's, so it sees a terminal. `stdin`, `stdout` and `stderr` are then refused unless
+  they are `None` (`ValueError`). CPython's `Popen` has no such key.
+- **`terminate()` and `kill()`** end the child with `TerminateProcess`, with 1 as its
+  `returncode`. `send_signal` takes `SIGTERM`, which terminates, and `signal.CTRL_C_EVENT` and
+  `signal.CTRL_BREAK_EVENT`, which are sent with `os.kill` to the child's process group (start
+  it with `CREATE_NEW_PROCESS_GROUP`); another signal raises `ValueError`.
+
+A negative `returncode` for a child killed by a signal is POSIX's; see [signal](stdlib.md) for
 the signals each platform has.
 
 ## Related

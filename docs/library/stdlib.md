@@ -212,7 +212,7 @@ what the operator raises: `operator.abs("x")` raises
 | [`argparse`, `getopt`, `configparser`, `getpass`](argparse.md) | Command lines, INI files, passwords | Complete |
 | [`logging`, `logging.handlers`](logging.md) | Loggers, handlers, formatters | `logging` complete; `logging.handlers` has the file, memory, syslog, SMTP, HTTP and queue handlers, and leaves out the two that pickle records and the Windows event log's |
 | `platform` | `system`, `machine`, `release`, `uname`, `python_version`, `freedesktop_os_release`, ... | Complete but the `python_*` names that describe an interpreter (left out) |
-| [`msvcrt`, `winreg`](windows.md) | The C runtime's console, the registry | Windows only; `winreg`'s predefined keys left out |
+| [`msvcrt`, `winreg`, `_winapi`](windows.md) | The C runtime's console, the registry, the pseudo-console | Windows only; `winreg`'s predefined keys left out; `_winapi` has the pseudo-console's calls alone |
 
 `errno` has the target's numbers, with `ENOENT`, `EEXIST`, `EINVAL`, `EACCES`, `EPIPE`, `EDOM`
 and `ERANGE` the same everywhere (2, 17, 22, 13, 32, 33, 34). `platform.system()` is `Linux`,
@@ -302,7 +302,7 @@ the XML modules, whose parser, expat, is compiled into the program.
 `fcntl`, `termios`, `tty`, `pty`, `pwd`, `grp`, `resource` and `syslog`, and the POSIX-only
 parts of `select` (a wait on no descriptors), `signal` (`SIGKILL`, `SIGPIPE`, ...), `errno`
 (`EWOULDBLOCK` being `EAGAIN`) and `subprocess` (finding a program on `PATH` the POSIX way), are
-for Linux and macOS; `msvcrt` and `winreg` for Windows. `errno`, `signal`, `select` and the other
+for Linux and macOS; `msvcrt`, `winreg` and `_winapi` for Windows. `errno`, `signal`, `select` and the other
 modules with constants have each platform's own values. `fcntl`, `termios` and `tty` are modules
 for Windows and WASI as well, which have no such control: every call of theirs raises
 `RuntimeError` (`fcntl is unavailable on this platform`), and their constants are 0. CPython has

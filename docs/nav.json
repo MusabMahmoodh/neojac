@@ -546,7 +546,7 @@
               "page": "library/urllib.md"
             },
             {
-              "title": "The Windows modules: msvcrt and winreg",
+              "title": "The Windows modules: msvcrt, winreg and _winapi",
               "page": "library/windows.md"
             },
             {
@@ -556,6 +556,10 @@
             {
               "title": "Jac's own modules",
               "page": "library/jaclang.md"
+            },
+            {
+              "title": "A window that shows a page",
+              "page": "library/webwindow.md"
             }
           ]
         }
@@ -848,6 +852,10 @@
           "page": "toolchain/turns.md"
         },
         {
+          "title": "git",
+          "page": "toolchain/git.md"
+        },
+        {
           "title": "launch",
           "page": "toolchain/launch.md"
         },
@@ -1028,7 +1036,7 @@
               "page": "reference/diagnostics/e51-2.md"
             },
             {
-              "title": "W0060 to W2001: stray strings, inference, modules and names",
+              "title": "W0060 to W2083: stray strings, inference, modules, names and a project in no repository",
               "page": "reference/diagnostics/w00-w20.md"
             },
             {

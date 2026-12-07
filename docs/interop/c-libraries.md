@@ -620,9 +620,8 @@ called through one ([dl](dl.md#calling-an-address)) gets and gives the record as
 does, and so does a Jac function C calls through one. It may take
 another callback: a `Callable` parameter inside a function pointer's signature is passed as its C
 address, and a Jac function C calls through such a pointer takes it as a function value made from
-that address ([below](#a-callback-that-takes-a-callback)). An exception a callback raises does not unwind through C's frames: the callback returns
-to C, which runs on, and the exception is raised in the Jac code that called the C function, once
-that returns.
+that address ([below](#a-callback-that-takes-a-callback)). An exception a callback raises is
+raised where Jac called into C ([below](#a-callback-that-raises)).
 
 A record field of a `Callable` type holds a function pointer, called as a method is:
 
@@ -647,6 +646,25 @@ with entry {
 ```output
 60
 ```
+
+### A callback that raises
+
+An exception a callback raises does not unwind through C's frames. The callback returns zero to
+C (a null pointer, a record of zeroes, nothing where it gives nothing), C runs on, and the
+exception is raised in the Jac code whose call into C ran the callback, once that call returns.
+
+- **The call that runs the callback raises it**, whether or not that call gave C the callback:
+  any call of a C function the program declares. With
+  `def on_event(f: Callable[[int], None]) -> None;`, which keeps `f`, and `def poll() -> i32;`,
+  which calls what `on_event` was given, an exception of the callback is raised at `poll()`, and
+  a `try` around `poll()` catches it.
+- **The Jac functions C calls meanwhile run as any other does.** While the exception waits for
+  C to return, a callback C calls next (one that frees what the first one used, say) does all
+  of its work and returns its value, and so does a Jac function C calls by its name
+  ([Calling Jac from C](c-modules.md#calling-jac-from-c)).
+- **One of those that raises as well** cannot be raised at the same call. It returns zero to C
+  too, and its traceback is printed on standard error; the first exception stays the one
+  raised.
 
 ### A callback that takes a callback
 

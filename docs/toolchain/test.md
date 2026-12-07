@@ -139,7 +139,7 @@ Beside each runner are `<runner>.build.log`, what its build printed; `<runner>.t
 
 ### A test's own directory
 
-Tests of one module run at the same time, so a test that writes files writes them where no other test does: in the directory `NEOJAC_TEST_DIR` names. It is there when the test starts, it is the test's alone, and it is the same directory each run, under `<runner>.tests/` and named by the test's name, so what a test leaves there (a project it built, with that project's own build cache) is there the next time. `neojac test` empties nothing in it: a test that needs a directory empty makes it so. The directory of a test that is renamed or removed is deleted.
+Tests of one module run at the same time, so a test that writes files writes them where no other test does: in the directory `NEOJAC_TEST_DIR` names. It is there when the test starts, it is the test's alone, and it is the same directory each run, under `<runner>.tests/` and named by the test's name, so what a test leaves there (a project it built, with that project's own build cache) is there the next time. `neojac test` empties nothing in it: a test that needs a directory empty makes it so. On Windows a tree that holds read-only files, as a git repository's objects are, is removed as [Files and directories](../library/files.md) shows. The directory of a test that is renamed or removed is deleted.
 
 ```jac
 import os;
@@ -183,7 +183,9 @@ Early in a run, when the tests outnumber the processors, each test's builds comp
 
 The slots are bytes in a named pipe, one for each processor not in use, and `NEOJAC_SLOTS` names the pipe to everything the run starts. It is the pipe GNU make's jobserver keeps, so rustc and a crate's build script, which are handed it as `CARGO_MAKEFLAGS=--jobserver-auth=fifo:<pipe>`, share the same slots. A test that runs programs of its own at once can too: read a byte from the pipe, without blocking, before starting each one after the first, and write it back when that one ends.
 
-A `neojac test` started where `NEOJAC_SLOTS` is set draws on that pipe and makes none of its own, so a test that runs `neojac test` adds no processors to the run. On Windows there is no such pipe, and each build sizes itself by the machine.
+On Windows the slots are a named semaphore, as GNU make's and cargo's jobserver keep them there: its count is the processors not in use, and `NEOJAC_SLOTS` names it (`neojac-slots-<pid>`). rustc and a build script are handed it as `CARGO_MAKEFLAGS=--jobserver-auth=<name>`. A slot is taken by a wait on the semaphore that does not wait, and given back by releasing it.
+
+A `neojac test` started where `NEOJAC_SLOTS` is set draws on those slots and makes none of its own, so a test that runs `neojac test` adds no processors to the run.
 
 ## Reading the output
 
@@ -331,11 +333,7 @@ neojac test: no test's name contains 'multiplies'
 
 Runners for another platform cannot run here, with one exception. `neojac test --target wasm32-wasi` builds each runner as a WebAssembly module and runs it on neojac's own Node, which is a WASI runtime (`rt/node/wasi.mjs`), each test as `neojac node <rt>/node/wasi.mjs --env NEOJAC_DIAGNOSTICS_TO=<file> --env NEOJAC_TEST_DIR=<directory> <runner>.wasm --test <name>` from the project's root (`<rt>` is neojac's runtime directory). The project's files are therefore the runner's, and the file a test's result is sent to and the test's own directory are named to it: a program run that way has only the environment it is told to be given.
 
-Nothing else needs installing. neojac has no Node for Windows yet, so there it stops:
-
-```text
-neojac: test: wasm32-wasi test runners run on neojac's Node, which Windows has none of; build one with `neojac test <module> -o <runner> --target wasm32-wasi`
-```
+Nothing else needs installing.
 
 For any other platform that is not this machine's, `neojac test` stops and says how to build a runner instead:
 

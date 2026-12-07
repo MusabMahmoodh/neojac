@@ -1,6 +1,6 @@
 ---
 description: Rust crates as modules of a Jac program - what a crate's interface gives Jac, Rust's own API used natively (std's types, a crate's items, generics, enums, traits a Jac struct conforms to, closures, panics, drops), calling back into Jac and C, how crates are compiled, cached and linked into the one binary, and what goes wrong.
-keywords: Rust module, crate, Cargo.toml, extern "C", no_mangle, repr(C), native Rust import, std.collections, RustPanic, slice_bytes, slice_str, Slice, Rust slice, Rust iterator, rust.Result, Rust trait, Rust enum, Rust closure, .cargo/config.toml, CARGO_INCREMENTAL, RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS
+keywords: Rust module, crate, Cargo.toml, extern "C", no_mangle, repr(C), native Rust import, std.collections, RustPanic, slice_bytes, slice_str, Slice, Rust slice, Rust iterator, rust.Result, Rust trait, Rust enum, Rust closure, Sized, PathBuf, io::ErrorKind, .cargo/config.toml, CARGO_INCREMENTAL, RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS
 ---
 # Rust modules
 
@@ -210,12 +210,19 @@ each call goes through a shim it compiles.
 - **A crate's ordinary public items** (functions, structs and their methods, enums) are imported
   through a wire from the crate, or an import where the project has no `archwire.jac`. A Jac
   file inside a crate names the crate's dependencies by their Rust paths
-  (`import from adder { Bag }`), and a file outside it does not.
+  (`import from adder { Bag }`), and a file outside it does not. A dependency has the name
+  cargo gives it in the crate's Rust: its library's name, or the name the manifest renames it
+  to, whichever table of the manifest declares it.
 - **An item the crate gives as its own** (`pub use dep::{el, Element}`) is one of its items, and
   is the dependency's: `Element` is one class whichever crate it is imported from. A value of
   a type one of the crate's dependencies defines (`pub fn color() -> dep::Color`) is that type's,
   with its methods, though the program names the crate alone. Two crates of one name (two
-  versions of one package) give two types.
+  versions of one package) give two types. Such a type is reached by the path its crate gives
+  it publicly, wherever it is defined: an enum `dep` defines in a private module and gives at
+  its root (`mod shade; pub use shade::Shade;`) is `dep::Shade`. A type no crate gives a
+  public path (a public type of a private module that nothing re-exports) is one no code
+  outside its crate can name: what takes or gives it is left out, and a call of it says so
+  (E5138).
 - **A generic is instantiated by its arguments**: `Vec[u32].new()`, `Stack[u32]`,
   `Option[Ordering].Some(o)`. An argument is a Rust type, a number type, a tuple of numbers
   (`Vec[tuple[u64, u32]]`, which crosses as a Jac tuple), or a struct of the program whose fields
@@ -232,7 +239,8 @@ each call goes through a shim it compiles.
 - **A type that implements `Default`** has `default()`, its static: `String.default()`,
   `HashMap[K, V, S].default()` for a map with a hasher of its own, which has no `new`.
 - **An enum** is a class whose variants are its values: `Ordering.Less`, `o.reverse()`,
-  `o == Ordering.Less`; it prints as `Ordering.Less`.
+  `o == Ordering.Less`; it prints as `Ordering.Less`. One with a variant a program cannot name
+  is a Rust value like a struct's ([below](#types-that-are-not-sized-and-enums-with-unstable-variants)).
 - **A trait** is an interface a Jac struct conforms to: listed as a base, its methods written in
   Jac (`cmp`, `eq`), which Rust calls. `BinaryHeap[Job]` orders the program's `Job`s by its `cmp`.
 - **A closure** Rust calls before it returns (`then_with`, `map`) is a Jac lambda, and an exception
@@ -548,6 +556,43 @@ b'\x03\x07\t' 17
 
 `m.clear()` before the last `print` would be E1302: `key` borrows `m`.
 
+### Types that are not `Sized`, and enums with unstable variants
+
+- **A type that is not `Sized`** (`Path`, `OsStr`, a struct that ends in a slice) has no value
+  of its own: Rust holds one only behind a reference that carries its size. Jac does not hold
+  that reference, so the type is not imported (E5138), and a function or method that takes or
+  returns `&Path` is left out; a call of it says so (E5138). The rest of the type that has such
+  a method is bound as usual. The owned form crosses: a `PathBuf` is an object like any other,
+  with the methods of `Path` that take and give what crosses, as Rust reaches them through
+  `Deref`.
+- **An enum with a variant that is not stable** (`std::io::ErrorKind`) is not a Jac enum: Rust
+  gives values of it that no variant a program can name is. It is an object Rust holds, as a
+  struct's is. Each variant that is public and stable is made by calling it
+  (`ErrorKind.NotFound()`), and a value prints as Rust prints it: `str` is its `Display` and
+  `repr` its `Debug`.
+
+```jac
+import from std.fs { read_to_string }
+import from std.io { ErrorKind }
+import from std.path { PathBuf }
+
+with entry {
+    p = PathBuf.new();
+    p.push("usr");
+    p.push("lib");
+    print(p.to_str().unwrap(), p.is_absolute(), p.pop(), p.to_str().unwrap());
+    kind = read_to_string("/no/such/file").unwrap_err().kind();
+    print(kind, repr(kind), repr(ErrorKind.PermissionDenied()));
+}
+```
+
+```output
+usr/lib False True usr
+entity not found NotFound PermissionDenied
+```
+
+`p.as_path()` would be E5138: it returns a `&Path`.
+
 ### A `Vec` of numbers as a buffer
 
 A `Vec` of numbers (an integer of up to 64 bits, `f32` or `f64`) has Python's buffer protocol:
@@ -770,7 +815,9 @@ héhéhé True True
 
 An item rustc reports that Jac cannot bind is left out with its reason (E5138), where it is
 imported and, for a method, where it is called: a type that borrows and is not offered as above,
-a method generic over a type no argument is of, a closure that is `Send`. An item of a kind Jac
+a method generic over a type no argument is of, a closure that is `Send`, a reference to a type
+that is not `Sized`, a type no crate gives a public path. Leaving one out never keeps the rest
+of the program from building. An item of a kind Jac
 does not import (a constant the interface does not give, a static, a module, a macro) is E5138
 too, saying which it is, and a name the crate has no public item for is E1145. Rust items that
 cannot be read or built at all are E5190.
@@ -862,8 +909,10 @@ graph import {
 | `tally ++> main { tally_twice }` | Jac binds the crate's names, as `import from tally { tally_twice }` does |
 
 A crate takes names from a Jac module and a C module whole; any other wire into it is E5141. A Jac
-function a crate calls that raises an exception returns 0 to Rust, and the exception's traceback is
-printed on standard error.
+function a crate calls by name that raises an exception returns 0 to Rust, and the exception's
+traceback is printed on standard error. One a crate calls through an `extern "C" fn` pointer is a
+callback, and what it raises is raised where Jac called into the crate, though the crate kept
+the pointer from an earlier call ([A callback that raises](c-libraries.md#a-callback-that-raises)).
 
 ## A crate's files
 
@@ -910,6 +959,17 @@ graph import {
   and says what to build; neojac runs rustc on each crate, and each build script and procedural
   macro, as cargo would. A build script's output lines mean what they mean to cargo, in both
   spellings (`cargo::rustc-link-lib=static=cadd` and `cargo:rustc-link-lib=static=cadd`).
+- **A crate is built as its cargo workspace builds it.** cargo plans a crate at the root of the
+  workspace it is a package of, which is the crate itself where it is in no other. What cargo
+  reads only at a workspace's root so holds for the crate, whether the program calls its
+  `extern "C"` items or imports its Rust items: `[patch]`, `[replace]`, `[profile]`, and the
+  workspace's `Cargo.lock`, which cargo writes there when it is missing. A crate that needs
+  its dependencies patched says so in its own manifest, or in its workspace's.
+- **The crates a program imports Rust items of are packages of one workspace.** rustc reads
+  them together, and a type two of them share is one type only where cargo resolved them
+  together. Crates of two workspaces are E5190, which names both: give them one root, a
+  `Cargo.toml` with `[workspace]` and both as `members`. Crates whose `extern "C"` items a
+  program calls are each built on their own, so those may be of any number of workspaces.
 - **Profiles.** Each crate compiles with its profile's settings as cargo resolves them for it,
   `lto = "off"` among them, and a profile's own `rustflags` (cargo's `profile-rustflags`), which
   rustc is given ahead of those of `RUSTFLAGS`, as cargo gives them. One package that two Rust modules build with different settings

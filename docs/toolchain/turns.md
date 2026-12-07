@@ -158,7 +158,7 @@ were sent, one a line, the first of them `opened`.
 | `configured` | | The agent's modes or options changed: ask `session/state` |
 
 The revisions an event names are commits under `refs/neojac/turns/<session>/`, which any git
-command reads: `git diff <before> <rev>` is what changed in the project while a turn ran. Each
+command reads: `neojac git diff <before> <rev>` is what changed in the project while a turn ran. Each
 says when it was made, to the millisecond, in a `Neojac-At` trailer, which is what orders the
 steps of sessions that worked at the same time.
 
