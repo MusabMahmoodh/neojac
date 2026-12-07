@@ -27,11 +27,12 @@ neojac run web --fresh             # run it with no data
 neojac dev web                     # build it, run it, and rebuild as you edit
 neojac build web --place ../cloud  # an app for another place than this machine
 neojac build cli -o cli --release  # an app's program, as a program's build takes its options
+neojac build game --under /play/7/ # an app of pages, for the path another program serves it under
 ```
 
 | Command | Does |
 |---|---|
-| `neojac build [<app>...] [--profile <profile>] [--place <directory>] [<option>...]` | Builds the apps named, or every app, and prints each artifact's path |
+| `neojac build [<app>...] [--profile <profile>] [--place <directory>] [--under <path>] [<option>...]` | Builds the apps named, or every app, and prints each artifact's path |
 | `neojac run <app> [--fresh] [--profile <profile>] [--place <directory>] [<option>...] [-- <argument>...]` | Builds one app as `build` does, then runs it in its own place with the arguments after `--`; the status it ends with is the app's |
 | `neojac dev <app> [--listen <address \| port>] [--fresh] [--profile <profile>] [--place <directory>] [-- <argument>...]` | Builds one app, starts it, and from then on builds again what each edit reaches ([below](#working-on-an-app)) |
 | `neojac check [<app>...] [--profile <profile>] [--place <directory>]` | Checks the apps named, or every app and every space no app holds: each program an app is, on its host, as its build compiles it ([check](../toolchain/check.md#checking-a-project)) |
@@ -182,13 +183,23 @@ holds, as its app needs:
 | Path | Holds |
 |---|---|
 | `<app>` | The program |
-| `libgeom.dylib`, `libhalf.so`, `libneojac-rust-<hash>.so` | Each shared library the program loads from beside itself: a C module built `shared`, a library of the project's own that an import names (built with `neojac cc`), and on Linux the program's Rust library |
+| `libgeom.dylib`, `libhalf.so` | Each shared library the program loads from beside itself: a C module built `shared`, and a library of the project's own that an import names (built with `neojac cc`) |
 | `pages/<space>/` | Each browser space of the project it serves, as its bundler wrote it |
 | `lib/python315.zip` | CPython's standard library, compressed |
 | `lib/python3.15/site-packages/` | The project's Python packages |
 | `eco/web/package.json`, `eco/web/node_modules/` | The packages of an npm tree its code requires (here the tree `eco/web`), with their production dependencies, where the tree is in the project |
 | `spaces/<space>/` | The code of each cpython space it runs in its process |
 | `eco/web/spaces/<space>/` | The code of each node space it runs in its process, under its tree's packages, where Node resolves them from |
+
+On Windows the program is `<app>.exe` and its libraries are `.dll` files, and CPython's home is
+laid out as CPython lays one out there: `python315.zip` and `python315.dll` beside the program, and
+the project's Python packages in `Lib/site-packages/`.
+
+The launcher of a node or cpython space's `dist/<app>/` is a shell script on Linux and macOS. On
+Windows it is a program, `<app>.exe`, that
+runs the interpreter on the code beside it with the arguments it is given and ends with its
+status; it needs no neojac, so the directory runs wherever it is moved, as on the other
+platforms.
 
 ### What the artifact holds
 
@@ -382,6 +393,11 @@ what the change reaches (above), then:
 | Changed only a page | Leaves the program running |
 | Failed | Prints the diagnostics and leaves what is running as it was |
 
+A build writes the artifact while the last one's program runs. On Windows, where a program that is
+running cannot be replaced or removed but can be renamed, the program and each library it loaded
+are first moved aside beside themselves, as `.<name>.<pid>.was`, and removed by a later build once
+no process runs them.
+
 - **What is watched.** Every file under the project's root but those in `dist/` there, and in any
   `.jac/`, `node_modules/` or `.git/`. neojac looks ten times a second. `jac.toml` and `jac.lock`
   are watched, so a package added with `neojac install --npm` is noticed as it is added.
@@ -504,6 +520,40 @@ archwire.jac:10:5: error[E1212]: app 'desk' reaches space 'api' but doesn't run 
 
 Give a placeholder and set `JAC_REMOTE_<SPACE>` where it runs if the address is known only there.
 
+### A page its host puts anywhere
+
+A browser space's `base` is the path an app serves it at, and its document names its files from
+there: `base = "/page/"` writes `<script src="/page/__entry.js">`. A page that no app serves,
+whose files another program serves wherever it wants (one for each release of a tool, say), takes
+a relative `base` instead, with no `/` before it. Its document then names its files relative to
+its own address:
+
+```toml
+[spaces.code]
+base = "page/"
+```
+
+`neojac emit-js code` writes `index.html` with `<script src="page/__entry.js">`. Served at
+`https://tools.example/r/0.5.8/`, the page loads `https://tools.example/r/0.5.8/page/__entry.js`,
+and served at `/`, it loads `/page/__entry.js`. Its modules import each other relative to
+themselves already. An app serves a space at a path from `/`, so an app that serves a space with
+a relative base is refused (E2347), and so is a library's space (E2341).
+
+An app of pages alone (one that runs no space) is built for the path another program serves all of
+it under with `--under <path>`: each page the app serves is served below that path, a space whose
+`base` is `/` at the path itself and one at `/admin/` at `<path>admin/`, a package's pages too. Its
+documents name their files there, so the files are served as they are. Since another program
+serves them, the artifact is the pages alone, a directory of each under `pages/`
+(`dist/game-<platform>/pages/<space>/`), and the app has no program of its own: none is built.
+
+```sh
+neojac build game --under /play/7/   # the page at /play/7/, a space at /admin/ at /play/7/admin/
+```
+
+The path is absolute: `--under play/7` is refused, and a path with no `/` at its end is taken as
+one with it. An app that runs a space is refused `--under`, since what it answers at its own paths
+(its endpoints, its routes) is not placed by it. `neojac dev` does not take it.
+
 ## What goes wrong
 
 | Symptom | Cause |
@@ -514,4 +564,4 @@ Give a placeholder and set `JAC_REMOTE_<SPACE>` where it runs if the address is 
 | E5160 | An npm tree's packages are not installed as `jac.toml` and `jac.lock` say: `neojac install` |
 | `bundling site with vite` fails, with Vite's own error | The bundler's error: a file a module imports missing, a Vite plugin its configuration names not among the tree's packages |
 | `<app> can't start with the data it kept in ...` | The program's types changed under kept data ([An app's data](data.md)) |
-| `<app> can't listen on <address>: Address already in use` | Another program listens on its address: set `JAC_<APP>_LISTEN` ([Serving a space](server.md#the-shortest-server)) |
+| `<app> can't listen on <address>: Address already in use` (on Windows, `Only one usage of each socket address ... is normally permitted`) | Another program listens on its address: set `JAC_<APP>_LISTEN` ([Serving a space](server.md#the-shortest-server)) |

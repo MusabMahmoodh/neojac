@@ -89,7 +89,7 @@ neojac arch [<layer> | <module>] --diff [--base <revision>] [<output>]
 | `--png <file>` | The SVG as the browser [`neojac browse`](browse.md) drives draws it. The first use fetches that browser. `--no-sandbox` starts it without its sandbox, as [`neojac browse open`](browse.md) does: a container that gives no user namespaces, or refuses the sandbox's filters, needs it |
 | `--mermaid` | A Mermaid flowchart, for a README, an issue or a pull request, where GitHub draws it |
 | `--steps` | The steps of the project's history, one a line, or with `--json` as data: where the branch left the main branch, each commit since, each turn of an agent, and the project as it stands when that is different |
-| `--json` | What the picture is drawn from: each box and what it holds, each arrow with its wires, the names each carries, the rule that admits it at each level of the layers (`levels`), and its file and line |
+| `--json` | What the picture is drawn from: each box and what it holds, each arrow with its wires, the names each carries, the rule that admits it at each level of the layers (`levels`), and its file and line. A file's path is spelled with `/` on every platform |
 
 The layout on the terminal, of `--svg` and of `--png` is neojac's own, and all three are one layout. Mermaid
 lays its flowchart out itself, so it looks different and says the same.

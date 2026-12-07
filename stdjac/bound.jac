@@ -13,6 +13,7 @@ obj:pub Offers {
 
 glob _made: dict[str, any] = {};
 def:pub bound(abstraction: str, offers: Callable[[], Offers] | None = None) -> any;
+def:pub plugin(abstraction: str, offers: Callable[[], Offers] | None = None) -> any;
 def:pub settle[T](x: T, variables: list[str]) -> T;
 def:pub give_settings[S](settings: S, plugin: S);
 def given(variables: list[str], field: str) -> tuple[str, str] | None;

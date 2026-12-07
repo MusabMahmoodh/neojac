@@ -169,7 +169,7 @@ config = "demos/solid.vite.config.ts"
 | `[spaces.<space>.ui]` `plugin` | The host's standard `ui` plugin | The `ui` plugin the space's components are compiled for: one neojac ships, or one `[packages]` declares |
 | `[spaces.<space>.bundler]` `plugin` | The bundler the space's `ui` plugin names | The `bundler` plugin that bundles the space: one neojac ships (`vite`, `expo`), or one `[packages]` declares |
 | `[spaces.<space>.bundler.<plugin>]` | none | The settings of the space's bundler, under its name. `vite` has one, `config`: its configuration file, from the project's root, which Vite takes as `--config` |
-| `[spaces.<space>]` `base` | `/` | The URL path the app serves the space's bundle at; also the base the bundler writes its URLs for, and the path its pages' routes are under ([Pages](pages.md#routes)) |
+| `[spaces.<space>]` `base` | `/` | The URL path the app serves the space's bundle at; also the base the bundler writes its URLs for, and the path its pages' routes are under ([Pages](pages.md#routes)). A base with no `/` before it is relative, for a page no app serves ([Building apps](building.md#a-page-its-host-puts-anywhere)) |
 
 - **`[ui]` and `[bundler]`, with no space named, are every JavaScript space's** that has no table
   of its own: `[ui]` `plugin = "preact"` for a project whose browser spaces are all Preact's.

@@ -116,8 +116,41 @@ b'HELLO mapped world'
 b'scratch' True
 ```
 
-On Windows, `shutil.disk_usage` and `shutil.chown` are not written yet (E1145), and `rmtree`
-walks the tree by its paths, as CPython's does there.
+On Windows `shutil.disk_usage` asks Windows of the path, or, for a file, of the directory it is
+in, as CPython's does there, and a failure is the `OSError` of Windows' error, with `winerror`
+set. `shutil.chown` is not written yet there (E1145), and `rmtree` walks the tree by its paths,
+as CPython's does there. As CPython's, it stops at a read-only file, which Windows does not
+delete (git writes its objects so): an `onexc` that clears the mark and removes again takes the
+tree away.
+
+```jac
+import os;
+import shutil;
+import stat;
+import tempfile;
+
+def writable(remove: Callable, path: str, error: OSError) -> any {
+    os.chmod(path, stat.S_IWRITE);
+    remove(path);
+}
+
+with entry {
+    with tempfile.TemporaryDirectory() as top {
+        held = os.path.join(top, "held");
+        os.makedirs(os.path.join(held, "objects"));
+        with open(os.path.join(held, "objects", "one"), "w") as f {
+            f.write("kept\n");
+        }
+        os.chmod(os.path.join(held, "objects", "one"), stat.S_IREAD);
+        shutil.rmtree(held, onexc=writable);
+        print(os.path.exists(held));
+    }
+}
+```
+
+```output
+False
+```
 
 ## Archives
 

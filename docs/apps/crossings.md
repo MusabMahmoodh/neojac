@@ -120,7 +120,9 @@ The calling module must name the type it is wired, or the wire is E1146 (`'Summa
 Leaving the type's wire to the caller out altogether is E1182, which names the type and the wire
 that is missing, from the module that declares the type: `'Summary', which count_notes()'s
 signature names, is not wired into 'client': wire it in with 'types ++> client { Summary }'`.
-Without the class, the caller cannot make the result.
+Without the class, the caller cannot make the result. The same holds for a type among the fields
+of an object a crossing sends, declared in another module than the object's: a `Report` with a
+field `summary: Summary` needs `Summary` wired into the caller, and named there, as `Report` is.
 
 A module no space holds may be wired to another space's function too. It is compiled into each
 program that loads it, so its call crosses from that program's space: with `svc ++> shared {
@@ -380,7 +382,7 @@ Each value crosses as JSON, by its declared type:
 | An enum's member | Its name |
 | `i128`, `u128` | A string of its decimal digits |
 | `bytes`, `bytearray` | A string of hex digits |
-| `File` | An object of its `id`, `size` and `ctype`: never its bytes, which a page sends to the app before the call ([Files](files.md)) |
+| `File` | An object of its `id`, `size` and `ctype`: never its bytes, which a page, and a program that keeps no files, send to the app before the call ([Files](files.md)) |
 | `complex` | `[real, imag]` |
 
 A node space tags each object it sends with its class's name, `{"__jac": "Reply", "text": "hello
@@ -454,7 +456,7 @@ no URL for space 'api'
 | Code | Cause |
 |---|---|
 | E1146 | A type wired into the calling module that the module never names: annotate the result with it |
-| E1182 | A crossing whose signature, or whose walker's fields, name a type that is not wired into the calling module |
+| E1182 | A crossing whose signature, whose walker's fields, or the fields of an object it sends, name a type that is not wired into the calling module |
 | E1210 | A browser, hermes or node space calls an untagged function or walker of another space |
 | E1211 | `:pub` or `:prot` in a module no space holds |
 | E1212 | An app reaches a space it does not run, with no URL in `[apps.<app>.remote]` |

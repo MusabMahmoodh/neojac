@@ -154,6 +154,51 @@ with type parameters of its own keeps the same number of them in an
 override (E2195). A constructor's `init` and `postinit` are each class's
 own, with whatever parameters it needs.
 
+A call that leaves a parameter out takes the default of the method that
+runs, whatever type the call is made through, as Python does: an override
+may give a parameter another default, and a call through the base gets the
+override's. The default is evaluated at that call, like any other
+([Functions](functions.md#defaults-are-evaluated-at-each-call)). An override
+that gives no default for a parameter its base gives one a default needs
+that argument: a call through the base that leaves it out raises
+`TypeError`.
+
+```jac
+obj Sender {
+    def step(n: int, stride: int = 1) -> str {
+        return f"base {n} {stride}";
+    }
+}
+
+obj LoopSender(Sender) {
+    override def step(n: int, stride: int = 2) -> str {
+        return f"loop {n} {stride}";
+    }
+}
+
+obj StrictSender(Sender) {
+    override def step(n: int, stride: int) -> str {
+        return f"strict {n} {stride}";
+    }
+}
+
+with entry {
+    s: Sender = LoopSender();
+    print(s.step(1), s.step(1, 5), Sender().step(1));
+    t: Sender = StrictSender();
+    try {
+        print(t.step(2));
+    } except TypeError as e {
+        print(e);
+    }
+}
+```
+
+```output
+loop 1 2 loop 1 5 base 1 1
+StrictSender.step() missing 1 required positional argument: 'stride'
+```
+
 ## Several bases and the method resolution order
 
 When a name is defined by more than one base, the method resolution order

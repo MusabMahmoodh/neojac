@@ -1,6 +1,6 @@
 ---
 description: What each host runs, reaches and refuses - native, browser, wasm, node, cpython and hermes spaces, desktop apps in a window with their arrangements and local users, and phone apps - and the artifact each makes.
-keywords: host, hosts, native space, wasm space, node space, cpython space, hermes space, desktop app, phone app, apps.window, @jac/mobui, @jac/wasm_host, JAC_<SPACE>_CODE, local users, local user
+keywords: host, hosts, native space, wasm, wasm space, node space, cpython space, hermes space, desktop app, phone app, apps.window, @jac/mobui, @jac/wasm_host, JAC_<SPACE>_CODE, local users, local user
 ---
 # Hosts
 
@@ -100,7 +100,11 @@ def:pub page(a: str, b: str) -> JsxPage {
 `/sum/2/3` shows `2 + 3 = 5`. The call runs in the browser: nothing goes to the server.
 
 - The app lists the wasm space under `serve`, beside the browser space whose pages call it. Its
-  module is in the bundle as `static/<space>.wasm`, which the page loads.
+  module is in the bundle as `static/<space>.wasm`, which the page loads from under its own
+  space's `base` (`/game/static/<space>.wasm` for a page at `/game/`). A space whose module
+  calls anything of its host has a second module beside it, `static/<space>.pausing.wasm`, for
+  a browser that cannot suspend one
+  ([below](#what-a-wasm-space-takes-from-its-page)).
 - An app may serve and run nothing: it is then neojac's server alone, serving its pages.
 - A wasm space cannot be in `run` beside native spaces (E5090). A desktop app may run one beside
   its browser space.
@@ -164,11 +168,31 @@ binds the host before its first call of the space, which is when the module is l
   };
   ```
 
-  The browser suspends the module with WebAssembly's JavaScript Promise Integration, which
-  Chrome and Edge have. In a browser without it every other host works as before, and a call
-  of an async function throws, saying so
-  (`this browser cannot suspend a WebAssembly module while it does`). While a module is
-  suspended the page may call its functions, and such a call must not itself wait.
+  **Where the browser can suspend a module, it does**: WebAssembly's JavaScript Promise
+  Integration, which Chrome and Edge have. **Where it cannot, the module pauses itself.**
+  Safari has no Promise Integration, and neither has the web view a desktop app's window is on
+  macOS and Linux, [`neojac code --window`](../toolchain/code.md#in-a-window-of-its-own) and
+  the app Neojac among them. There the page loads the space's other module,
+  `static/<space>.pausing.wasm`, which an app's build writes beside the first: the same module,
+  rewritten so that at a call of its host it can unwind its own stack into its memory and
+  return to the page, and rewind to that call when the answer has come. Nothing is asked of the
+  program, and it is the same program in both. What differs in the module that pauses itself:
+
+  | What | In the module that pauses itself |
+  |---|---|
+  | Its size | Larger: about a seventh for a small raylib program |
+  | Its speed | The code on the way to a call of the host checks after each call whether the module is unwinding, so it is somewhat slower; code that calls nothing of the host is as it was |
+  | A tail call (`return tail`) | A call and a return: each uses a frame of the stack, so recursion that leans on tail calls to go on without end runs out of stack there |
+  | How deep it may be when it waits | Its unwound stack is kept in a mebibyte of its memory. A module more deeply in its calls than that stops, saying `the wasm space was too deep in its calls to pause for its host` |
+
+  In either, while a module waits the page may call its functions, and such a call must not
+  itself wait: where the module pauses itself the second call stops, saying
+  `one call of a space waits at a time`.
+
+  A space whose module calls nothing of its host has nothing to wait for and one module, which
+  every browser loads. A module built by a neojac from before the second one was built says so
+  in a browser that cannot suspend it (`nor was the space built to pause itself: build its app
+  again with this neojac`).
 
 ### A program in a page
 
@@ -229,7 +253,9 @@ neojac dev page       # a page, rebuilt as the source changes
 
 - **The loop is the one a desktop program writes.** `EndDrawing` waits for the page's next
   frame, and `WaitTime` for its time, each as an async function of the host: the program never
-  hands its loop to the page as a callback.
+  hands its loop to the page as a callback. It does so in every browser: where one cannot
+  suspend a module, Safari for one, the page loads the module built to
+  [pause itself](#what-a-wasm-space-takes-from-its-page).
 - **The page is at the space's `base`** (`/` unless `[spaces.<name>] base` says another), with
   the title `[spaces.<name>.document]` gives it until the program names its window. `neojac
   code` shows it in the app's card as it shows any page.
@@ -250,11 +276,12 @@ neojac dev page       # a page, rebuilt as the source changes
   ```
 
   Each is a file or a directory of the project, a path from its top, and a directory is carried
-  whole. The build puts them beside the page (`static/<space>.files/`), and the page fetches
-  every one before the program's entry runs, saying how many it has, so the program opens them
-  by the paths it uses on a desktop. A file that is not listed is not there. A path that names
-  nothing, or leads out of the project, and a list for a space that is not a wasm space with an
-  entry, are E5158. A page of the project's own takes them with `program_files`, and may add
+  whole. The build puts them beside the page (`static/<space>.files/`, under the space's `base`),
+  and the page fetches every one before the program's entry runs, saying how many it has, so the
+  program opens them by the paths it uses on a desktop. A file that is not listed is not there. A path that names
+  nothing, or leads out of the project, and a list for a space that is neither a wasm space with
+  an entry nor a browser space, whose page serves its files at the same place
+  ([Pages](pages.md#files-a-page-serves)), are E5158. A page of the project's own takes them with `program_files`, and may add
   its own (below).
 
 **A page of the project's own** hosts the program where it has more to show than a canvas, or
@@ -474,7 +501,8 @@ module as Python source.
 An app that runs a cpython space alone is `dist/<app>/`: the launcher `dist/<app>/<app>`, and
 beside it `dist/<app>/@app/`, which holds the code (`@app/py/`, `@app/__main__.py`), CPython
 (`@app/python3.15`) and its home (the standard library compressed in `@app/lib/python315.zip`,
-the project's packages in `@app/lib/python3.15/site-packages`).
+the project's packages in `@app/lib/python3.15/site-packages`). On Windows the home is laid out as
+CPython's is there: `@app/python315.zip`, and the packages in `@app/Lib/site-packages`.
 
 ## Other hosts in a native app's process
 
@@ -609,12 +637,17 @@ height = 600
 | `width`, `height` | 1280, 860 |
 | `min_width`, `min_height` | 640, 480 |
 
-The window is the platform's web view:
+The window is the platform's own web view, shown with the
+[`webwindow`](../library/webwindow.md) module: WKWebView on macOS, WebKitGTK 4.1 on Linux, WebView2 on Windows. On
+macOS the app has its icon in the Dock and its own menu bar while it runs, and quitting it there
+closes the window. Where the window cannot be shown the app says
+`this app's window cannot be shown:` with the reason, and ends with status 1:
 
-| Platform | Window |
+| Platform | Reasons |
 |---|---|
-| Linux | GTK 3 with WebKitGTK 4.1, opened as the window opens. Where they are not installed, the app says `this app's window needs GTK 3 and WebKitGTK 4.1` and ends with status 1. |
-| macOS, Windows | None yet: the app says `neojac has no webview for this platform yet` and ends with status 1 |
+| macOS | `there is no desktop session to show a window in` |
+| Linux | `GTK 3 and WebKitGTK 4.1 are not installed`, `there is no display to show a window on` |
+| Windows | `the WebView2 runtime is not installed`, `there is no desktop to show a window on` |
 
 ### One program, with a server or without
 

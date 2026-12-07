@@ -26,7 +26,7 @@ neojac docs [--json]
 neojac docs section <heading> [--json]
 neojac docs <page | word> [--json]
 neojac docs search <text> [-n <count>] [--json]
-neojac docs [<page | word>] --serve [--listen <address | port>]
+neojac docs --html <dir> [--under <path>]
 neojac docs --path
 neojac docs --check
 ```
@@ -37,8 +37,8 @@ neojac docs --check
 | `--path` | Print the directory the pages are in, for grep |
 | `--check` | List what of neojac the pages leave out, and what in them leads nowhere |
 | `-n <count>` | How many pages a search shows (default: 10) |
-| `--serve` | Serve the pages to a browser, opened at the page or the word given |
-| `--listen <address \| port>` | Where --serve serves them, or the port alone (default: 127.0.0.1:8091) |
+| `--html <dir>` | Write every page as HTML for a site to serve, with nav.json: the map and every word |
+| `--under <path>` | The path --html's links to a page are written under (default: /docs) |
 
 Alone, prints the map: every section, and under its heading its pages, each by its path and title. `docs section <heading>` prints a section's pages, each with what it covers. The pages are Markdown, for this version of neojac, and need no network.
 
@@ -46,7 +46,7 @@ A word is answered with what defines it: a page by its path (language/walkers) o
 
 Several words are one name (`neojac docs flow for`), and an operator is a word like any other, quoted where the shell would read it: `neojac docs '-->'`. A word that names nothing is an error, with the nearest that does; `docs search` finds the pages that mention a text. A word that names several things is answered with the first, after a note of the others.
 
-`--serve` serves the same pages to a browser and prints their address: each page as it reads, the map beside it, and one box that searches the pages and answers a word.
+`--html <dir>` writes the same pages for a site to serve: each page's article as `<page>.html`, its links to the others under `--under`, and `nav.json`, which holds the sections, each page's headings and every word with the page it leads to. `neojac code` shows the pages beside the project, under Docs.
 
 | Example | What it does |
 |---|---|
@@ -56,7 +56,7 @@ Several words are one name (`neojac docs flow for`), and an operator is a word l
 | `neojac docs visit` | The page that defines a keyword |
 | `neojac docs E1307` | What an error means, and the fix |
 | `neojac docs search edge filter` | Pages that mention a text |
-| `neojac docs --serve` | The pages, in a browser |
+| `neojac docs --html site/docs` | The pages as HTML, for a site |
 
 Its guide: [toolchain/docs](../toolchain/docs.md) (`neojac docs toolchain/docs`).
 
@@ -116,6 +116,7 @@ neojac build <directory>/package.json
 | `--verify-reuse` | Compile every module, and check each one an earlier build made against what its sources make now |
 | `--profile <profile>` | Build the apps as the archwire's profile of that name arranges them |
 | `--place <directory>` | The place the program is for: the directory whose jac.toml provides the plugin of each abstraction the project leaves open (default: this machine, each abstraction's standard plugin) |
+| `--under <path>` | Build the pages of an app of pages alone, and no program, for the path another program serves them under: each page the app serves is served below it |
 | `--diagnostics <form>` | How diagnostics are written on stderr: human (the default), or json, one record a line |
 
 A program is a file, known by its extension: a Jac program's main module (.jac), a C or C++ program (.c, .cc, .cpp), a Rust one (.rs) or a Python one (.py), each file built alone with its language's standard library. Or it is a directory, known by the first of these manifests it holds: jac.toml (a Jac project, built by its apps), Cargo.toml (a Rust package), cmodule.toml (a C module whose sources define main). With none named, it is the directory you are in.
@@ -220,30 +221,49 @@ Work on a project in a browser: its architecture, its code, agents and apps.
 
 ```sh
 neojac code [<layer> | <module>] [--listen <address | port>]
+neojac code --window [<layer> | <module>]
 neojac code --view spaces [--profile <profile>]
 neojac code [<layer> | <module>] --diff [--base <revision>]
 neojac code [<layer> | <module>] --at <revision> [--diff]
+neojac code --secret <file> --workspace <name> [--origin <origin>]...
+neojac code [--listen <address | port>] [--address <address>]
+neojac code [--app-listen <address | port>] [--app-address <address>]
+neojac code --record <directory> [--at <revision>]
+neojac code --page <directory>
 ```
 
 | Option | What it does |
 |---|---|
 | `--listen <address \| port>` | Where the page is served, or the port alone (default: 127.0.0.1:8090) |
+| `--window` | Show the page in a window of this machine's desktop, in place of a browser, and end when the window is closed |
 | `--view <view>` | Open on the layers (the default), or on the spaces: the spaces on their hosts, the apps that run and serve them, and the crossings between them |
 | `--profile <profile>` | Open on the spaces as the archwire's profile of that name arranges them |
 | `--diff` | Open with what has changed since this branch left the main branch marked on the picture |
 | `--base <revision>` | Count what changed, and the steps of the history, from this git revision, in place of where the branch left the main branch |
 | `--at <revision>` | Open on the project as it stood at this git revision |
+| `--secret <file>` | Serve no page, and answer a caller with a token signed with the secret this file holds, as a host does: the page is its host's |
+| `--workspace <name>` | The workspace a token must name, with --secret |
+| `--origin <origin>` | Answer a page of this origin, with --secret; once for each |
+| `--record <directory>` | Write what the page shows of the project, its sessions and its history into this directory, as files a page reads with no server behind them |
+| `--page <directory>` | Write the page this neojac carries into this directory, for a host to serve, and open no project |
+| `--address <address>` | The address the server is reached at, behind a gateway, which it prints and takes as its own |
+| `--app-listen <address \| port>` | Where the app the page runs listens, in place of a free port of 127.0.0.1 |
+| `--app-address <address>` | The address the app the page runs is reached at, which the page frames |
 
-Run from inside a project, or in a directory that is to become one. A page is served that follows the project as it is edited, and its address is printed. The page shows the project's architecture as `neojac arch` draws it, and a click on a layer or a module opens it; a module opened shows its code beside the picture, read by the language server. Its side panel is a session of work with a coding agent, any number of them side by side (`neojac agent` adds one), and its App card builds and runs the project's apps and shows each where it is.
+Run from inside a project, or in a directory that is to become one. A page is served that follows the project as it is edited, and its address is printed. The page shows the project's architecture as `neojac arch` draws it, and a click on a layer or a module opens it; a module opened shows its code beside the picture, read by the language server. Its side panel is a session of work with a coding agent, any number of them side by side (`neojac agent` adds one), and its App card builds and runs the project's apps and shows each where it is. With --window the page is shown in a window of the desktop's own web view, and neojac code ends when the window is closed.
 
 A directory with no archwire.jac is opened as it is, with nothing drawn and nothing written: the picture is drawn once an archwire.jac is written, by hand or by an agent asked for the project. A project whose wiring has errors is opened too, with each error drawn where it is.
+
+With --secret it serves no page, for a host that serves the page itself: it answers a caller with a token of its workspace, one who drives or one who only watches, and a page of an origin --origin names. --record writes what the page shows of the project, its sessions and its history as files, which the page reads with no server behind them, and --page writes the page itself, as this neojac carries it, for such a host to serve.
 
 | Example | What it does |
 |---|---|
 | `neojac code` | Open the project, or an empty directory |
+| `neojac code --window` | Open it in a window of its own |
 | `neojac code backends` | Open it on one layer |
 | `neojac code --listen 9090` | Serve it at another port |
 | `neojac code --diff` | Open it on what the branch changed |
+| `neojac code --record recording` | Write what the page shows as files, to be read with no server |
 
 Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
 
@@ -417,11 +437,14 @@ neojac launch secrets [set <KEY>[=<value>] | unset <KEY>] [--as <name>]
 neojac launch logs [--lines <n>] [--as <name>]
 neojac launch domains [add <domain> | remove <domain>] [--as <name>]
 neojac launch delete [--as <name>] [--yes]
+neojac launch projects
+neojac launch projects send [--as <name>]
+neojac launch projects clone <name> [<directory>]
 ```
 
 | Option | What it does |
 |---|---|
-| `--as <name>` | The app's name on the platform, which begins its address (default: the project's name) |
+| `--as <name>` | The app's name on the platform, which begins its address, or the project's for projects send (default: the project's name) |
 | `--lines <n>` | How many of each instance's last lines logs prints (default: 200) |
 | `--yes` | Delete the app without asking for its name |
 
@@ -430,6 +453,8 @@ login signs in to the platform, at https://launch.neojac.dev unless an address i
 The platform builds from source: the project's own directory is sent, without what a build or an install made in it, so its packages are ones jac.toml and jac.lock name by a version or a repository.
 
 An app is launched under one name, which is its address's first word. Every other command is about that app: its secrets are variables of its environment, which the app starts again with when one changes; its logs are what its instances said; its domains are other names it answers at. A domain is the app's once its owner has shown it is theirs: domains add prints the records to make where the domain's DNS is kept, and domains says how far each has got. delete takes the app away for good, with everything it keeps.
+
+projects lists the account's projects, each a repository the platform keeps, worked on in a workspace at its workbench. projects send sends this git repository, every ref of it, as a project of that name; projects clone brings one back, as the platform last recorded it: its refs, its branch, and what its workspace held that was not committed.
 
 | Example | What it does |
 |---|---|
@@ -440,6 +465,8 @@ An app is launched under one name, which is its address's first word. Every othe
 | `neojac launch logs --lines 50` | What its instances said last |
 | `neojac launch domains add shop.example` | Another name for it |
 | `neojac launch delete --as shop` | Take an app away for good |
+| `neojac launch projects send` | Send this repository as a project |
+| `neojac launch projects clone shop` | Bring a project back, into shop/ |
 
 Its guide: [toolchain/launch](../toolchain/launch.md) (`neojac docs toolchain/launch`).
 
@@ -505,7 +532,7 @@ neojac absorb [<directory>] [--check | --record] [--json]
 | `--record` | Run each Python project's own build, and the node-gyp build of each npm tree with a binding.gyp, with the toolchain's tools recording, and write what it built: each extension module, made from a crate or from C, as [extensions], what its wheel holds, as [wheel], and in archwire.jac the space that holds the project and the package that ships it. The build's own files are put back from replaced-by-neojac/ for the run |
 | `--json` | Print what it found, and what it wrote, as data |
 
-Takes the manifests a directory holds into the jac.toml of the project it is in, each as a table named by its directory: a package.json with its package-lock.json ([npm]), a pyproject.toml ([pypi]), a Cargo.toml with its Cargo.lock ([cargo]) and a cmodule.toml ([c]). neojac writes each where it stands from then on, and no source moves. A directory with no jac.toml in it or above it becomes a project.
+Takes the manifests a directory holds into the jac.toml of the project it is in, each as a table named by its directory: a package.json with its package-lock.json ([npm]), a pyproject.toml ([pypi]), a Cargo.toml with its Cargo.lock ([cargo]) and a cmodule.toml ([c]). neojac writes each where it stands from then on, and no source moves. A directory with no jac.toml in it or above it becomes a project, and one in no git repository is made one, with .jac/ ignored.
 
 Which manifests are the project's is each ecosystem's own answer. The first manifest of an ecosystem met from the top is a tree, and under it only the workspaces its own tool names are: npm's, cargo's, uv's. Any other manifest there, a fixture's or a template's, is data: its directory is listed in jac.toml's [project] exclude, and nothing under it is taken.
 
@@ -651,6 +678,25 @@ Its arguments, --help among them, are that program's own: `neojac cargo --help` 
 | `neojac cargo build --release` |  |
 
 Its guide: [interop/rust](../interop/rust.md) (`neojac docs interop/rust`).
+
+### `neojac git`
+
+Work with a git repository, with no git installed.
+
+```sh
+neojac git <command> [<argument>...]
+```
+
+Git's command line, on the libgit2 neojac carries: the commands a project's everyday work runs, with git's own options, output and exit statuses. A command or an option it does not have is refused, by name; none is taken to mean something else.
+
+Its arguments, --help among them, are that program's own: `neojac git --help` is its help.
+
+| Example | What it does |
+|---|---|
+| `neojac git status --short` |  |
+| `neojac git commit -am 'Fix the parser'` |  |
+
+Its guide: [toolchain/git](../toolchain/git.md) (`neojac docs toolchain/git`).
 
 ## Inspect
 
@@ -950,6 +996,7 @@ neojac emit-py <space> -o <dir> [--app <app> [<option>...]]
 | `--app <app>` | The space as that app's program of it, with its plan |
 | `--profile <profile>` | The app under that profile |
 | `--place <directory>` | The app for the place in that directory |
+| `--under <path>` | The app's pages, or the package's, for the path they are served under |
 | `--laid` | emit-js: each source map names its Jac source at the source's project path under <dir>, where a laid npm tree links it, not in the project itself |
 | `--package <directory>` | emit-js: a browser space of the package in that directory, by its own archwire and jac.toml, as an app of this project that loads the package builds it |
 | `--diagnostics <form>` | How diagnostics are written on stderr: human (the default), or json, one record a line |
@@ -996,9 +1043,9 @@ neojac update on
 neojac update off
 ```
 
-Alone, fetches the newest release where it is newer than this neojac; with a version, that release, older or newer, which neojac then stays at. The release is checked against its digest, then builds and runs a program before it is kept. It takes this neojac's place whole, by one rename, when no other command of this neojac is running: at once, or else when the next command starts with none running, which says so and runs as the new release. A release that fails any of that changes nothing.
+Alone, fetches the newest release where it is newer than this neojac; with a version, that release, older or newer, which neojac then stays at. The release is checked against its digest, then builds and runs a program before it is kept. It takes this neojac's place whole, by one rename, when no other command of this neojac is running: at once, or else when the next command starts with none running, which says so and runs as the new release. A release that fails any of that changes nothing. A neojac that is an app's program (Neojac.app on macOS) is replaced with its app, whole, from the release's disk image.
 
-A neojac that follows the releases does this by itself: a build, a test run, an install or `neojac dev` asks for the newest release at most once a day, and fetches a newer one alongside its work, waiting for nothing. The installer's neojac follows them unless it was installed with --version. `on` makes this neojac the one that follows, and `off` leaves it as it is until `neojac update` is run. NEOJAC_UPDATE=off keeps a run from asking and from being replaced, and so does CI. A neojac built from source has no release, and none of this.
+A neojac that follows the releases does this by itself: a build, a test run, an install, `neojac dev` or the app's start asks for the newest release at most once a day, and fetches a newer one alongside its work, waiting for nothing. The installer's neojac follows them unless it was installed with --version, and an app does from its first start where none does yet. `on` makes this neojac the one that follows, and `off` leaves it as it is until `neojac update` is run. NEOJAC_UPDATE=off keeps a run from asking and from being replaced, and so does CI. A neojac built from source has no release, and none of this.
 
 | Example | What it does |
 |---|---|

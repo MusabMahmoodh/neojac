@@ -39,8 +39,9 @@ def:prot add_photo(image: File, caption: str) -> Photo {
 
 ## In a space
 
-A native or cpython space of a serving app makes a `File` from bytes, or from an iterator of bytes
-for a file made a piece at a time, and reads one whole or in pieces:
+A native or cpython space makes a `File` from bytes, or from an iterator of bytes for a file made a
+piece at a time, and reads one whole or in pieces. Every program does: an app that serves, and a
+script.
 
 <!-- example: not checked: a served app's module -->
 ```jac
@@ -59,7 +60,7 @@ def:pub length_of(page: File) -> int {
 
 | Member | Gives |
 |---|---|
-| `File(data, ctype="application/octet-stream")` | A file of `data`, kept whole before it returns |
+| `File(data, ctype="application/octet-stream")` | A file of `data`, which the program holds until something keeps it ([below](#when-a-file-is-kept)) |
 | `f.id`, `f.size`, `f.ctype` | Its id (64 hex digits), its bytes' count, their type |
 | `f.read()` | All of its bytes |
 | `f.chunks(most=4194304)` | Its bytes, in pieces of at most `most`, each read as it is asked for |
@@ -71,12 +72,59 @@ def:pub length_of(page: File) -> int {
 - **For PNG, JPEG, GIF, WebP and PDF the bytes begin as that type's do**, or the file is refused
   (`FileError`: `its bytes are not image/png's`). Every other type is kept as it is said.
 - **A `File` that names no kept file raises `LookupError`** where it is read.
-- **A file an endpoint makes and no node keeps** is there for the caller to read, for an hour at
-  least: a report to download. A sweep then takes it out ([below](#when-a-file-goes)).
 
-Files are kept by a program that serves. A program that is no app's, and an app's program with an
-`entry`, keep none: there a `File` is the three fields another app gave it, to hold and to give
-back, and making or reading one is a `RuntimeError`.
+### When a file is kept
+
+A `File` a program makes is the program's own at first: its bytes are held with the value, and go
+when the value does. The app's `files` plugin keeps them when something outside the program needs
+them:
+
+| What happens to it | The file |
+|---|---|
+| A kept node or edge holds it, and the graph is written | Is kept |
+| An endpoint returns it, or a stream yields it | Is kept before the reply is sent |
+| A call to another space, or a job, carries it | Is kept before the call is made |
+| Its `url()` is asked for | Is kept |
+| None of these | Is never written anywhere: a report made, read and dropped; a frame made to be looked at once |
+
+- **In a serving app a `File` has its `id` from the moment it is made**, and none of its three
+  fields ever changes.
+- **A file made from an iterator is kept as it is made**, a piece at a time, so a large one is
+  never held whole.
+- **A serving app holds little.** A file of more than 4 MiB, and any file made while the app holds
+  32 MiB it has not kept, is kept as it is made.
+- **A file an endpoint returns and no node keeps** is there for the caller to read, for an hour at
+  least: a report to download. A sweep then takes it out ([below](#when-a-file-goes)).
+- **Showing a file to a model keeps nothing.** A `File` in a `by` function's arguments is given
+  to the model as the file it is, from where the program holds it
+  ([`by`](../language/by-and-sem.md#a-file-among-the-arguments)).
+- **An address made by hand names nothing.** `"/__jac/files/" + f.id` is no file until the file is
+  kept: `f.url()` keeps it.
+
+### In a program that keeps no files
+
+A program that is no app's, and an app's program with an `entry`, keep no files. There a `File` is
+what it is in a page:
+
+<!-- example: not checked: reads a picture beside the program -->
+```jac
+with entry {
+    with open("receipt.png", "rb") as f {
+        scan = File(f.read(), "image/png");
+    }
+    print(scan.size, scan.ctype, len(scan.read()));
+}
+```
+
+- **One it makes has no `id` yet** (`""`). The program holds its bytes and reads them.
+- **A call sends it first.** Giving it to an app's endpoint sends its bytes to that app, as a page
+  does ([In a page](#in-a-page)), and it then names the file the app keeps: its `id` is the one
+  the app gave it. What the endpoint would refuse is refused before a byte is sent.
+- **One an app sent it is read from that app.** `read()` and `chunks()` ask the app that keeps it,
+  and `url()` is its address there.
+- **A file made from an iterator is held whole.**
+- **It has nowhere to keep one for later.** Asking a file it made for its `url()`, or giving one to
+  a job or to a space it runs in its own process, is a `RuntimeError`.
 
 ## In a page
 
@@ -228,14 +276,14 @@ space, as it sends the call on, and answers a request for a file of that space w
 
 | Host | A `File` |
 |---|---|
-| `native` and `cpython`, in a serving app | Is made, kept, read and swept. The spaces an app runs keep their files in one place, so a `File` one made names the same file to the others, and a sweep in one leaves what another's nodes hold |
-| `native`, in a program with an `entry` | Is held and given back. Making or reading one is a `RuntimeError` |
+| `native` and `cpython`, in a serving app | Is made, held until something keeps it, kept, read and swept. The spaces an app runs keep their files in one place, so a `File` one made names the same file to the others, and a sweep in one leaves what another's nodes hold |
+| `native` and `cpython`, in a program with an `entry` or of no app | Is made and read where it is, sent to an app when a call carries it, and read from the app that sent it |
 | `browser`, `hermes` | Is made from a `Blob` or bytes, sent when it crosses, shown by `url()`, read with `await` |
 | `node`, `wasm` | Is refused where it is said (E5090): not built yet |
 
-A native program that gives another app a `File` gives its three fields. The app that answers
-holds it to the files it keeps, so the call is rejected unless the two keep their files in one
-place.
+A serving app that gives another app a `File` gives its three fields, of a file it keeps. The app
+that answers holds it to the files it keeps itself, so the call is rejected unless the two keep
+their files in one place.
 
 ## What goes wrong
 
@@ -245,5 +293,8 @@ place.
 | A call is `rejected`: `a File that names no kept file` | The `File` was swept, or was made by another app that keeps its files elsewhere |
 | `FileError: its bytes are not image/png's` | The bytes begin as another type's |
 | A picture is gone an hour after it was sent | No kept node held it: the endpoint did not keep the `File` it was given |
+| `RuntimeError: this program keeps no files` | A script read a `File` that it did not make and no app sent it: one decoded from stored fields, say |
+| `RuntimeError: a File this program made has no address until an app keeps it` | A script asked `url()` of a file it made |
+| A link built from `f.id` is 404 | Nothing kept the file: return the `File`, or ask it for `url()` |
 | A piece is `rejected`: `a piece goes at a multiple of 4194304 bytes: one with fewer is the file's last` | A client of its own sent a piece that is not the last with fewer bytes than the begin's `piece`, and then another |
 | `neojac does not support `File` in a node space yet` | A module of a node or wasm space says `File` |

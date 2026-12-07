@@ -31,7 +31,26 @@ impl serve_endpoint(e: Endpoint) {
     _endpoints[e.path()] = e;
 }
 
+impl serve_at_path(space: str, module: str, name: str, access: Access) {
+    serve_endpoint(
+        Endpoint(
+            space=space,
+            module=module,
+            name=name,
+            access=access,
+            is_walker=False,
+            run=lambda (given: dict[str, any]) -> any {
+                raise CodecError(
+                    detail=f"{module}.{name} is served at its path alone: it takes the request or "
+                        f"answers a whole reply",
+                );
+            },
+        ),
+    );
+}
+
 impl call_endpoint(space: str, module: str, name: str, spawns: bool, args: dict[str, any]) -> any {
+    leave(space, module, name, args);
     path = endpoint_path(space, module, name, spawns);
     body = json.dumps({"fields": args} if spawns else {"args": args}).encode("utf-8");
     endpoint = module + "." + name;
@@ -46,6 +65,7 @@ impl call_endpoint(space: str, module: str, name: str, spawns: bool, args: dict[
 }
 
 impl stream_endpoint(space: str, module: str, name: str, args: dict[str, any]) -> Iterator[any] {
+    leave(space, module, name, args);
     path = endpoint_path(space, module, name, False);
     body = json.dumps({"args": args}).encode("utf-8");
     if space in _in_process {
@@ -262,6 +282,147 @@ impl crossing_request(space: str, path: str, endpoint: str, body: bytes) -> tupl
     return (url, Request(method="POST", path=path, headers=headers, body=body));
 }
 
+impl file_ask(
+    space: str, endpoint: str, path: str, query: str, body: bytes, json_body: bool
+) -> any {
+    (url, req) = crossing_request(space, path, endpoint, body);
+    req.query = query;
+    if not json_body {
+        req.headers["content-type"] = "application/octet-stream";
+    }
+    try {
+        return reply_data(
+            space, endpoint, transport().send(url, req, CALL_SECONDS).body.decode("utf-8")
+        );
+    } except TimeoutError as e {
+        raise RemoteTimeout(space=space, endpoint=endpoint, detail=str(e));
+    } except OSError as e {
+        raise RemoteUnavailable(space=space, endpoint=endpoint, detail=str(e));
+    }
+}
+
+impl file_source(space: str) -> FileSource {
+    return FileSource(
+        space=space,
+        address=remote_url(space).rstrip("/"),
+        read=lambda (id: str, start: int, most: int) -> bytes {
+            return file_piece(space, id, start, most);
+        },
+    );
+}
+
+impl file_send(f: File, data: bytes, space: str, module: str, name: str) {
+    endpoint = module + "." + name;
+    if space in _in_process {
+        raise RemoteRejected(
+            space=space,
+            endpoint=endpoint,
+            detail="a File this program made is kept by the app it is given to, and the space "
+                f"'{space}' runs in this program, which keeps no files",
+        );
+    }
+    asks = "for=" + urllib.parse.quote(f"{space}/{module}/{name}", safe="");
+    begun: dict[str, any] = file_ask(
+        space,
+        endpoint,
+        "/__jac/files",
+        asks,
+        json.dumps({"size": len(data), "ctype": f.ctype}).encode("utf-8"),
+        True,
+    );
+    at = "/__jac/files/" + str(begun["id"]);
+    step = int(begun["piece"]);
+    gone = 0;
+    while gone < len(data) {
+        got: dict[str, any] = file_ask(
+            space, endpoint, at, f"{asks}&at={gone}", data[gone:gone + step], False
+        );
+        if int(got["size"]) <= gone {
+            raise RemoteFailed(
+                space=space, endpoint=endpoint, detail="the app took none of the file's bytes"
+            );
+        }
+        gone = int(got["size"]);
+    }
+    done: dict[str, any] = file_ask(space, endpoint, at + "/done", asks, b"{}", True);
+    file_sent(f, str(done["id"]), int(done["size"]), str(done["ctype"]), file_source(space));
+}
+
+impl file_piece(space: str, id: str, start: int, most: int) -> bytes {
+    (url, req) = crossing_request(space, "/__jac/files/" + id, "File.read", b"");
+    req.method = "GET";
+    req.query = "space=" + urllib.parse.quote(space, safe="");
+    req.headers["range"] = f"bytes={start}-{start + most - 1}";
+    reply = Response();
+    try {
+        reply = transport().send(url, req, CALL_SECONDS);
+    } except TimeoutError as e {
+        raise RemoteTimeout(space=space, endpoint="File.read", detail=str(e));
+    } except OSError as e {
+        raise RemoteUnavailable(space=space, endpoint="File.read", detail=str(e));
+    }
+    if reply.status != 200 and reply.status != 206 {
+        raise LookupError(f"no file {id}");
+    }
+    return reply.body;
+}
+
+impl leaving(f: File, was: dict[str, any]) {
+    with _going {
+        _leaving.append((f, was));
+    }
+}
+
+impl carries(v: any, was: dict[str, any]) -> bool {
+    if v is was {
+        return True;
+    }
+    if isinstance(v, dict) {
+        within: dict[str, any] = v;
+        for x in within.values() {
+            if carries(x, was) {
+                return True;
+            }
+        }
+    } elif isinstance(v, list) {
+        items: list[any] = v;
+        for x in items {
+            if carries(x, was) {
+                return True;
+            }
+        }
+    }
+    return False;
+}
+
+impl leave(space: str, module: str, name: str, args: dict[str, any]) {
+    if len(_leaving) == 0 {
+        return;
+    }
+    going: list[tuple[File, dict[str, any]]] = [];
+    with _going {
+        rest: list[tuple[File, dict[str, any]]] = [];
+        for pair in _leaving {
+            if carries(args, pair[1]) {
+                going.append(pair);
+            } else {
+                rest.append(pair);
+            }
+        }
+        _leaving.clear();
+        _leaving.extend(rest);
+    }
+    for (f, was) in going {
+        data = held_bytes(f);
+        if data is not None {
+            file_send(f, data, space, module, name);
+        }
+        was["id"] = f.id;
+        was["size"] = f.size;
+        was["ctype"] = f.ctype;
+    }
+}
+
 impl carried_reply(space: str, path: str, endpoint: str, body: bytes) -> str {
     (url, req) = crossing_request(space, path, endpoint, body);
     try {
@@ -381,6 +542,15 @@ impl forward_file(url: str, r: Request) -> Response {
 }
 
 impl sent[T](v: T) -> any {
+    comptime if holds(T, File) {
+        if keeps() {
+            depart[T](v);
+        } else {
+            out = encode[T](v);
+            each_sent[T, File](v, out, lambda (f: File, was: dict[str, any]) { leaving(f, was) });
+            return out;
+        }
+    }
     return encode[T](v);
 }
 
@@ -412,47 +582,55 @@ impl refuse_unknown[T](given: dict[str, any]) {
 }
 
 impl serve_def(comptime f: any, space: str, module: str, name: str, access: Access) -> bool {
-    comptime if holds(args_type(f), File) {
-        takes_files(module, name);
+    comptime if returns(f) == Response or holds(args_type(f), Request) {
+        serve_at_path(space, module, name, access);
+    } else {
+        comptime if holds(args_type(f), File) {
+            takes_files(module, name);
+        }
+        serve_endpoint(
+            Endpoint(
+                space=space,
+                module=module,
+                name=name,
+                access=access,
+                is_walker=False,
+                run=lambda (given: dict[str, any]) -> any {
+                    refuse_unknown[args_type(f)](given);
+                    a = decode[args_type(f)](given);
+                    arrive[args_type(f)](a, module, name);
+                    return sent(apply(f, a));
+                },
+            ),
+        );
     }
-    serve_endpoint(
-        Endpoint(
-            space=space,
-            module=module,
-            name=name,
-            access=access,
-            is_walker=False,
-            run=lambda (given: dict[str, any]) -> any {
-                refuse_unknown[args_type(f)](given);
-                a = decode[args_type(f)](given);
-                arrive[args_type(f)](a, module, name);
-                return encode(apply(f, a));
-            },
-        ),
-    );
     return True;
 }
 
 impl serve_proc(comptime f: any, space: str, module: str, name: str, access: Access) -> bool {
-    comptime if holds(args_type(f), File) {
-        takes_files(module, name);
+    comptime if holds(args_type(f), Request) {
+        serve_at_path(space, module, name, access);
+    } else {
+        comptime if holds(args_type(f), File) {
+            takes_files(module, name);
+        }
+        serve_endpoint(
+            Endpoint(
+                space=space,
+                module=module,
+                name=name,
+                access=access,
+                is_walker=False,
+                run=lambda (given: dict[str, any]) -> any {
+                    refuse_unknown[args_type(f)](given);
+                    a = decode[args_type(f)](given);
+                    arrive[args_type(f)](a, module, name);
+                    apply(f, a);
+                    return None;
+                },
+            ),
+        );
     }
-    serve_endpoint(
-        Endpoint(
-            space=space,
-            module=module,
-            name=name,
-            access=access,
-            is_walker=False,
-            run=lambda (given: dict[str, any]) -> any {
-                refuse_unknown[args_type(f)](given);
-                a = decode[args_type(f)](given);
-                arrive[args_type(f)](a, module, name);
-                apply(f, a);
-                return None;
-            },
-        ),
-    );
     return True;
 }
 
@@ -471,7 +649,7 @@ impl serve_async_def(comptime f: any, space: str, module: str, name: str, access
                 refuse_unknown[args_type(f)](given);
                 a = decode[args_type(f)](given);
                 arrive[args_type(f)](a, module, name);
-                return encode(drive(apply(f, a)));
+                return sent(drive(apply(f, a)));
             },
         ),
     );
@@ -555,7 +733,7 @@ impl not_one_reply(name: str) -> any {
 
 impl sent_items[T](items: Iterator[T]) -> Iterator[any] {
     for v in items {
-        yield encode(v);
+        yield sent[T](v);
     }
 }
 
@@ -566,7 +744,7 @@ impl sent_async_items[T](items: AsyncIterator[T]) -> Iterator[any] {
         } except StopAsyncIteration {
             return;
         }
-        yield encode(v);
+        yield sent[T](v);
     }
 }
 
@@ -587,9 +765,9 @@ impl serve_walker[W](space: str, module: str, name: str, access: Access) -> bool
                 arrive[W](w, module, name);
                 done = root spawn w;
                 if declares_reports[W]() {
-                    return {"fields": encode[W](done)};
+                    return {"fields": sent[W](done)};
                 }
-                return {"fields": encode[W](done), "reports": json_values(done.reports)};
+                return {"fields": sent[W](done), "reports": json_values(done.reports)};
             },
         ),
     );
@@ -827,7 +1005,14 @@ impl reply_fail(status: int, kind: str, detail: str) -> tuple[int, bytes] {
 
 impl take[R](space: str, endpoint: str, data: any) -> R {
     try {
-        return decode[R](data);
+        out = decode[R](data);
+        comptime if holds(R, File) {
+            if not keeps() and space not in _in_process {
+                from_space = file_source(space);
+                each_held[R, File](out, lambda (f: File) { file_from(f, from_space) });
+            }
+        }
+        return out;
     } except CodecError as e {
         raise RemoteDecodeError(space=space, endpoint=endpoint, detail=str(e));
     }

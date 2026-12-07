@@ -45,6 +45,11 @@ by hand what is left. From then on the project keeps the rules every project kee
    `notes/<module>.md`; the model never sees it. The result's type needs a JSON schema,
    which an `obj` of fields that have one, an enum (each member's `sem` says what that choice
    means), a `list`, a `str`, a number and a `bool` have.
+   - **A picture or a PDF is a `File` argument:** `def read_receipt(scan: File) -> Expense by llm();`.
+     A `File` anywhere in the arguments (a parameter, a list's item, a field of an object or a
+     node) is given to the model as the file it is. A script makes one from bytes,
+     `File(data, "image/png")`; nothing is kept for it. `bytes` are not a file: the model
+     would be sent their hex.
 
 2. **An agent: give it tools.** A tool is an ordinary typed function with a `sem`, given in the
    `by` call: `by llm(tools=[add_task, list_tasks])`. The model calls tools in rounds, and the
@@ -192,6 +197,8 @@ the tool's arguments.
 |---|---|---|
 | E0033 | A `by` function with no result type | Declare `-> T`, or `-> Iterator[ByEvent]` |
 | E1229, E0109 | A result type with no JSON schema: `any`, a `tuple`, a function type | An `obj` of fields that have one |
+| E1229, E0109: `a File is shown to a model, which makes none` | A `File` in a `by` function's result type, or in a tool's parameter | Give the model the `File` as an argument, or have a tool return it; a tool takes text |
+| `ByError`: `file-1 is audio/mpeg, which the model does not read` | The model's plugin does not take that type, or that many bytes | Another model, or the plugin's `kinds` setting where the model does read it |
 | E1643 | A `@reads` tool changes something: a global, an object it was given, the graph | Drop `@reads`: the tool then runs alone, in order |
 | E1229 on a tool | The function is not a tool: generic, `async`, a generator, a static method | A plain function or a method, with typed parameters |
 | E2234 on `llm` | `llm` is imported | Drop the import: `llm` is built in |

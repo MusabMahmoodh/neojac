@@ -1,6 +1,6 @@
 ---
 description: Every jac.toml key neojac reads, table by table - project, memory, check.lint, check, fmt, test, dependencies.pypi, lock.pypi, lock.npm, npm, cargo, c, pypi, extensions, wheel, packages, an abstraction's own declaration, an abstraction's binding, spaces and apps - each with its type, default and meaning, and what goes wrong.
-keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles
+keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.files, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles
 ---
 # jac.toml
 
@@ -347,14 +347,14 @@ The Jac packages a package uses, libraries and plugins alike, each by its versio
 |---|---|---|
 | `packages.<name>` | string or table | A string is the package's version requirement, `"1.2"`: the least version asked for, satisfied below the next change of its left-most number that is not zero. The package is the one installed in the project's `eco/jac/<name>`. A table is where the package is: `{ path = "<directory>" }`, from the directory of this `jac.toml`, or `{ git = "<repository>", rev = "<revision>" }`, which `neojac install` fetches into `eco/jac/<name>` and `jac.lock` pins. Its own `jac.toml` says `kind = "library"`, or `kind = "plugin"` and which abstraction it fills |
 
-- A project, a library and a plugin each declare the libraries their modules import.
+- A project, a library and a plugin each declare the libraries their modules import, and the abstraction a project declares of its own, whose contract they import.
 - Only a project and a place declare a plugin, and a plugin either declares is one it binds, lists or provides ([\<abstraction\>](#abstraction), [provides](#provides-a-places-own)). A plugin neojac ships (`sqlite`) needs no entry.
 - A program holds one copy of a package: the one the project declares, or else the one the first package to declare it does.
 
 | Code | Cause |
 |---|---|
-| E2216 | No package is at the path, its `jac.toml` says it is neither a library nor a plugin, or it has another name there. For a plugin: its `jac.toml` does not say what it fills |
-| E2217 | The package declares an abstraction: its `kind` is `"abstraction"`, or it has an `[abstraction]` table. The abstractions are neojac's own ([below](#abstraction-an-abstractions-own)) |
+| E2216 | No package is at the path, its `jac.toml` says it is no library, no plugin and no abstraction, or it has another name there. For a plugin: its `jac.toml` does not say what it fills. For an abstraction: its `[abstraction]` is not as [below](#abstraction-an-abstractions-own) says. A library's or a plugin's `jac.toml` with an `[abstraction]` table |
+| E2217 | The package is an abstraction named as one of neojac's own ([below](#abstraction-an-abstractions-own)) |
 | E2219 | A module imports a library its own package does not declare |
 | E2220 | A declaration does not hold of the copy the program holds: it names another place, or a version the copy's does not satisfy |
 | E2221 | A library or a plugin declares a plugin, or a library's `jac.toml` binds one |
@@ -376,7 +376,7 @@ registry = "https://packages.example.org"
 
 ## [abstraction], an abstraction's own
 
-An abstraction's own declaration. It is a table of neojac's own files, the `jac.toml` of each directory of its `abstractions/` (`abstractions/store/jac.toml`), whose `[project]` says `kind = "abstraction"`. No project and no package writes one (E2217): a project binds a plugin to an abstraction ([next](#abstraction)), and a package fills one or is a library. See [Plugins](../apps/plugins.md#the-abstractions).
+An abstraction's own declaration: the `jac.toml` of each directory of neojac's `abstractions/` (`abstractions/store/jac.toml`), and of a package a project declares as an abstraction of its own, whose `[project]` says `kind = "abstraction"`. See [Plugins](../apps/plugins.md#the-abstractions) and [A project's own abstraction](../apps/plugins.md#a-projects-own-abstraction). One a project declares is picked as a program starts, names a plugin the project declares as its `standard` or none, and has a name none of neojac's has (E2217); one not as this table says is E2216.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -385,7 +385,7 @@ An abstraction's own declaration. It is a table of neojac's own files, the `jac.
 | `abstraction.interface_ver` | integer | The interface's version: what a plugin's `plugin.interface_ver` has to be (E2230) |
 | `abstraction.per` | string | What has one plugin of it: `"project"` or `"space"` |
 | `abstraction.picked` | string | When that plugin is chosen: `"start"`, as a program starts, or `"build"`, as a space is built |
-| `abstraction.standard` | string or table | The plugin a project has until it names another, a directory beside this file. For `ui`, a table of one for each host (`browser = "react"`) |
+| `abstraction.standard` | string or table | The plugin a project has until it names another: for neojac's, a directory beside this file, and for `ui` a table of one for each host (`browser = "react"`); for a project's own, a plugin the project declares, or `""`, none |
 
 ```toml
 [project]
@@ -434,7 +434,7 @@ schema = "apps"
 
 ## [\<abstraction\>]
 
-The plugin that carries out one of the language's abstractions, and the plugins a program is built with for it. There are eleven abstractions. Nine are picked as a program starts: `store`, `auth`, `transport`, `llm`, `jobs`, `schedule`, `limits`, `files` and `mail`. Two are picked as a JavaScript space is built: `ui` and `bundler`. See [Plugins](../apps/plugins.md#binding-a-plugin).
+The plugin that carries out one of the language's abstractions, and the plugins a program is built with for it. There are eleven abstractions. Nine are picked as a program starts: `store`, `auth`, `transport`, `llm`, `jobs`, `schedule`, `limits`, `files` and `mail`. Two are picked as a JavaScript space is built: `ui` and `bundler`. See [Plugins](../apps/plugins.md#binding-a-plugin). An abstraction a project declares of its own is bound in the same way, under its name ([A project's own abstraction](../apps/plugins.md#a-projects-own-abstraction)).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -469,18 +469,18 @@ A setting, of the abstraction's or of a plugin's, is overridden where the progra
 
 ## [spaces.\<space\>]
 
-Settings of one space of the project's `archwire.jac`, by the space's name. They are read when a space on a JavaScript host (browser, node, hermes) is built or checked, and `files` when a wasm space's page is. See [Apps](../apps/index.md) (`neojac docs apps`).
+Settings of one space of the project's `archwire.jac`, by the space's name. They are read when a space on a JavaScript host (browser, node, hermes) is built or checked, and `files` when a browser space's page or a wasm space's is. See [Apps](../apps/index.md) (`neojac docs apps`).
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `spaces.<space>.ui` | table | `plugin = "react"` on a browser, `"react_native"` on hermes, `"none"` on node | The `ui` plugin the space's JSX is compiled for, as `plugin = "<name>"`: one neojac ships (`react`, `preact`, `solid`, `dom`, `react_native`, `none`), or one `[plugins]` declares. See [UI plugins and bundlers](../apps/ui-bindings.md#choosing-a-spaces-plugins) |
 | `spaces.<space>.bundler` | table | `plugin` is the one the space's `ui` plugin names | The `bundler` plugin that packs the space, as `plugin = "<name>"`: one neojac ships (`vite`, `expo`), or one `[plugins]` declares, whose script neojac runs on its Node |
 | `spaces.<space>.bundler.<plugin>` | table | | The settings of the space's bundler. `vite` has `config`: a configuration file, relative to the root (in the space's npm tree: `eco/web/vite.config.ts`) |
-| `spaces.<space>.base` | string | `"/"` | The URL path a browser space is served at |
+| `spaces.<space>.base` | string | `"/"` | The URL path a browser space is served at, from `/`; or, with no `/` before it (`"page/"`), a path relative to the page's own document, for a page that its host puts where it wants and no app serves ([Building apps](../apps/building.md#a-page-its-host-puts-anywhere)) |
 | `spaces.<space>.headers` | table | `{}` | The response headers a browser space is served with, by the app that serves it: each a header's name and its value as a string. Below |
 | `spaces.<space>.document` | table | `{}` | What the document of a browser space with no bundler holds, which the build writes: `title` (default: the space's name), `lang` (default: none written) and `noscript`, a plain text shown to a reader without script (default: none). Each a string. Below |
 | `spaces.<space>.npm` | string | the project's only tree, else the one npm tree the space holds | The npm tree (`[npm."<directory>"]`) the space's imports resolve in and its bundler runs in. Read for a native space too, whose code may import npm packages |
-| `spaces.<space>.files` | list of strings | `[]` | The files and directories of the project that the program of a wasm space with an entry starts with as its own in a page, each a path from the project's top, a directory whole: `files = ["assets"]`. The build puts them beside the page and the page fetches them before the program's entry runs ([Hosts](../apps/hosts.md#a-program-in-a-page)) |
+| `spaces.<space>.files` | list of strings | `[]` | The files and directories of the project that a space's page carries, each a path from the project's top, a directory whole: `files = ["assets"]`. The build puts them beside the page, at `static/<space>.files/` under the space's `base`. A browser space's page serves them there, for its style sheets and its code to ask for by address ([Pages](../apps/pages.md#files-a-page-serves)). The program of a wasm space with an entry starts with them as its own, the page fetching them before the program's entry runs ([Hosts](../apps/hosts.md#a-program-in-a-page)) |
 
 | Code | Cause |
 |---|---|
@@ -492,9 +492,10 @@ Settings of one space of the project's `archwire.jac`, by the space's name. They
 | E1288 | The space imports from npm, `jac.toml` declares several trees, the space holds none of them, and `npm` names none |
 | E5158 | `document` is not a table, names a key other than `title`, `lang` and `noscript`, or gives one a value that is not a string, or a `lang` that is no language's tag (`en`, `pt-BR`) |
 | E5158 | `headers` is not a table; one of its names is no header's name, names a header in other letters again, or is one the server sends itself (`Connection`, `Content-Length`, `Content-Type`, `Transfer-Encoding`, `X-Content-Type-Options`); or a value is not a string of printable ASCII characters. Reported when an app that serves the space is built |
-| E5158 | `files` is not a list of strings; one of its paths is not under the project's top, or names nothing there; or the space is not a wasm space with an entry |
+| E5158 | `files` is not a list of strings; one of its paths is not under the project's top, or names nothing there; or the space is neither a browser space nor a wasm space with an entry |
 | E2221 | A library's space names a `bundler`, any other binding, or a `ui` plugin neojac does not ship |
-| E2341 | A library's browser space has no `base` |
+| E2341 | A library's browser space has no `base` from `/` |
+| E2347 | An app serves a space whose `base` is relative |
 
 ### A library's spaces
 

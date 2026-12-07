@@ -273,18 +273,16 @@ impl dispatch(r: Request, caller: str, trusted: bool) -> Response {
         }
         return stream_of(answer_stream(r.path, r.body, caller, trusted));
     }
-    route = route_of(r.method, r.path);
-    if route is not None {
+    found = route_of(r.method, r.path);
+    if found is not None {
+        (route, parts) = found;
         if not trusted {
             often = too_often(limited(route.module, route.name, caller, r.client));
             if often is not None {
                 return often;
             }
         }
-        (status, ctype, body, sent_with) = route_answer(
-            route, r.path, r.query, r.body, caller, trusted
-        );
-        return Response(status=status, ctype=ctype, body=body, headers=sent_with);
+        return route_answer(route, parts, r, caller, trusted);
     }
     pages = sorted(p.pages, key=lambda (g: Page) -> int { return -len(g.base); });
     served = os.environ.get(DEV_SERVED, "");

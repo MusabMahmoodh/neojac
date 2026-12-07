@@ -22,7 +22,6 @@ graph layers {
     layer routes { routes; }
     layer schedule { schedule; }
     layer static_files { static_files; }
-    layer window { window; }
     layer signing { signing | signing_parts; }
     layer signing_pages { pages.*; }
     layer apart { jsx; }
@@ -37,7 +36,7 @@ graph import {
     edge Bound: bound --> apps | auth | files | jobs | limits | llm | mail | remote | schedule;
     edge By: byllm --> llm;
     edge Codec: codec --> bound | byllm | crossing | files | graphs | jobs | plan | remote | routes;
-    edge Files: files --> apps | graphs | remote | routes;
+    edge Files: files --> apps | graphs | jobs | llm | remote | routes;
     edge Graph: graphs --> apps | auth | remote | routes | schedule;
     edge Hosts: hosts --> apps | cpython_space | desktop | jobs | node_space;
     edge Jobs: jobs --> apps | cpython_space | node_space;
@@ -50,20 +49,19 @@ graph import {
     edge Routes: routes --> apps;
     edge Schedule: schedule --> apps;
     edge StaticFiles: static_files --> apps;
-    edge Window: window --> desktop;
     edge Signing: signing --> signing_pages;
 
     bound ++> app | auth | files | jobs | limits | llm | mail | remote | schedule { bound }
-    by ++> llm { By, ByCall, ByChoice, ByChooser, ByStreams, ByTool }
+    by ++> llm { By, ByCall, ByChoice, ByChooser, ByStreams, ByTool, Shown }
     codec ++> [
         bound { decode },
-        by { decode, encode },
+        by { decode, each_sent, encode },
         crossing { CodecError, declares_reports, decode, each_held, each_sent, encode },
         files { CodecError, each_held },
         graph { CodecError, decode_object, encode_object, fill_object, shape_of },
         jobs { decode, encode },
         plan { decode },
-        remote { CodecError, declares_reports, decode, encode },
+        remote { CodecError, declares_reports, decode, each_held, each_sent, encode },
         routes { CodecError, decode, encode },
     ]
     plan ++> [
@@ -90,8 +88,21 @@ graph import {
     ]
     files ++> [
         app { asked, files_route, open_files },
-        graph { File, files_in, holds_files, sweep_files },
-        remote { File, also_held, arrive, takes_files },
+        graph { File, depart, files_in, holds_files, sweep_files },
+        jobs { depart },
+        llm { File },
+        remote {
+            File,
+            FileSource,
+            also_held,
+            arrive,
+            depart,
+            file_from,
+            file_sent,
+            held_bytes,
+            keeps,
+            takes_files,
+        },
         routes { File, arrive, takes_files },
     ]
     page_files ++> crossing { File }
@@ -107,7 +118,7 @@ graph import {
             stream_paused,
             stream_resumed,
         },
-        routes { kept_call },
+        routes { Flight, kept_call, stream_begun, stream_kept, stream_paused, stream_resumed },
         schedule { kept_call },
     ]
     remote ++> [
@@ -159,7 +170,6 @@ graph import {
     routes ++> app { route_answer, route_of, routes }
     schedule ++> app { scheduled, start_schedule }
     static_files ++> app { held_file, static_file }
-    window ++> desktop { run_window }
     signing_parts ++> [
         pages.check { Said, again_on_new_link, mailed_token, reason },
         pages.device { Said, reason },

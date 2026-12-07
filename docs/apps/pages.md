@@ -1,6 +1,6 @@
 ---
-description: A browser space's pages - routes from the files under pages/, a page's parameters, the layout and the entry's app, the HTML shell, @jac/runtime, calling the server and reading its streams, signing in, a desktop app's arrangement and local users, npm packages and style sheets.
-keywords: page, pages, route, routes, layout, JsxPage, JsxLayout, @jac/runtime, Link, Outlet, navigate, sign_in, sign_out, signed_in, signed_in_as, signed_in_name, signed_in_account, sign_in_asks, sign_in_with, finish_sign_in, forgot_password, mail_check, check_address, reset_password, device_sign_in, jacArrangement, jacUseArrangement, unsafe_html, browser space
+description: A browser space's pages - routes from the files under pages/, a page's parameters, the layout and the entry's app, the HTML shell, @jac/runtime, calling the server and reading its streams, signing in, a desktop app's arrangement and local users, the files a page serves, npm packages and style sheets.
+keywords: page, pages, route, routes, layout, JsxPage, JsxLayout, @jac/runtime, Link, Outlet, navigate, sign_in, sign_out, signed_in, signed_in_as, signed_in_name, signed_in_account, sign_in_asks, sign_in_with, finish_sign_in, forgot_password, mail_check, check_address, reset_password, device_sign_in, jacArrangement, jacUseArrangement, unsafe_html, files, font, browser space
 ---
 # Pages
 
@@ -502,6 +502,34 @@ own root.
 The app answers the arrangement at `/__jac/app/arrangement`: a `GET` reads, and a `POST` of
 `{"name": ...}` chooses. The replies are the JSON envelope of every call
 ([Serving a space](server.md#replies)).
+
+## Files a page serves
+
+A font, a picture or any other file a page asks for by address is one of the space's files, which
+`jac.toml` lists:
+
+```toml
+[spaces.web]
+files = ["fonts", "art/mark.svg"]
+```
+
+Each is a file or a directory of the project, a path from its top, and a directory is carried
+whole. The build puts them beside the page, each at its path under `static/<space>.files/`, under
+the space's `base`, with `static/<space>.files.json`, the list of their paths. A style sheet and
+the page's code name one by that address:
+
+```css
+@font-face {
+    font-family: "Inter";
+    src: url("/static/web.files/fonts/inter.woff2") format("woff2");
+}
+```
+
+A file that is not listed is not served. A path that names nothing, or leads out of the project,
+is E5158. A policy the space's headers give says where such a file may come from, as it does for
+scripts and styles: `font-src 'self'` for a font, `img-src 'self'` for a picture. The program of
+a wasm space takes the same list as the files it starts with
+([Hosts](hosts.md#a-program-in-a-page)).
 
 ## npm packages and style sheets
 

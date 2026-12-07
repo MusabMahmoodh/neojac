@@ -2,13 +2,13 @@ impl run_asked_window(title: str, width: int, height: int, min_width: int, min_h
     if len(sys.argv) != 3 or sys.argv[1] != "--window" {
         return;
     }
-    code = run_window(sys.argv[2], title, width, height, min_width, min_height);
-    if code == -1 {
-        print("neojac has no webview for this platform yet", file=sys.stderr);
-    } elif code == -2 {
-        print("this app's window needs GTK 3 and WebKitGTK 4.1", file=sys.stderr);
+    try {
+        webwindow.show(sys.argv[2], title, width, height, min_width, min_height);
+    } except OSError as e {
+        print(f"this app's window cannot be shown: {e}", file=sys.stderr);
+        sys.exit(1);
     }
-    sys.exit(0 if code == 0 else 1);
+    sys.exit(0);
 }
 
 impl WindowProcess.open(port: int) {

@@ -35,7 +35,7 @@ arguments it prints the usage line on standard error and exits with status 2.
 | `argv` | The command line, `list[str]`: `argv[0]` is the program as it was started, then its arguments |
 | `orig_argv` | The command line as the process got it; with no interpreter before the program, a copy of `argv` |
 | `executable` | The absolute path of the running program's file |
-| `stdout`, `stderr`, `stdin` | The standard streams, each an [`io.TextIOWrapper`](io.md) over the descriptor, UTF-8, named `<stdout>`, `<stderr>` and `<stdin>` |
+| `stdout`, `stderr`, `stdin` | The standard streams, each an [`io.TextIOWrapper`](io.md) over the descriptor, UTF-8, named `<stdout>`, `<stderr>` and `<stdin>`; on Windows one that is a console is over an `io._WindowsConsoleIO` ([below](#the-standard-streams)) |
 | `__stdout__`, `__stderr__`, `__stdin__` | The original streams, kept when the others are replaced |
 | `exit(status=None)` | Raises `SystemExit(status)` |
 | `platform` | `"linux"`, `"darwin"`, `"win32"` or `"wasi"` |
@@ -76,6 +76,19 @@ ends, after what `atexit` runs. `sys.stdin` reads
 lines with `readline()` (`""` at the end of input), all of it with `read()`, or line by line with
 `for line in sys.stdin`. Read standard input one way in a program: with `sys.stdin`, or with
 the builtin `input()` (see [Builtin functions](builtins.md)).
+
+Lines end as CPython's do on each platform. On Windows each `"\n"` written to `sys.stdout` or
+`sys.stderr` reaches the file as `"\r\n"`, and `sys.stdin` reads `"\r\n"` and `"\r"` as `"\n"`.
+Elsewhere nothing is translated: a line `sys.stdin` reads ends at `"\n"` alone, with a `"\r"`
+before it kept. What is written to `sys.stdout.buffer`, or with `os.write`, is never
+translated, since descriptors 0, 1 and 2 are in binary mode from the start. `print()`,
+`input()` and an uncaught exception's traceback do the same in a program that does not use
+`sys`.
+
+On Windows a standard stream that is a console has an `io._WindowsConsoleIO` beneath it, as
+CPython's has: it writes with `WriteConsoleW` and reads with `ReadConsoleW`, so every character
+shows, and can be typed, whatever the console's code page, and a Ctrl+Z at the start of a line
+ends input. A stream that is a pipe or a file is a `FileIO` of UTF-8 bytes, as elsewhere.
 
 ## Exiting
 

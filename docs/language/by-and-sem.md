@@ -1,6 +1,6 @@
 ---
 description: Functions and methods a language model (an LLM) or another value answers (def f(...) -> T by llm();), the tools that make one an agent (ByTool values, and @reads for the ones a round runs at once), a by function that streams its answer, the By, ByStreams and ByChooser interfaces such a value conforms to, llm() and the plugin that speaks to a model, its conversations and usage, and sem strings that describe declarations to them.
-keywords: by, sem, semantic string, llm, language model, LLM, AI, agent, tool use, tools, By, ByCall, ByTool, ByError, ByStreams, ByEvent, ByEventKind, ByEnd, ByUsage, cost, rates, ByChooser, ByChoice, on_usage, latest_turns, IterationContext, ANTHROPIC_API_KEY, OPENAI_API_KEY, JAC_LLM_KEY, JAC_LLM_ADDRESS, Effort, Model, ModelRequest, ModelReply, anthropic, openai, Gemini, JAC_LLM_MODEL
+keywords: by, sem, semantic string, llm, vision, multimodal, language model, LLM, AI, agent, tool use, tools, By, ByCall, ByTool, ByError, ByStreams, ByEvent, ByEventKind, ByEnd, ByUsage, cost, rates, ByChooser, ByChoice, on_usage, latest_turns, IterationContext, ANTHROPIC_API_KEY, OPENAI_API_KEY, JAC_LLM_KEY, JAC_LLM_ADDRESS, Effort, Model, ModelRequest, ModelReply, anthropic, openai, Gemini, JAC_LLM_MODEL, media, image, PDF, pdf_part
 grammar: sem_def, by_expr
 ---
 # By and sem
@@ -59,11 +59,15 @@ and gives it a string; several adjacent strings are joined (`sem f = "One "
    name the module has, and a name it does not have is W2001;
 2. encodes the arguments by their types, as `encode` (from `stdjac`) does,
    into a dict from parameter name to JSON value (an enum member by its name,
-   an object as a dict of its fields). A parameter `e` hands the answerer whole
-   is not among them ([below](#a-parameter-the-answerer-takes-whole));
+   an object as a dict of its fields). A `File` among them is not its bytes
+   there: its place holds a name for it, and the file itself goes beside the
+   arguments ([below](#a-file-among-the-arguments)). A parameter `e` hands the
+   answerer whole is not among them
+   ([below](#a-parameter-the-answerer-takes-whole));
 3. calls that value's `invoke` with a `ByCall` holding the call's name, the
-   function's `sem`, the arguments, the parameters' `sem`s, the JSON schema
-   of `R` with each field's `sem` as its description, and a decoder for `R`;
+   function's `sem`, the arguments, the parameters' `sem`s, the files the
+   arguments hold, the JSON schema of `R` with each field's `sem` as its
+   description, and a decoder for `R`;
 4. returns what `invoke` returns, as an `R`.
 
 ### A method answered `by`
@@ -93,7 +97,8 @@ An ability (`can ... with entry`) is not answered `by` (E5090).
 
 A tool is a `ByTool`: something an answerer may call while it answers, with
 a name, a description, the JSON schema of its arguments, and a function
-that calls it with arguments given as JSON and gives its result as JSON.
+that calls it with arguments given as JSON and gives its result as it is
+shown: a `Shown`, whose `value` is the result as JSON.
 An answerer keeps the tools it is given (`llm(tools=[lookup])`).
 
 **A function, or a method of an object, given where a `ByTool` is taken is
@@ -143,7 +148,7 @@ with entry {
     shelf = Shelf(books=["Dune"]);
     tools = READING + [shelf.find];
     print(describe(tools));
-    print(tools[0].call({"word": "day"}), tools[1].call({"title": "Dune"}));
+    print(tools[0].call({"word": "day"}).value, tools[1].call({"title": "Dune"}).value);
     print(tools[1].schema);
 }
 ```
@@ -252,7 +257,7 @@ obj Canned(By) {
         tool = self.tools[0];
         print("tool:", tool.name, "|", tool.doc);
         print("schema:", tool.schema);
-        self.notes.append(tool.call({"path": "a.py"}));
+        self.notes.append(call.shows(tool.call({"path": "a.py"})));
         return call.decode(self.notes[-1]);
     }
 }
@@ -293,6 +298,59 @@ schema: {'type': 'object', 'properties': {'path': {'type': 'string', 'descriptio
 /src/a.py: 3 lines
 ['/src/a.py: 3 lines']
 ```
+
+### A file among the arguments
+
+A `File` ([Files](../apps/files.md)) in a `by` function's arguments is shown to
+the answerer as the file it is: a picture, a PDF, a recording. It may be a
+parameter, an item of a list, or a field of an object or a node, at any depth.
+
+<!-- example: not checked: it asks a model, which needs a key and the network -->
+```jac
+obj Receipt {
+    has shop: str,
+        total: float;
+}
+
+def read_receipt(scan: File) -> Receipt by llm();
+
+sem read_receipt.scan = "A photo of the till receipt.";
+
+node Photo {
+    has image: File,
+        caption: str;
+}
+
+def pick_cover(album: list[Photo]) -> int by llm();
+```
+
+- **Where a `File` stood, the arguments hold its name in the call:**
+  `{"file": "file-1", "size": 48213, "ctype": "image/png"}`. The names are the
+  call's own, `file-1`, `file-2` and so on in the order the files are met, and
+  a file that appears twice has one name. So what is said of a file (a
+  parameter's `sem`, a caption beside it in a record) stays with it.
+- **The file's `id` is never shown.** Whoever holds a file's `id` may read the
+  file ([Files](../apps/files.md#who-may-read-a-file)), and what a model is
+  shown leaves the program.
+- **`ByCall.files` holds each file by its name,** for the answerer to read.
+  `llm` gives the model each one after the arguments, labelled with its name.
+- **Showing a file keeps nothing.** A `File` made to be shown once is never
+  written anywhere ([Files](../apps/files.md#when-a-file-is-kept)), and a
+  script makes one as an app does.
+- **A model reads what its plugin says it reads**
+  ([below](#the-model-plugins)). A file of another type, or of more bytes,
+  raises `ByError` before any request is made, wherever in the arguments it
+  is: a record with an attachment the model cannot read is not shown in part.
+- **A tool's result may hold a `File`,** and the model is shown it as it is
+  shown an argument's: the result names it, going on from the arguments'
+  names (`file-3`), and the file follows the round's results.
+- **A model is shown a `File` and makes none.** A `File` in a `by` function's
+  result type, or in a tool's parameter, is refused at compile time
+  ([What is rejected](#what-is-rejected)).
+- **`visit ... by` shows files too:** those of the walker, of the node it is
+  at and of each node it may go to are in `ByChoice.files`.
+- **In a page, a `File` is still its three fields.** A browser or hermes
+  space's `by` function shows an answerer a file's `id`, `size` and `ctype`.
 
 ### The result type
 
@@ -412,11 +470,12 @@ and `ByError` from `stdjac` (`import from stdjac { By, ByCall }`):
 | `By` | The interface of an answerer that gives a result: `def invoke(call: ByCall) -> any abst;` |
 | `ByStreams` | The interface of one that answers as it goes: `def stream(call: ByCall) -> Iterator[ByEvent] abst;` |
 | `ByChooser` | The interface of one that chooses a walker's way: `def choose(choice: ByChoice) -> list[int] abst;` ([visit](visit.md#visit--by)) |
-| `ByCall` | One call: `name: str`, `doc: str`, `args: dict[str, any]`, `arg_docs: dict[str, str]`, `result_schema: dict[str, any]`, `decode: Callable[[any], any] \| None` |
-| `ByTool` | A tool ([above](#tools)): `name: str`, `doc: str`, `schema: dict[str, any]`, `call: Callable[[dict[str, any]], any]`, `alone: bool` (`False` for a `@reads` function's) |
+| `ByCall` | One call: `name: str`, `doc: str`, `args: dict[str, any]`, `arg_docs: dict[str, str]`, `files: dict[str, any]` (each `File` the arguments hold, by its name in them: `f: File = call.files["file-1"]`), `result_schema: dict[str, any]`, `decode: Callable[[any], any] \| None` |
+| `ByTool` | A tool ([above](#tools)): `name: str`, `doc: str`, `schema: dict[str, any]`, `call: Callable[[dict[str, any]], Shown]`, `alone: bool` (`False` for a `@reads` function's) |
+| `Shown` | What a tool gave, as an answerer is shown it: `value`, the result as JSON, and the files it holds. `call.shows(shown)` gives the value with each file named in the call, the new ones added to `call.files` |
 | `ByEvent`, `ByEventKind`, `ByEnd` | One event of a streamed call, what it says, and why the call ended ([above](#a-by-function-that-streams)) |
 | `ByUsage` | What an answerer used to answer (below) |
-| `ByChoice` | The choice a chooser is asked to make: `name: str`, `asker: dict[str, any]`, `at: dict[str, any]`, `options: list[dict[str, any]]` ([visit](visit.md#visit--by)) |
+| `ByChoice` | The choice a chooser is asked to make: `name: str`, `asker: dict[str, any]`, `at: dict[str, any]`, `options: list[dict[str, any]]`, `files: dict[str, any]` (each `File` those hold, by its name in them) ([visit](visit.md#visit--by)) |
 | `ByError` | The exception an answerer raises when it cannot produce the result |
 | `schema[T]()` | The JSON schema of type `T`, as `result_schema` is made |
 
@@ -472,7 +531,7 @@ obj Canned(By) {
         print("arg docs:", call.arg_docs);
         print("schema:", call.result_schema);
         tool = self.tools[0];
-        print("tool:", tool.name, "|", tool.doc, "|", tool.call({"word": "day"}));
+        print("tool:", tool.name, "|", tool.doc, "|", tool.call({"word": "day"}).value);
         return call.decode({"mood": "HAPPY", "score": 7});
     }
 }
@@ -628,13 +687,17 @@ plugin = "openai"
 [llm.openai]
 address = "https://generativelanguage.googleapis.com/v1beta/openai"
 model = "gemini-3-flash-preview"
+pdf_part = "image_url"
 ```
+
+`pdf_part` is how `openai` sends a PDF: OpenAI's API takes one as a `file`
+part, and Gemini's as an image part.
 
 OpenAI's own API needs only a `model`. Another provider or local server with
 an OpenAI-compatible API (Together, Groq, OpenRouter, Ollama, vLLM) is set up
 as Gemini is here: its address and a model it serves.
 
-Both take the same settings, in `[llm.anthropic]` or `[llm.openai]`:
+Both take these settings, in `[llm.anthropic]` or `[llm.openai]`, and `pdf_part` is `openai`'s alone:
 
 | Setting | Type | `anthropic`'s default | `openai`'s default | Meaning |
 |---|---|---|---|---|
@@ -643,6 +706,10 @@ Both take the same settings, in `[llm.anthropic]` or `[llm.openai]`:
 | `timeout` | `int` | 60 | 60 | Seconds one request may take |
 | `retries` | `int` | 0 | 0 | How many times a request the API refuses for load (408, 409, 429, 5xx) or cannot be reached with is made again, after 2, 4, 8 ... seconds |
 | `rates` | `dict[str, list[float]]` | `{}` | `{}` | What each model charges, by its name: four numbers, the dollars for a million tokens of input, of output, read from the cache and written to it |
+| `pdf_part` | `str` | | `file` | How `openai` sends a PDF: as OpenAI's `file` part, or as an `image_url` part, which Gemini's API needs |
+| `kinds` | `dict[str, int]` | PNG, JPEG, GIF and WebP of 5 MiB, PDF of 24 MiB | PNG, JPEG, GIF and WebP of 20 MiB, PDF of 24 MiB | The files the model reads: each content type, or a family of them (`image/*`), with the most bytes one such file may have. `JAC_LLM_KINDS`, as JSON |
+| `files_bytes` | `int` | 25165824 | 33554432 | The most bytes the files of one request may have together |
+| `files_count` | `int` | 100 | 500 | The most files one request may hold |
 | `key` | `Secret` | `ANTHROPIC_API_KEY` | `OPENAI_API_KEY` | The API key, read from that variable of the environment where the program runs, or from `JAC_LLM_KEY`, and never written in `jac.toml`. Without one, `anthropic` raises `ByError`, and `openai` sends none, for a local server |
 
 ```toml
@@ -684,6 +751,16 @@ event, for a `live` request, and last a `DONE` whose `value` is the
 `ModelReply`. The rounds of tool calls, the retries of a reply that does not
 fit and conversations are stdjac's, the same for every plugin.
 
+A plugin says which files its model reads, in `def reads -> Reads abst;`: a
+`Reads` of `kinds`, each content type or family (`image/*`) with the most bytes
+one such file may have, `most`, the most bytes of one request's files together,
+and `files`, the most files of one request (0 for either is no limit). A plugin
+whose model reads none returns `Reads()` and is never given a `MEDIA` part: a
+call whose arguments hold a file raises `ByError` before `ask`. `reads` is what
+version 2 of `llm`'s interface added. A `MEDIA` part's
+`name` is the file's name in the arguments, which a `TEXT` part before it says
+too.
+
 | Type | Holds |
 |---|---|
 | `ModelRequest` | `system`, the instructions; `messages: list[Message]`; `tools: list[ModelTool]` (each a `name`, a `doc` and a JSON `schema`); `result_schema`, which the answer must fit (`None` for text); `max_tokens`; `effort`; `answer_now`, when the model may call no more tools; `live`, when the answer is wanted as it is written |
@@ -714,8 +791,8 @@ caller that keeps the list keeps the conversation.
 | Name | Fields |
 |---|---|
 | `Message` | `role: str` (`"user"` or `"assistant"`), `parts: list[Part]` |
-| `Part` | `kind: PartKind`, and by its kind: `text` for `TEXT`; `name`, `input` (the arguments, as the JSON text the model wrote) and `id` for `TOOL_CALL`; `id`, `text` (what the tool gave) and `failed` for `TOOL_RESULT` |
-| `PartKind` | `TEXT`, `TOOL_CALL`, `TOOL_RESULT` |
+| `Part` | `kind: PartKind`, and by its kind: `text` for `TEXT`; `name`, `input` (the arguments, as the JSON text the model wrote) and `id` for `TOOL_CALL`; `id`, `text` (what the tool gave) and `failed` for `TOOL_RESULT`; `name` (its name in the arguments), `data` (the bytes) and `ctype` for `MEDIA` |
+| `PartKind` | `TEXT`, `TOOL_CALL`, `TOOL_RESULT`, `MEDIA` |
 
 A `Message` is an `obj` of sendable fields: a program may keep a
 conversation in a node's field, and send it across a crossing.
@@ -821,6 +898,7 @@ for its reader, and a `sem` describes the declaration to an answerer.
 |---|---|
 | E0033 | A `by` function with no return type |
 | E1229, E0109 | A `by` function whose result type has no JSON schema |
+| E1229, E0109 | A `File` in what a model writes: a `by` function's result type, or a tool's parameter ([above](#a-file-among-the-arguments)) |
 | E5090 | `by` on an ability, an `impl` with a `by` body, the `by` operator in an expression (`a by b`) anywhere but a `visit` statement, a tool that is a method of an object that may be `None` |
 | E1229 | A function given as a tool that is not one: a generic function, an `async` one, a generator, a static method |
 | E1001 | Something given as a tool that is no function or method: `tools=["lookup"]` |
@@ -835,6 +913,11 @@ for its reader, and a `sem` describes the declaration to an answerer.
 ```jac
 # expect: E0033
 def summarize(text: str) by llm();
+```
+
+```jac
+# expect: E0109, E1229
+def draw(what: str) -> File by llm();
 ```
 
 ```jac

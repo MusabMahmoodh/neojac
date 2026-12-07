@@ -1,6 +1,8 @@
 import json;
 import os;
-import from jaclang.comptime { apply, args_type, fields, holds, params }
+import threading;
+import urllib.parse;
+import from jaclang.comptime { apply, args_type, fields, holds, params, returns }
 import from store.contract { StoreConflict }
 import from transport.contract { Request, Response, Transport }
 
@@ -52,6 +54,7 @@ def:pub transport -> dyn Transport;
 def:pub on_loop(work: Callable[[], None]);
 def:pub loop_serving -> bool;
 def serve_endpoint(e: Endpoint);
+def serve_at_path(space: str, module: str, name: str, access: Access);
 def call_endpoint(space: str, module: str, name: str, spawns: bool, args: dict[str, any]) -> any;
 def stream_endpoint(space: str, module: str, name: str, args: dict[str, any]) -> Iterator[any];
 def reply_data(space: str, endpoint: str, text: str) -> any;
@@ -71,6 +74,16 @@ def:pub carry_stream(
 def carried_events(space: str, id: str, caller: str, trusted: bool) -> Iterator[bytes];
 def:pub carried(space: str) -> bool;
 def crossing_request(space: str, path: str, endpoint: str, body: bytes) -> tuple[str, Request];
+
+glob _leaving: list[tuple[File, dict[str, any]]] = [],
+     _going: threading.Lock = threading.Lock();
+def file_ask(space: str, endpoint: str, path: str, query: str, body: bytes, json_body: bool) -> any;
+def file_source(space: str) -> FileSource;
+def file_send(f: File, data: bytes, space: str, module: str, name: str);
+def file_piece(space: str, id: str, start: int, most: int) -> bytes;
+def leaving(f: File, was: dict[str, any]);
+def carries(v: any, was: dict[str, any]) -> bool;
+def leave(space: str, module: str, name: str, args: dict[str, any]);
 
 glob CALL_SECONDS: float = 30.0,
      STREAM_SECONDS: float = 60.0;

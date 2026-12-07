@@ -1,6 +1,6 @@
 ---
-description: Installing a neojac release with the installer, its options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
-keywords: installer, install.sh, uninstall
+description: Installing a neojac release with the installer or as the app Neojac, from a disk image on macOS, a Debian package on Linux and a zip on Windows, the installer's options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
+keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, code signing, notarized, Gatekeeper, deb, Debian package, Ubuntu, Linux app, desktop entry, apt install, dpkg, Windows app, Neojac.exe, Start menu, SmartScreen
 ---
 # Install
 
@@ -26,6 +26,76 @@ hello from neojac
 `neojac --version` prints `neojac <version> (<platform>, <commit>)`. A neojac that was built from a checkout instead of installed from a release prints `neojac, built from source (<platform>)`.
 
 The documentation came with it. `neojac docs` prints the map of its pages, and `neojac docs <word>` the page that defines a word, an error code or a command; see [docs and skills](../toolchain/docs.md) (`neojac docs toolchain/docs`).
+
+## The app on macOS
+
+On macOS a release is also an app: `neojac-<version>-macos-aarch64.dmg`, among the release's
+files, holds `Neojac.app`. Open the image and drag the app into Applications.
+
+- **The app is neojac, the same file.** Opened, it is `neojac code` in a window of its own, on the
+  project it opened last ([code](../toolchain/code.md#neojac-as-an-app)). It follows the releases
+  by itself ([update](../toolchain/update.md#an-app)).
+- **It is the command line too,** with no second copy. Link its program somewhere on `PATH`:
+
+  ```sh
+  ln -s /Applications/Neojac.app/Contents/MacOS/Neojac ~/.local/bin/neojac
+  ```
+
+  Started by that name, or with any argument, it is `neojac`. The installer above is not needed
+  beside it, and puts a second neojac in place if it is run.
+- **It is signed and notarized by Apple.** macOS opens it as any app it knows: the first time, it
+  says the app came from the internet and asks whether to open it, once. The app carries its
+  notarization with it, so that holds on a Mac that is offline too.
+- It needs macOS 14 or later, on Apple Silicon.
+
+## The app on Linux
+
+On Linux a release is also a Debian package, for Debian, Ubuntu and what is made from them:
+`neojac-<version>-linux-x86_64.deb` and `neojac-<version>-linux-aarch64.deb`, among the release's
+files. Open the one for your machine with the desktop's installer of packages, or install it from
+a terminal, which also brings what it depends on:
+
+```sh
+sudo apt install ./neojac-<version>-linux-x86_64.deb
+```
+
+- **Neojac is in the desktop's menu.** Opened, it is `neojac code` in a window of its own, on the
+  project it opened last ([code](../toolchain/code.md#neojac-as-an-app)).
+- **It is the command line too,** with no second copy: the package installs the one file as
+  `/usr/lib/neojac/Neojac`, which the menu's entry starts, and `/usr/bin/neojac` as a link to it.
+  The installer above is not needed beside it, and puts a second neojac in place if it is run.
+- **It brings what its window needs:** GTK 3 and WebKitGTK 4.1
+  ([webwindow](../library/webwindow.md#each-platforms-window)), which the package depends on.
+- **A newer release is a newer package.** What a package installs is root's, so this neojac
+  follows no releases ([update](../toolchain/update.md#an-app)): install the newer release's
+  package over it, the same way.
+- It is removed as any package is: `sudo apt remove neojac`.
+
+A Linux that does not install Debian packages has the installer, and `neojac code --window` is
+the same window there.
+
+## The app on Windows
+
+On Windows a release is also a zip, `neojac-<version>-windows-x86_64.zip`, among the release's
+files. It holds one folder, `Neojac`. Unpack it where you keep programs, somewhere that is yours
+to write to, and open `Neojac.exe`.
+
+- **`Neojac.exe` is the app:** `neojac code` in a window of its own, on the project it opened
+  last ([code](../toolchain/code.md#neojac-as-an-app)). It opens no console. The first time it
+  starts it puts a shortcut to itself in your Start menu.
+- **`bin\neojac.exe` is neojac,** the one file, and the command line. Add the folder's `bin` to
+  your `PATH` to use it from a terminal.
+- **It shows its page with WebView2,** which is part of Windows 11 and installed on most
+  Windows 10 ([webwindow](../library/webwindow.md#each-platforms-window)).
+- **Both programs are signed,** and Windows names their publisher. It may still ask before it
+  runs a program it has seen little of, as a new release is: choose **More info**, then **Run
+  anyway**, once.
+- **It follows the releases from its first start,** as the app does on macOS, when the folder is
+  yours to write to: a newer `bin\neojac.exe` takes the old one's place
+  ([update](../toolchain/update.md#an-app)). `Neojac.exe` stays as it is.
+- The Windows release is built on Linux and is not tested on Windows by the build that makes it.
+- It is removed by deleting the folder and the Start menu's shortcut. What it kept is in
+  `%APPDATA%\neojac` and `%LOCALAPPDATA%\neojac`.
 
 ## What the installer does
 
@@ -91,13 +161,13 @@ Four more places are written when neojac runs, not when it is installed:
 
 ## Uninstalling
 
-`--uninstall` removes `$NEOJAC_BIN_DIR/neojac` with a release that is ready beside it, neojac's cache and `~/.neojac`, what is recorded of neojac's use and of its updates. Of the cache it removes what neojac keeps there (its formats' directories, `store/`, `linked/`, `cross/`, `fetched/`, `browse/`), and the directory itself when that leaves it empty: a directory `NEOJAC_CACHE_DIR` names that holds other things keeps them. It leaves your projects' `.jac/` directories; delete those yourself.
+`--uninstall` removes `$NEOJAC_BIN_DIR/neojac` with a release that is ready beside it, neojac's cache and `~/.neojac`, what is recorded of neojac's use and of its updates. Of the cache it removes what neojac keeps there (its formats' directories, `store/`, `linked/`, `cross/`, `fetched/`, `browse/`), and the directory itself when that leaves it empty: a directory `NEOJAC_CACHE_DIR` names that holds other things keeps them. It leaves your projects' `.jac/` directories; delete those yourself. The app is removed as any app is, by moving `Neojac.app` to the Trash on macOS and with `sudo apt remove neojac` on Linux; `--uninstall` removes what it kept in the cache and in `~/.neojac`.
 
 ## Platforms the installer does not cover
 
 | Platform | What to do |
 |---|---|
-| Windows | Each release has `neojac-<version>-windows-x86_64.exe.gz`, which unpacks to the one file `neojac.exe`; it is built on Linux and not yet tested on Windows. The installer refuses to run under MSYS, MinGW or Cygwin and points at that download; under WSL2 it installs the Linux release |
+| Windows | Each release has [the app](#the-app-on-windows), a zip, and `neojac-<version>-windows-x86_64.exe.gz`, which unpacks to the one file `neojac.exe`; both are built on Linux and not tested on Windows by the build that makes them. The installer refuses to run under MSYS, MinGW or Cygwin and points at that download; under WSL2 it installs the Linux release |
 | macOS on Intel | No release. A neojac on another platform builds programs for it: `--target macos-x86_64` |
 | Anything else | The installer stops with `Unsupported operating system` or `Unsupported architecture` |
 
