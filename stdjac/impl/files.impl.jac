@@ -11,8 +11,8 @@ impl kept -> dyn Files {
     if len(_files) == 0 {
         if not keeps() {
             raise RuntimeError(
-                "this program keeps no files: an app that serves does. It reads the Files it made, "
-                "and the ones an app it called sent it",
+                "this program keeps no files: an app with no `entry` does. It reads the Files it "
+                "made, and the ones an app it called sent it",
             );
         }
         f: dyn Files = bound("files");

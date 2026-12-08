@@ -528,9 +528,6 @@ impl graph_open(store: dyn Store, codec: dyn Codec, host: dyn Host) {
 }
 
 impl root_for(user: str) -> Root {
-    if _store is None {
-        return _home;
-    }
     if user not in _user_roots {
         in_turn(lambda { find_root(user) });
     }
@@ -538,8 +535,14 @@ impl root_for(user: str) -> Root {
 }
 
 impl find_root(user: str) {
+    if user in _user_roots {
+        return;
+    }
     s = _store;
-    if s is None or user in _user_roots {
+    if s is None {
+        mine = Root();
+        _roots[jid(mine)] = mine;
+        _user_roots[user] = mine;
         return;
     }
     kept = node_kept(s.root_of(user));

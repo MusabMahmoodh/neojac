@@ -131,6 +131,7 @@ neojac build <directory>/package.json
 | `--lib` | Build a C-ABI shared library of the main module's :pub functions and globals |
 | `--c-archive` | Write the program's C modules as a static library; the program isn't built |
 | `--gui` | Build a Windows program of the GUI subsystem, which starts without a console |
+| `--icon <png>` | Give a Windows program its icon, at each size Windows shows, made from a square PNG of at least 512 pixels a side |
 | `--bare` | Build a program with no runtime and no C library: its own code and nothing else, started by the system itself |
 | `--monitor` | Have a program using Python fire sys.monitoring's events, for profilers and coverage |
 | `--memory <profile>` | The memory profile: managed, rc or nogc (default: jac.toml's [memory] profile, else managed) |
@@ -186,6 +187,7 @@ neojac run <app> [<option>...] [-- <argument>...]
 | `--release` | Inline more across modules: faster code, from a build that takes longer |
 | `--cpu <processor>` | Compile for a processor newer than the platform's baseline: a level of the architecture (x86-64-v2, x86-64-v3, x86-64-v4) or native; the program runs only on processors that have what it has |
 | `--gui` | Build a Windows program of the GUI subsystem, which starts without a console |
+| `--icon <png>` | Give a Windows program its icon, at each size Windows shows, made from a square PNG of at least 512 pixels a side |
 | `--bare` | Build a program with no runtime and no C library: its own code and nothing else, started by the system itself |
 | `--target <platform>` | Build it for UEFI and boot it in QEMU: uefi-aarch64 or uefi-x86_64 |
 | `--monitor` | Have a program using Python fire sys.monitoring's events, for profilers and coverage |
@@ -229,7 +231,7 @@ neojac dev <app> [<option>...] [-- <argument>...]
 | `--place <directory>` | The place the program is for: the directory whose jac.toml provides the plugin of each abstraction the project leaves open (default: this machine, each abstraction's standard plugin) |
 | `-- <argument>...` | What follows is the app's own command line |
 
-Run from a project's root. The app is built and started, and from then on a change to a file of the project builds again what the change reaches. The app's program is started again only when what it is made from changed; a build that fails says why and leaves what is running as it is.
+Run from a project's root. The app is built and started, and from then on a change to a file of the project builds again what the change reaches. The app's program is started again only when what it is made from changed, once it and every process it started have ended; a build that fails says why and leaves what is running as it is.
 
 An app's page is served by its bundler's dev server instead of a bundle, when the bundler has one, so a page edit is one compile, which the open page then shows by itself. The page is at `--listen`, and what it asks of the app goes on to the app's program.
 
