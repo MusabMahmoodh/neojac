@@ -88,13 +88,18 @@ removes it.
 ## On Windows, a setup program
 
 `<app>-<platform>-setup.exe` is neojac's setup program, built windowed for the platform, with a zip
-at its end that holds `setup.json` (the name, the identifier, the version, the publisher and the
-program) and the app's program and what it loads, under `app/`. The zip's offsets count from the
-start of the file, so the whole file is a zip as it stands.
+at its end that holds `setup.json` and the app's program and what it loads, under `app/`. The zip's
+offsets count from the start of the file, so the whole file is a zip as it stands. `setup.json`
+says the name, the identifier, the version, the publisher, the program, the directories put on the
+user's `Path` and whether the app needs WebView2, and under `uninstaller` what the setup program's
+header said before its zip was added: its checksum and where its own signature is (`signature_at`
+and `signature_size`, both 0 where it is unsigned).
 
 Run, it installs the app for the user who runs it, and asks for no administrator:
 
-- the app in `%LOCALAPPDATA%\Programs\<name>\`, with `uninstall.exe` beside it;
+- the app in `%LOCALAPPDATA%\Programs\<name>\`, with `uninstall.exe` beside it: the setup
+  program alone, without its zip, with the header `setup.json` keeps written back, so that it is
+  byte for byte the program as it was built and signed;
 - a shortcut in the user's Start menu, `<name>.lnk`, with the identifier as its AppUserModelID;
 - an entry in Settings > Apps (`HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\<identifier>`),
   with the name, the version, the publisher, the size and the program's icon;
@@ -103,7 +108,11 @@ Run, it installs the app for the user who runs it, and asks for no administrator
   signature good and Microsoft's.
 
 It shows its progress, and starts the app when it is done. `--quiet` shows nothing, starts
-nothing, and says on its error stream why it failed, if it does. A setup that fails puts back what
+nothing, and says on its error stream why it failed, if it does. Setup ends with status 0 when it
+installed the app, 1 when it did not, and 2 when its command line is not `--quiet` or nothing; the
+uninstaller with 0 when it removed the app, 1 when it removed nothing, and 3 when it removed
+everything but its own file, because Windows PowerShell, which removes that file once the
+uninstaller ends, could not be started. A setup that fails puts back what
 was there before it. Installing a newer version over the app replaces it, once the app is closed.
 Removing it in Settings, or running the entry's `uninstall.exe --quiet`, removes the folder, the
 shortcut and the entry.
@@ -139,7 +148,7 @@ missing.
 | Platform | Variables | Given all of them |
 |---|---|---|
 | macOS | `NEOJAC_SIGN_P12`, `NEOJAC_SIGN_PASSWORD`, `NEOJAC_NOTARY_KEY`, `NEOJAC_NOTARY_KEY_ID`, `NEOJAC_NOTARY_ISSUER_ID` ([Environment](../reference/environment.md#signing-an-app)) | The bundle is signed with the Developer ID the certificate is, with a timestamp, notarized by Apple and stapled; then the image is signed, notarized and stapled too |
-| Windows | `NEOJAC_SIGN_AZURE_TENANT_ID`, `NEOJAC_SIGN_AZURE_CLIENT_ID`, `NEOJAC_SIGN_AZURE_CLIENT_SECRET`, `NEOJAC_SIGN_AZURE_ENDPOINT`, `NEOJAC_SIGN_AZURE_ACCOUNT`, `NEOJAC_SIGN_AZURE_PROFILE` | Azure Artifact Signing signs the app's program before it goes into the zip, and then the setup file, whole: Authenticode's digest covers what follows the program's image, so the zip is added first and the signature last |
+| Windows | `NEOJAC_SIGN_AZURE_TENANT_ID`, `NEOJAC_SIGN_AZURE_CLIENT_ID`, `NEOJAC_SIGN_AZURE_CLIENT_SECRET`, `NEOJAC_SIGN_AZURE_ENDPOINT`, `NEOJAC_SIGN_AZURE_ACCOUNT`, `NEOJAC_SIGN_AZURE_PROFILE` | Azure Artifact Signing signs the setup program and the app's program before they go into the setup file, and then the setup file, whole: Authenticode's digest covers what follows the program's image, so the zip is added first and the signature last. The setup program's own signature stays in the file, as data the outer signature covers, and the uninstaller setup writes is the setup program as it was signed |
 
 A Debian package is not signed: the repository it is published in signs its index. Windows' signer
 is [Jsign](https://github.com/ebourg/jsign), on a Java of its own, both pinned by neojac and fetched
