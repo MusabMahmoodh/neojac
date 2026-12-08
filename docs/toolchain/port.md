@@ -424,6 +424,12 @@ tail.py:3:1: error[E4005]: port writes no Jac yet that keeps the meaning of modu
   ([Porting C++](../interop/port-cxx.md#what-is-refused)).
 - **A source its own compiler rejects** is reported by that compiler, under its own code
   (`error[cpython SyntaxError]`, `error[tsc TS2322]`, Clang's and rustc's own messages).
+- **Jac that port wrote and neojac refuses is a defect of port's, not of the source.** Where the
+  Jac made of a source does not parse or does not check, port prints what neojac says of that Jac
+  and then `internal error: port wrote Jac for <source> that neojac refuses; this is a defect in
+  port, and nothing was written`. Nothing is written for that source, and the run goes on with
+  the others. A Python source whose Jac fails its check only because a module it imports cannot
+  be found is not that: it is refused, with E4016 for each such import.
 - **`neojac port --check`** reports the same and writes nothing: run on a codebase, it lists what
   stands between it and a port, and in a project the plan.
 

@@ -88,6 +88,7 @@ modules.
 | `import from util { twice, Tone as Pitch }` | `twice` and `Pitch`. No `;` follows the braces. |
 | `import from .sibling { name }` | `name`, from a module found relative to this file |
 | `import from . { sibling }` | `sibling`, the module beside this file, whole |
+| `import from util {}` | Nothing: `util` is imported for what its code does, which a JavaScript or CPython space runs when the module is imported ([Module code](#module-code-with-entry)) |
 | `include util;` | Every name `util` declares or imports, as if written here |
 | `include from util { pad, trim as strip }` | `pad` and `strip`, as names of this module's own |
 
