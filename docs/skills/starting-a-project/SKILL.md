@@ -1,6 +1,6 @@
 ---
 name: starting-a-project
-description: Use when creating a new Jac project or adding structure to a loose .jac file: from an empty directory to a git repository with jac.toml and archwire.jac, modules with impl and test annexes, the lint rules every project keeps, that checks, builds, tests and formats with neojac.
+description: Use when creating a new Jac project or adding structure to a loose .jac file: neojac create, which makes a git repository with jac.toml, archwire.jac and a first commit, then modules with impl and test annexes, the lint rules every project keeps, that checks, builds, tests and formats with neojac.
 ---
 # Starting a neojac project
 
@@ -11,12 +11,12 @@ Use it to start a project from nothing, or to turn one `.jac` file into a projec
 ## Before you start
 
 ```sh
-neojac docs toolchain/projects     # what makes a project, the layout, what neojac writes
+neojac docs toolchain/projects     # neojac create, what makes a project, the layout, what neojac writes
 neojac docs reference/jac-toml     # every key of jac.toml
 neojac docs toolchain/git          # neojac git: the git neojac carries, and what it has of git's commands
 ```
 
-**Every project is a git repository, from its first file.** neojac carries git, as `neojac git`, so there is nothing to install and nothing to check for: do not look for a `git` on the machine, and do not skip the repository because there is none. neojac's own commands read the repository (`neojac arch --diff`, a session's checkpoints and Undo, `neojac precommit`), and a project in none is warned of it by every command (W2083).
+**Every project is a git repository, from its first file.** `neojac create` makes the project one, with its first commit. neojac carries git, as `neojac git`, so there is nothing to install and nothing to check for: do not look for a `git` on the machine, and do not skip the repository because there is none. neojac's own commands read the repository (`neojac arch --diff`, a session's checkpoints and Undo, `neojac precommit`), and a project in none is warned of it by every command (W2083).
 
 ## Steps
 
@@ -29,32 +29,45 @@ neojac docs toolchain/git          # neojac git: the git neojac carries, and wha
 
 From then on the project keeps the rules every project keeps.
 
-### 1. Make the directory a repository, and write its jac.toml
+### 1. Make the project: neojac create
+
+```sh
+neojac create shelf
+cd shelf
+```
+
+```text
+wrote jac.toml, archwire.jac, main.jac and .gitignore in shelf
+made it a git repository, with its first commit: 3f2a1bc Start shelf
+`neojac run shelf` runs it, from shelf
+```
+
+It makes the directory, the smallest project that builds and runs, and a repository whose first commit is those files. The project is named for the directory, and its app is run by that name, so the name is letters, digits and `_`.
+
+- **`create` refuses when git has no name and email for you** and there is no terminal to ask at, with nothing made. It says the two commands that set them. Ask your user for the name and the email, never invent them, run the two commands, then run `create` again:
+
+  ```sh
+  neojac git config --global user.name "<their name>"
+  neojac git config --global user.email "<their email>"
+  ```
+
+- **In a directory that is in a repository already** (`neojac git rev-parse --show-toplevel` prints one), `create` writes the files and makes no second repository and no commit: the project is part of that repository, which has them to commit.
+- **A directory that holds source already is refused.** To turn loose `.jac` files into a project, write the two files below by hand beside them, name each module in the layer, and run `neojac git init -b main` there if the directory is in no repository. A repository with manifests of other ecosystems is `adopting-a-repository`.
 
 The directory that holds `jac.toml` is the project's root: neojac reads its settings there, imports stop climbing there, and neojac keeps what it makes in `.jac/` there. It is the repository's root too.
 
-```sh
-mkdir shelf && cd shelf
-neojac git init -b main
-```
-
-In a directory that is in a repository already (`neojac git rev-parse --show-toplevel` prints one), skip the `init`: the project is part of that repository.
-
-`jac.toml`:
+`jac.toml`, as `create` wrote it:
 
 ```toml
 [project]
 name = "shelf"
-
-[test]
-directories = ["."]
 ```
 
 - `[project]` names the project. Its `exclude` lists what in the tree is not the project's source (`neojac docs toolchain/projects`).
 - Every project keeps the `"clean"` lint rules, and that is intended: the style rules, every body in an `impl` in `impl/`, and no comment and no docstring. `neojac check`, `build`, `run` and `test` all report them, so a comment stops a build. `neojac fmt --fix` rewrites the code to them.
 - `[check.lint] select` only adds rules, the two in no group: `select = ["no-print"]`. Naming a rule the project keeps already (`"style"`, `"clean"`) is E3058.
 - Never write `human_mode = true`. It states that a person writes the project by hand, and only that person makes the statement; it is what makes `[check.lint] ignore` and `exclude` legal (E3059 without it). Never mark a project `kind = "fixtures"` to get out of the rules either: that is for a compiler's test programs.
-- `[test] directories` is where `neojac test` looks when it is given no paths.
+- `[test] directories` is where `neojac test` looks when it is given no paths. Without it, that is the root.
 - Add `[fmt] exclude = ["gen/*"]` for generated code or programs meant not to compile.
 - `[fmt] notes = true` keeps what comments and docstrings said in notes annexes (step 2). Without it, the default, `neojac fmt --fix` deletes them.
 
@@ -138,7 +151,7 @@ test "adds accumulate" {
 
 ### 4. Write the main module, and wire it to what it uses
 
-`main.jac`, the program's entry. It writes no import of `store`: a project's modules take their imports of each other from the project's `archwire.jac`.
+`main.jac`, the program's entry, which `create` wrote to print a line. It writes no import of `store`: a project's modules take their imports of each other from the project's `archwire.jac`.
 
 <!-- example: not checked: a module of the project above, wired `Shelf` by its archwire.jac -->
 ```jac
@@ -150,7 +163,7 @@ with entry {
 }
 ```
 
-`archwire.jac`, at the root, puts every module in a layer, declares the program as an app, and states each import as a wire:
+`archwire.jac`, at the root, puts every module in a layer, declares the program as an app, and states each import as a wire. `create` wrote its layer, with `main` in it, and its space and app. Add `store` to the layer, and the wire:
 
 <!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
 ```jac
@@ -176,9 +189,9 @@ graph import {
 - Wires between two layers need an edge rule (`neojac docs language/modules-layers`). One layer needs none, which is enough to start.
 - `neojac arch` draws the project from it.
 
-### 5. Ignore what neojac writes
+### 5. What is ignored
 
-`.gitignore`:
+`.gitignore`, as `create` wrote it:
 
 ```text
 .jac/
@@ -189,15 +202,15 @@ dist/
 
 ### 6. Commit it
 
-Once the checks below pass, record the project as it stands. Every later change is a commit too: small, and with a message that says why, since the source carries no comments to say it.
+`create` made the first commit. Once the checks below pass, record the work on top of it. Every later change is a commit too: small, and with a message that says why, since the source carries no comments to say it.
 
 ```sh
 neojac git add -A
 neojac git status --short             # what the commit will hold: no .jac/, no dist/
-neojac git commit -m "Start shelf: a store, its tests and the app"
+neojac git commit -m "A store, its tests and the app that ranks it"
 ```
 
-`neojac git` is git's command line with git's options and output, so what you know of git holds. A commit needs `user.name` and `user.email`: where the machine has none set, `neojac git config --global user.name "<name>"` and `user.email` set them once.
+`neojac git` is git's command line with git's options and output, so what you know of git holds.
 
 ## What a correct result looks like
 
@@ -232,9 +245,11 @@ store.jac: 2 passed
 | E3058 | `[check.lint] select` names a rule the project keeps already | Remove it: `select` adds only `no-print` and `too-many-params` |
 | E3059 | `[check.lint]` has `ignore` or `exclude` | Remove the key and keep the rules: `human_mode` is not yours to write. Where the project says it, switch it over as the top of Steps says |
 | E2231 | The project has no `archwire.jac` | Write it at the root (step 4) |
-| `warning[W2083]` at `jac.toml` on every command | The project is in no git repository | `neojac git init -b main` at the root (step 1) |
+| `create: a project's first commit says who made it, and git has no name and email for you` | git has no `user.name` or `user.email`, and `create` had no terminal to ask at | Ask your user for them, run the two `neojac git config --global` commands it names, and run `create` again (step 1) |
+| `create: <directory> holds source files` | `create` makes a project where there is none | Write `jac.toml` and `archwire.jac` by hand there (step 1), or `adopting-a-repository` |
+| `warning[W2083]` at `jac.toml` on every command | A project written by hand is in no git repository | `neojac git init -b main` at the root (step 1) |
 | `git: command not found` | A script or a habit calls `git`, and the machine has none | `neojac git <the same arguments>`: neojac carries it |
-| `.jac/` or `dist/` in `neojac git status` | They are not ignored | The two lines of `.gitignore` (step 5) |
+| `.jac/` or `dist/` in `neojac git status` | A project written by hand does not ignore them | The two lines of `.gitignore` (step 5) |
 | E1144 | A module imports another module of the project | Delete the import and add the wire the message gives to `archwire.jac` |
 | E2201 | A module, or a `.py` or `.js` file, that no layer names | Name it in a layer, or list what is not source under `[project] exclude` |
 | E1146 | A wire brings a name its module never uses | Remove the name from the wire |
@@ -247,7 +262,7 @@ store.jac: 2 passed
 
 | Question | Command |
 |---|---|
-| Project layout, annexes, variants, `.jac/` | `neojac docs toolchain/projects` |
+| `neojac create`, project layout, annexes, variants, `.jac/` | `neojac docs toolchain/projects` |
 | The git neojac carries: its commands, what it refuses, signing in to a server | `neojac docs toolchain/git` |
 | Every `jac.toml` key | `neojac docs reference/jac-toml` |
 | Impl blocks and annex file names | `neojac docs language/impl` |
