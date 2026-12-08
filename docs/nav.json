@@ -478,6 +478,10 @@
               "page": "library/logging.md"
             },
             {
+              "title": "machine: the processor's instructions",
+              "page": "library/machine.md"
+            },
+            {
               "title": "math and cmath",
               "page": "library/math.md"
             },
@@ -615,6 +619,10 @@
         {
           "title": "Hosts",
           "page": "apps/hosts.md"
+        },
+        {
+          "title": "Bare programs",
+          "page": "apps/bare.md"
         },
         {
           "title": "Building apps",
@@ -1016,7 +1024,7 @@
               "page": "reference/diagnostics/e22-3.md"
             },
             {
-              "title": "E2240 to E2361: imports in code, a place's plugins, a project's own abstractions, defaults, JavaScript classes, unions, bit-fields, crates, comptime if, Python names, quoted paths, JavaScript's faces, classes over values, TypeScript faces, C tags, C++ bases and a package's browser spaces, a name used without its wire, a relative base an app serves, asm bodies, bare spaces, what a C function needs of the processor, a window with no page, a desktop app's installers",
+              "title": "E2240 to E2365: imports in code, a place's plugins, a project's own abstractions, defaults, JavaScript classes, unions, bit-fields, crates, comptime if, Python names, quoted paths, JavaScript's faces, classes over values, TypeScript faces, C tags, C++ bases and a package's browser spaces, a name used without its wire, a relative base an app serves, asm bodies, bare spaces, what a C function needs of the processor, a window with no page, a desktop app's installers, asm templates",
               "page": "reference/diagnostics/e22-4.md"
             },
             {
@@ -1036,7 +1044,7 @@
               "page": "reference/diagnostics/e51.md"
             },
             {
-              "title": "E5173 to E5275: what a host makes, JSX, C calling Jac, a package that is no program, Rust and C++ instances, a class body's try, a surrogate pair, an extension's links and entries, a space with no bundler, React's names under the dom form, what an assembler does not take",
+              "title": "E5173 to E5276: what a host makes, JSX, C calling Jac, a package that is no program, Rust and C++ instances, a class body's try, a surrogate pair, an extension's links and entries, a space with no bundler, React's names under the dom form, what an assembler does not take, what a bare program's C needs",
               "page": "reference/diagnostics/e51-2.md"
             },
             {

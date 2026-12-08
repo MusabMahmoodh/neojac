@@ -1,6 +1,6 @@
 ---
-description: The fixed-size array type array[T, N], a value held in place, and the other values a kernel holds in place - plain structs and 128-bit ints - including a tensor over an array of the kernel's own.
-keywords: array, fixed-size array, values held in place, stack tensor
+description: The fixed-size array type array[T, N], a value held in place, and the other values a kernel holds in place - plain structs and 128-bit ints - including a tensor over an array of the kernel's own; and a global array made of compile-time values, which is data in the program's image.
+keywords: array, fixed-size array, values held in place, stack tensor, data in the image, static data, lookup table
 ---
 # Arrays and values held in place
 
@@ -70,6 +70,8 @@ The same functions run in the kernel and in ordinary code.
   ([C libraries](../interop/c-libraries.md#bit-fields-and-arrays)).
 - `N` is a compile-time int above 0 (`E1421`): a literal, a `comptime` name, or
   arithmetic on them, as a tensor's dimension is. A run-time value is `E0033`.
+  A global whose value is compile-time data counts it, written `_`
+  ([below](#data-in-the-image)).
 
 | Call | Gives |
 |---|---|
@@ -336,6 +338,76 @@ with entry {
 [3.0, 11.0, 19.0, 119.5, 3.0]
 RuntimeError: a tensor over an array is a kernel's: it runs where a kernel calls it
 ```
+
+## Data in the image
+
+A global declared as an array, whose value is a compile-time list, a bytes literal or an
+expression of them, is data: the compiler evaluates the value and writes it into the program's
+image as the global's value at start. No code runs to make it, so it costs a program's start
+nothing and is there before any code runs, which is where a table of constants, a string's
+bytes or a file's belong, and what a program with no runtime needs.
+
+```jac
+import from jaclang.comptime { align }
+
+struct Step {
+    has code: u16 = 0,
+        gain: f32 = 0.0;
+}
+
+comptime def pack(a: int, b: int) -> int {
+    return (a << 8) | b;
+}
+
+glob codes: array[int, _] = [pack(1, 2), pack(3, 4)] + [0] * 2,
+     greeting: array[u8, _] = b"asm\n",
+     steps: array[Step, _] = [Step(code=7, gain=1.5), Step(code=8)],
+     tally: int = 40,
+     slots: array[ptr[u8], _] = [addressof(greeting), ptr(scaled), None];
+
+@align(64)
+glob lanes: array[f32, _] = [0.25, 0.5, 0.75, 1.0] * 4;
+
+def scaled(x: int) -> int {
+    return x * 2 + tally;
+}
+
+with entry {
+    print(codes, len(codes), greeting, steps);
+    call = Callable[[int], int](slots[1]);
+    print(slots[0][0], call(5), int(slots[2]), int(addressof(lanes)) % 64, len(lanes));
+}
+```
+
+```output
+[258, 772, 0, 0] 4 [97, 115, 109, 10] [Step(code=7, gain=1.5), Step(code=8, gain=0.0)]
+97 50 0 0 16
+```
+
+- **The value** is what the compiler evaluates
+  ([Compile-time values](../language/compile-time-values.md)): a list or a tuple, `+` of two,
+  `*` by an int, a call of a `comptime def`, a `comptime` global, bytes, and
+  [`embed(path)`](../language/compile-time-values.md#embed), a file's bytes.
+- **Each item is fitted to the array's item type**: a number that fits it (`E1126`), a struct of
+  plain data made by its class's call, another array's list, or an address. Bytes fill an array
+  of `u8` or `i8`. An item of another kind is `E1053`, and another count than the array holds
+  is `E1235`.
+- **The length is counted where it is written `_`**: `array[u8, _]` is as long as the value.
+  `_` is for such a global alone: a global with no value or with a value made as the program
+  runs, an empty list, and a parameter's or a local's type each need the number (`E1421`).
+- **An address is data too.** `addressof(g)` of a global held in place, `ptr(f)` of a named
+  function whose parameters and result are numbers and pointers, and `None`, no address, are
+  compile-time values in such an array, so the image holds a table of strings or a table of
+  functions, each address filled in where the program is loaded
+  ([Pointers and native memory](../interop/pointers-and-native-memory.md)).
+- **It is the global's value at start**, and the global is written afterwards as any other.
+- **A decorator before the `glob` aligns it**: `@align(64)` holds each global the `glob`
+  declares at a multiple of 64 bytes, where an aligned load, a page or a cache line needs it
+  ([Decorators](../language/decorators.md)).
+
+A global array made with the array's own call (`glob zeros: array[f32, 4] = array[f32, 4]();`)
+is made as its module starts, as before. A space that runs on CPython or JavaScript has no
+image to hold data in, and refuses a global array made of compile-time values (`E5090`).
 
 ## In a cpython or JavaScript space
 

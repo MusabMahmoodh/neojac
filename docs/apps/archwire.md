@@ -71,11 +71,12 @@ A space's name appears in URLs (`/__jac/call/<space>/...`), in environment varia
 
 ### Hosts
 
-The host is one of six words. Any other is E1226.
+The host is one of seven words. Any other is E1226.
 
 | Host | The space's code becomes | Runs in |
 |---|---|---|
 | `native` | Machine code, through LLVM | The app's own process |
+| `bare` | Machine code, with no runtime and no C library | By itself, started by the system or a machine's firmware |
 | `browser` | ES modules, bundled | A browser tab, or a desktop app's window |
 | `wasm` | A WebAssembly module | A page of a browser space |
 | `node` | ES modules | Node: its own process, or embedded in a native app's |

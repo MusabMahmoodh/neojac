@@ -1,6 +1,6 @@
 ---
-description: The methods of a simd vector - fma, sqrt and abs, math functions lane by lane, rounding and clamping, bit casts, and the methods and functions that move lanes (reversed, rotated, shuffled, slice, insert, join, interleave).
-keywords: fma, clamp, as_bits, as_float, as_signed, rotated, shuffled, join, interleave, vector math, vector methods
+description: The methods of a simd vector - fma, sqrt and abs, math functions lane by lane, rounding and clamping, bit casts to another type of the lane's width and to lanes of another width, and the methods and functions that move lanes (reversed, rotated, shuffled, slice, insert, join, interleave).
+keywords: fma, clamp, as_bits, as_float, as_signed, as_lanes, rotated, shuffled, join, interleave, vector math, vector methods
 ---
 # Vector methods
 
@@ -127,22 +127,34 @@ The number of lanes stays the same.
 | `v.as_bits()` | floats and signed ints | unsigned ints of the lane's width |
 | `v.as_float()` | 32- and 64-bit ints | floats of the lane's width |
 | `v.as_signed()` | floats and unsigned ints | signed ints of the lane's width |
+| `v.as_lanes(T)` | any vector | the same bits as lanes of `T`, a number type of another width: more lanes of a narrower type, fewer of a wider |
 
 Any other is `E1445`. `as_float()` is not offered of 16-bit ints, because 16
-bits are both `f16`'s and `bf16`'s. A cast that changes the number of lanes is
-not offered.
+bits are both `f16`'s and `bf16`'s.
+
+`as_lanes(T)` keeps every bit and changes how many lanes they are: the bytes of
+32-bit lanes, the 64-bit halves of four floats. The lanes are in the order
+memory holds them, the low part of a wider lane first. `T` is an int or float
+type (`E1410`) of another width than the lanes have, since the three casts
+above are the ones of the same width (`E1053`), and the vector it makes has 2
+to 64 lanes (`E1413`).
 
 ```jac
 with entry {
     b = simd[f32, 4](1.0, -2.0, 0.5, 0.0);
     print(b.as_bits(), b.as_signed());
     print(b.as_bits().as_float(), simd[f16, 2](1.0, -2.0).as_bits());
+    words = simd[u32, 2](16909060, 255);
+    print(words.as_lanes(u16), words.as_lanes(u8));
+    print(simd[u8, 8](1, 0, 0, 0, 2, 0, 0, 0).as_lanes(u32), simd[f32, 4](1.0).as_lanes(u64));
 }
 ```
 
 ```output
 [1065353216, 3221225472, 1056964608, 0] [1065353216, -1073741824, 1056964608, 0]
 [1.0, -2.0, 0.5, 0.0] [15360, 49152]
+[772, 258, 255, 0] [4, 3, 2, 1, 255, 0, 0, 0]
+[1, 2] [4575657222473777152, 4575657222473777152]
 ```
 
 ## Moving lanes

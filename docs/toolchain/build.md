@@ -167,7 +167,7 @@ On macOS a `--release` program is also linked without a debug map. A debug map n
 
 ## --target: building for another platform
 
-`--target <platform>` builds for a platform other than the one neojac runs on. Every neojac builds for all six, with no other toolchain or SDK:
+`--target <platform>` builds for a platform other than the one neojac runs on. Every neojac builds for all eight, with no other toolchain or SDK:
 
 | Platform | Program | C library |
 |---|---|---|
@@ -177,6 +177,8 @@ On macOS a `--release` program is also linked without a debug map. A debug map n
 | `linux-x86_64` | ELF, dynamically linked | The same |
 | `windows-x86_64` | PE, console subsystem (`--gui` for GUI) | mingw-w64 on the Universal CRT |
 | `wasm32-wasi` | A WebAssembly module (WASI preview 1) | wasi-libc |
+| `uefi-aarch64` | A PE32+ EFI application, and the disk image that boots it ([Bare programs](../apps/bare.md#a-program-for-uefi)) | None: a program for UEFI is bare |
+| `uefi-x86_64` | The same | None |
 
 ```sh
 neojac build hello.jac -o hello-linux --target linux-x86_64
@@ -220,7 +222,7 @@ neojac node "$(dirname "$(neojac docs --path)")/rt/node/wasi.mjs" hello.wasm
 
 ## --cpu: a newer processor
 
-Without `--cpu`, a program runs on every machine of its platform: neojac compiles for the platform's baseline (SSE2 on x86-64, NEON on arm64). `--cpu <processor>` compiles for more. Loops and kernels then use that processor's vector registers, and the program runs only on processors that have what that one has.
+Without `--cpu`, a program runs on every machine of its platform: neojac compiles for the platform's baseline (SSE2 on x86-64, NEON on arm64), or for the processor the project's jac.toml names for the architecture ([`[cpu]`](../reference/jac-toml.md#cpu)). `--cpu <processor>` compiles for more, for one command. Loops and kernels then use that processor's vector registers, and the program runs only on processors that have what that one has. The program's C modules are compiled for that processor too, and a C function that needs one of its features, as the vendors' intrinsics for AVX2 do, is a function of the program only then ([the vendors' intrinsics](../interop/c-modules.md#the-vendors-intrinsics)). `neojac check --cpu <processor>` checks the program as that build.
 
 | Target architecture | `--cpu` takes |
 |---|---|
@@ -228,7 +230,7 @@ Without `--cpu`, a program runs on every machine of its platform: neojac compile
 | arm64 | `generic` (the baseline), `native` |
 | wasm32 | `generic` |
 
-`native` is the processor of the machine running the build, so it cannot be combined with a `--target` for another platform. A name the target's architecture does not have is an error that lists what it has:
+`native` is the processor of the machine running the build, so it cannot be combined with a `--target` for another platform, and jac.toml's `[cpu]` does not take it. A name the target's architecture does not have is an error that lists what it has:
 
 ```text
 neojac: --cpu x86-64-v3: the processors of macos-aarch64 are native, generic

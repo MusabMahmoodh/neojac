@@ -90,11 +90,11 @@ The server has every program of the workspace folders indexed once: each main mo
 | Request | Answer |
 |---|---|
 | Diagnostics, pushed or pulled, for a document and for the workspace | Every error and warning, in every file of a checked program, with its code linked to its page of the reference: those of syntax, names and types as the text is typed, those of the later phases as the file is saved |
-| Definition | Where the name is defined: for a declaration with an `impl`, the `impl` |
+| Definition | Where the name is defined: for a declaration with an `impl`, the `impl`; in an [asm body](../language/impl.md#asm-bodies), the label an operand names, and the asm template a statement expands |
 | Declaration | The declaration itself: the `def` in the module |
 | Implementation | A function's `impl`; the overrides below a method; the subclasses of a class; for a walker, `spawn` or `visit`, the abilities that fire; for a node or an edge, the abilities it triggers |
 | Type definition | The class of what is at the cursor |
-| References, document highlights | Every use, in every program of the workspace |
+| References, document highlights | Every use, in every program of the workspace; of an asm label, its place and each operand that names it, in its body or its template |
 | Document symbols, workspace symbols | A file's outline; the declarations of every program |
 | Call hierarchy, type hierarchy | Callers and callees; supertypes and subtypes |
 | Hover | The kind, the signature or type, a constant's value, the docstring and what a `sem` says; for a keyword or operator, its page of the documentation; for any other expression, its type |

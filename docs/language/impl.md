@@ -1,7 +1,7 @@
 ---
-description: Declaring a function, method, ability or accessor without a body and giving the body in an impl block, in the same module or in an impl annex file; and an impl whose body is the target's instructions, an asm body, one for each calling convention.
-keywords: impl, impl block, .impl.jac, declaration, forward declaration, asm, asm body, assembly, instructions, calling convention, sysv, win64, aapcs
-grammar: impl_def, impl_target_name, asm_block, asm_stmt, asm_operand
+description: Declaring a function, method, ability or accessor without a body and giving the body in an impl block, in the same module or in an impl annex file; an impl whose body is the target's instructions, an asm body, one for each calling convention; what an asm body chooses and repeats as the program compiles; and asm templates, instructions with a name that an asm body expands.
+keywords: impl, impl block, .impl.jac, declaration, forward declaration, asm, asm body, assembly, instructions, calling convention, sysv, win64, aapcs, asm template, masked, zeroed, broadcast
+grammar: impl_def, impl_target_name, asm_block, asm_stmt, asm_if, asm_elif, asm_else, asm_for, asm_use, asm_operand, asm_template
 ---
 # Impl blocks
 
@@ -157,7 +157,22 @@ any other; only its body is written for the processor.
 ```ebnf
 asm_block ::= "{" asm_stmt* "}"
 
-asm_stmt ::= NAME ":" | any_word ("." any_word)* (asm_operand ("," asm_operand)*)? ";"
+asm_stmt ::=
+    NAME ":"
+    | asm_if
+    | asm_for
+    | asm_use
+    | any_word ("." any_word)* (asm_operand ("," asm_operand)*)? ";"
+
+asm_if ::= "comptime" "if" expression asm_block (asm_elif | asm_else)?
+
+asm_elif ::= "elif" expression asm_block (asm_elif | asm_else)?
+
+asm_else ::= "else" asm_block
+
+asm_for ::= "comptime" "for" atomic_chain "in" expression asm_block
+
+asm_use ::= NAME "(" (asm_operand ("," asm_operand)*)? ")" ";"
 
 asm_operand ::= ("int" | "float" | "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "i128" | "u128" | "f16" | "f32" | "f64" | "simd" "[" ("int" | "float" | "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "i128" | "u128" | "f16" | "f32" | "f64") "," INT "]")? ("[" expression (("+=" | "-=") expression)? "]" | expression)
 ```
@@ -217,24 +232,47 @@ through an adapter, else the plain impl; a function with none of them for the bu
 the convention's registers, keeps the registers the convention says a function keeps, and
 returns with its own `ret`.
 
-**A statement** is a label, a name and a colon, or an instruction: its name, its operands
-between commas, and a `;`. An instruction's name may have a word before it joined by a dot, a
-prefix on x86-64 (`rep.stosb`, `lock.inc`) or what AArch64 writes that way (`b.ne`).
+**A statement** is one of four things:
+
+- a label, a name and a colon;
+- an instruction: its name, its operands between commas, and a `;`. An instruction's name may
+  have a word before it joined by a dot, a prefix on x86-64 (`rep.stosb`, `lock.inc`) or what
+  AArch64 writes that way (`b.ne`). `align 16;` is no instruction: it places what follows at a
+  multiple of 16 bytes, a power of two;
+- a `comptime if` or a `comptime for`, which keep and repeat statements as the program
+  compiles ([below](#statements-chosen-as-the-program-compiles));
+- a use of an [asm template](#asm-templates): its name, and its operands in parentheses.
 
 **An operand** is a Jac expression, written one way for both processors:
 
 - a register of the target (`rax`, `xmm0`, `x0`, `w1`, `v0.s4`);
-- an int known as the program compiles: a literal, a `comptime` constant of the module, and
-  arithmetic on them (`-LANES`);
+- a number of 64 bits known as the program compiles, signed or unsigned: a literal
+  (`0x9e3779b97f4a7c15`), a `comptime` constant of the module, of any integer type, arithmetic
+  on them (`-LANES`), and `sizeof(T)` and `offsetof(T, "field")` of
+  [`jaclang.comptime`](compile-time-values.md#offsetof). One that needs more than 64 bits is
+  E1126;
 - a label of the body, for a jump;
-- another asm function or a C function, to call or jump to, and a global of the module, read
-  and written where it is: `[rip + calls]` on x86-64, and on AArch64 its page and the rest of
-  its address, `adrp x1, calls;` then `add x1, x1, lo12(calls);`;
+- a function, to call or jump to: another asm function, a C function, or a plain function of
+  Jac whose parameters and result are numbers and pointers, which the body calls as the
+  convention it is written for calls a function. A function reached by its address (`ptr(f)`,
+  in a register) is called as the platform calls it, the address being the function's own: on
+  Windows and UEFI x86-64 that is a `win64` body's call, whatever convention names the function;
+- a global of the module, read and written where it is: `[rip + calls]` on x86-64, and on
+  AArch64 its page and the rest of its address, `adrp x1, calls;` then
+  `add x1, x1, lo12(calls);`;
 - memory, as an address in brackets: a register, plus an index times its scale, plus an int
   (`[rdi + rax * 4]`, `[x0 + x3 * 4]`). On x86-64 a type before the brackets says how wide the
   memory is where the instruction does not (`f32 [rdi + rax * 4]`, `simd[f32, 4] [rsi]`,
-  `int [rip + calls]`); on AArch64 the instruction's register says it. AArch64's shifted and
-  extended registers are written around what they shift: `lsl(x3, 2)`, `uxtw(w1)`.
+  `int [rip + calls]`), and a segment register is the address's first term (`[fs + 40]`); on
+  AArch64 the instruction's register says the width, `[sp -= 16]` is the address that steps its
+  register first, and memory and then an amount (`[x0], 1`) the one that steps it afterwards.
+  AArch64's shifted and extended registers are written around what they shift: `lsl(x3, 2)`,
+  `uxtw(w1)`;
+- on x86-64, what AVX-512 writes beside an operand, written around it: `masked(zmm0, k1)` is
+  the operand under the mask `k1`, `zeroed(zmm0, k1)` the same with the other lanes made 0,
+  and `broadcast(f32 [rax], 16)` one element of memory in each of 16 lanes. `masked` takes
+  memory too, for a store under a mask: `masked([rdi], k1)`. `st(1)` is a register of the x87
+  stack.
 
 **Every asm impl is assembled on every build**, by its target's own assembler, whichever impl
 the build takes: a body written for another processor than the machine's is held to that
@@ -252,8 +290,151 @@ What is refused:
 | [E5274](../reference/diagnostics/e51-2.md#e5274) | A statement the target's assembler does not take |
 | [E5275](../reference/diagnostics/e51-2.md#e5275) | A name that is no register, no label of the body and no name of the module |
 | E2016, E2017 | An asm impl of a function written with its body, and a second one for a convention |
-| E5090 | A function that is Jac code, named in an asm body: it has no convention a body calls it by yet |
+| [E2362](../reference/diagnostics/e22-4.md#e2362) | A name and parentheses, as a statement, that names no asm template |
+| [E2363](../reference/diagnostics/e22-4.md#e2363) | A template given more or fewer operands than it takes |
+| [E2364](../reference/diagnostics/e22-4.md#e2364) | A template that expands itself |
+| [E2365](../reference/diagnostics/e22-4.md#e2365) | A template named where a value is |
+| E1126 | An operand that is a number of more than 64 bits |
+| E0108 | A `comptime if` whose condition is no compile-time `bool`, a `comptime for` over what is no compile-time list |
+| E5090 | A function of Jac named in an asm body that takes or gives what is no number and no pointer: a `str`, a list, an object |
 | E1540 | A call of an asm function in a kernel or a parallel loop, whose device runs no instructions of the processor's |
+
+### Statements chosen as the program compiles
+
+An assembler's preprocessor chooses and repeats instructions before any is assembled. An asm
+body does the same with the two statements Jac already has for it:
+
+- `comptime if` keeps the statements of the branch its condition picks, and nothing of the
+  others. Its condition is a compile-time `bool`: a `comptime` constant, a comparison of them,
+  `target().os == "linux"`.
+- `comptime for` is unrolled: its statements are written once for each item of a compile-time
+  list or `range`, and the loop's name is that item, a number an operand may compute with.
+
+A label placed in a `comptime for`'s body is each turn's own, so the body's jumps reach their
+own turn's label, and the body around the loop has no label of that name.
+
+```jac
+comptime ROUNDS: int = 3;
+comptime WIDE: bool = True;
+
+def unrolled(x: int) -> int;
+
+impl unrolled(x: int) -> int asm sysv {
+    mov eax, 1;
+    comptime for k in range(ROUNDS) {
+        imul rax, rdi;
+        add rax, k * 10 + 1;
+    }
+    comptime if WIDE {
+        add rax, 100;
+    } else {
+        add rax, 7;
+    }
+    ret;
+}
+
+impl unrolled(x: int) -> int asm aapcs {
+    mov x1, x0;
+    mov x0, 1;
+    comptime for k in range(ROUNDS) {
+        mul x0, x0, x1;
+        add x0, x0, k * 10 + 1;
+    }
+    comptime if WIDE {
+        add x0, x0, 100;
+    } else {
+        add x0, x0, 7;
+    }
+    ret;
+}
+
+with entry {
+    print(unrolled(2), unrolled(-1));
+}
+```
+
+```output
+155 110
+```
+
+### Asm templates
+
+An asm template is instructions with a name: a declaration of a module, written `asm`, the
+name, its parameters and a body of asm statements. An asm body expands it where it names it as
+a statement, with an operand for each parameter.
+
+```ebnf
+asm_template ::= "asm" access_tag NAME "(" (NAME ("," NAME)*)? ")" asm_block
+```
+
+```jac
+asm count_x86(reg, acc) {
+again:
+    add acc, reg;
+    dec reg;
+    jnz again;
+}
+
+asm count_arm(reg, acc) {
+again:
+    add acc, acc, reg;
+    subs reg, reg, 1;
+    b.ne again;
+}
+
+asm unless_zero_x86(reg, to) {
+    test reg, reg;
+    jz to;
+}
+
+def counted(n: int) -> int;
+
+impl counted(n: int) -> int asm sysv {
+    xor eax, eax;
+    unless_zero_x86(rdi, done);
+    mov rcx, rdi;
+    count_x86(rdi, rax);
+    count_x86(rcx, rax);
+done:
+    ret;
+}
+
+impl counted(n: int) -> int asm aapcs {
+    mov x2, x0;
+    mov x0, 0;
+    cbz x2, done;
+    mov x3, x2;
+    count_arm(x2, x0);
+    count_arm(x3, x0);
+done:
+    ret;
+}
+
+with entry {
+    print(counted(4), counted(1), counted(0));
+}
+```
+
+```output
+20 2 0
+```
+
+- **A parameter is an operand**, whatever the body that expands the template gives for it: a
+  register, a number, memory written whole (`int [rip + base]`), or a label of that body,
+  which the template then jumps to (`to` above). A register given for a parameter may be part
+  of an address the template writes (`[at + 8]`); memory given for one may not (E2351).
+- **A template's labels are its own in each expansion.** `again` above is placed twice in
+  `counted`, once for each use, and each use's `jnz` reaches its own.
+- **What a template names besides its parameters is its own module's**: a `comptime` constant,
+  a global, a function, another template. Which module expands it changes nothing of that.
+- **A template is wired and imported as a module's other names are**, and takes an access tag
+  as they do (`asm:pub step(acc, x) { ... }`). It may expand other templates, and hold
+  `comptime if` and `comptime for`; one that comes to expand itself is E2364.
+- **A template is no value**: it is not called, assigned or passed (E2365). It has no code of
+  its own; a body that expands it holds its instructions.
+
+A template is written for one processor, as an asm impl is, and is assembled where it is
+expanded: one that no body expands is read, and held to nothing more.
 
 ## Impl annexes
 

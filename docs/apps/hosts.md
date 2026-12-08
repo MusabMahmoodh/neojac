@@ -1,5 +1,5 @@
 ---
-description: What each host runs, reaches and refuses - native, browser, wasm, node, cpython and hermes spaces, desktop apps in a window with their arrangements and local users, and phone apps - and the artifact each makes.
+description: What each host runs, reaches and refuses - native, bare, browser, wasm, node, cpython and hermes spaces, desktop apps in a window with their arrangements and local users, and phone apps - and the artifact each makes.
 keywords: host, hosts, native space, wasm, wasm space, node space, cpython space, hermes space, desktop app, phone app, apps.window, @jac/mobui, @jac/wasm_host, JAC_<SPACE>_CODE, local users, local user
 ---
 # Hosts
@@ -7,11 +7,12 @@ keywords: host, hosts, native space, wasm, wasm space, node space, cpython space
 A space's host, written after its name in the archwire (`space api: native { ... }`), says what
 its code is compiled to and where it runs ([the archwire](archwire.md), `neojac docs graph spaces`).
 The language is the same on every host; what a host provides around it, and what it cannot run
-yet, differs. A host is one of six words; any other is E1226.
+yet, differs. A host is one of seven words; any other is E1226.
 
 | Host | Compiled to | Runs | Its `ui` plugin |
 |---|---|---|---|
 | `native` | Machine code, through LLVM | The app's own process | It has none |
+| `bare` | Machine code, through LLVM, with no runtime and no C library | By itself: a static Linux executable, or a UEFI application a machine's firmware starts | It has none |
 | `browser` | ES modules, bundled | A browser tab, or a desktop app's window | `react`, unless `jac.toml` names another |
 | `wasm` | A WebAssembly module | Inside a page of a browser space | It has none |
 | `node` | ES modules | Node: its own process, or a native app's | `none` |
@@ -99,6 +100,13 @@ functions of `svc`) and its page, and says where; `tool window` shows the page i
 - **An app that imports `show` and has no page to show** is E2356.
 - `show` is a native space's; in a cpython space it is E5090, as `serve` and `show` are in a node
   or wasm space.
+
+## bare
+
+A bare space is a program of its own code and nothing else: no runtime, no C library, no heap. It
+has an `entry`, it is the one space its app runs, and nothing in it is called from another space.
+What it may use, what its entry is given, and how it is built for Linux and for UEFI are on
+[Bare programs](bare.md).
 
 ## browser
 
