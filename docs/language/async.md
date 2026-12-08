@@ -361,7 +361,8 @@ A task of a call, `flow f(a, b)`, runs beside the code that made it:
   applied to starts no task on the pool: it is the call, made where it is written, whose
   outcome `wait` delivers.
 - **A task whose call is a foreign function waits without the program's lock.** A C module's
-  function, a crate's, or a method of a Rust value called by `flow` gives the lock up for the
+  function, a crate's, a method of a Rust value, or a function made from a C address
+  ([`dl`](../interop/dl.md#calling-an-address)) called by `flow` gives the lock up for the
   call, so tasks that wait in foreign code overlap as tasks that wait in Jac do, and a Jac
   function the foreign code calls back takes the lock for that call. Called with no `flow`, a
   foreign function keeps the lock. A loop that must stay on its thread and let the others run

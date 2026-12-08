@@ -28,6 +28,8 @@ File = "page_files"
 [unbuilt]
 File = ["node", "wasm"]
 accepts = ["node", "wasm"]
+serve = ["node", "wasm"]
+show = ["cpython", "node", "wasm"]
 
 # What a program that wants more of an abstraction than its words imports, from
 # `stdjac` itself: `import from stdjac { grant, AccessLevel }`.
@@ -57,11 +59,14 @@ Response = "remote"
 encode = "codec"
 decode = "codec"
 CodecError = "codec"
+EncodeError = "codec"
 plan = "plan"
 keep_arrangement = "plan"
 remote_url = "plan"
 env_name = "plan"
 data_dir = "plan"
+serve = "app"
+show = "desktop"
 By = "by"
 ByCall = "by"
 ByChoice = "by"

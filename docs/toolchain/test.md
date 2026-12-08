@@ -58,7 +58,7 @@ neojac test <file.jac> -o <runner> [<option>...]
 | Option | What it does |
 |---|---|
 | `-k <text>` | Run only the tests whose names contain `<text>`; a module with none is not built |
-| `-j <jobs>` | Run on this many processors, which the runners' builds, the tests and the builds a test starts share (default: one for each core). No more than `<jobs>` builds and tests run at once, and a build a test starts compiles on the processors nothing else is using ([the processors a run shares](#the-processors-a-run-shares)). A test is also told it has `<jobs>` processors ([`PYTHON_CPU_COUNT`](../reference/environment.md#set-by-neojac-for-what-it-runs)) |
+| `-j <jobs>` | Run on this many processors, which the runners' builds, the tests and the builds a test starts share (default: one for each core, and no more runners building at once than memory has room for: [the memory a run has](#the-memory-a-run-has)). No more than `<jobs>` builds and tests run at once, and a build a test starts compiles on the processors nothing else is using ([the processors a run shares](#the-processors-a-run-shares)). A test is also told it has `<jobs>` processors ([`PYTHON_CPU_COUNT`](../reference/environment.md#set-by-neojac-for-what-it-runs)) |
 | `-o <runner>` | Build the one module's test runner, and do not run it |
 | `--target <platform>` | Build the runners for another platform ([build](build.md#--target-building-for-another-platform)) |
 | `--place <directory>` | The place the runners are built for, which provides a plugin for each abstraction the project leaves open ([Plugins](../apps/plugins.md#the-place-a-program-is-built-for)) |
@@ -186,6 +186,43 @@ The slots are bytes in a named pipe, one for each processor not in use, and `NEO
 On Windows the slots are a named semaphore, as GNU make's and cargo's jobserver keep them there: its count is the processors not in use, and `NEOJAC_SLOTS` names it (`neojac-slots-<pid>`). rustc and a build script are handed it as `CARGO_MAKEFLAGS=--jobserver-auth=<name>`. A slot is taken by a wait on the semaphore that does not wait, and given back by releasing it.
 
 A `neojac test` started where `NEOJAC_SLOTS` is set draws on those slots and makes none of its own, so a test that runs `neojac test` adds no processors to the run.
+
+## The memory a run has
+
+A run has only so much memory, and a runner's build holds far more of it than a test does. As many builds at once as there are cores can ask for more than there is.
+
+The memory a run may use is the machine's, or less: on Linux, the smallest limit among the control group the run is in and the groups above it (`memory.max`, or `memory.limit_in_bytes` in a version 1 hierarchy). That is what a container, a CI job or a `systemd-run` scope is given:
+
+```sh
+systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 neojac test
+```
+
+Without `-j`, `neojac test` builds no more runners at once than that memory has room for. It goes by what it measures, not by a guess:
+
+- The first runner is built with no other build beside it. When a build ends, the system says the most memory any process the run started, and has seen end, held at once (on Windows, what that build's own process held), and that is the size every later build is counted at.
+- After that, another build starts only while the builds then running, each at that size, fit in the room there was when the builds began: what was free of the limit, with nothing of the run's builds in it.
+- A build that fails says nothing of what a build needs. Until one has succeeded, they are built one at a time.
+- Tests are not held back. They run on the processors the builds leave, beside the first build too.
+
+On a machine with memory to spare this changes one thing: the first build runs alone, on the processors the others would have had.
+
+`-j <jobs>` is taken as given: that many builds and tests at once, whatever the memory.
+
+### A build killed for memory
+
+On Linux the kernel kills a process when a limit is reached and nothing can be given back, and it counts the kill (`oom_kill`, in the control group's `memory.events`). A build that a `SIGKILL` ended while that count rose is reported as killed for memory, with the limit and a `-j` to try:
+
+```text
+tests/prices.jac: the test runner failed to build
+neojac: its build was killed for memory (limit 2 GiB); try `-j 2`
+```
+
+- The `-j` it names is how many builds of the measured size the limit holds. It is `-j 1` when no build was measured, or when that many is no fewer than the run had.
+- Under `-j 1` there is nothing fewer to try, and the line ends at the limit: one build alone needs more than the run may use.
+- A test's runner killed so is reported the same way, in place of its status, with the same `-j` after it: `<module>::<test name>: its runner was killed for memory (limit 2 GiB)`.
+- So is a command a build runs, in that build's output: `neojac: cargo was killed for memory (limit 2 GiB)`.
+
+Where the system keeps no such count, as on macOS, a killed process is reported by its signal: `neojac: its build was ended by signal 9`.
 
 ## Reading the output
 
@@ -483,3 +520,5 @@ backend/pyproject.toml: pytest tests
 | `[test] exclude must be a list of strings` | `exclude` is not a list of strings |
 | `-j takes how many modules to build and run at once: -j 4` | `-j` without a positive number |
 | `<module>: the test runner failed to build` | The module, or its tests, has errors. They are shown above the line; `neojac check <module>` reports the same |
+| `neojac: its build was killed for memory (limit <size>)` | The run reached the memory it may use while the runner was building ([a build killed for memory](#a-build-killed-for-memory)). Run with the `-j` the line names, or give the run more memory |
+| `neojac: its build was ended by signal <n>` | Something killed the runner's build: the signal is all that is known |

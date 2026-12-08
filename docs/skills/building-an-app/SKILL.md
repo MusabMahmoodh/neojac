@@ -49,7 +49,8 @@ heading, and `fmt --fix` moves what a comment or a docstring said there.
 
 1. **Declare a layer, a space and an app** in `archwire.jac` at the root. A layer groups
    modules for the edge rules between layers (step 5); a space holds modules on a host; an app
-   whose spaces have no `entry` serves them.
+   whose spaces have no `entry` serves them, and one with an `entry` serves when that code calls
+   `serve()` (`neojac docs hosts`).
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -112,9 +113,9 @@ until grep -q "listening on" api.log; do kill -0 $API_PID || break; sleep 1; don
 kill $API_PID           # SIGTERM: the server stops at once; what it kept stays kept
 ```
 
-The process is the program in `dist/`: `dist/api-<platform>` while the app is native code only,
-`dist/api-<platform>/api` once it serves pages or uses Python or npm packages (`neojac build`
-prints the path). `ps` names it by that file, never `neojac`. Stop it by the id you kept, not by a
+The process is the program in `dist/`: `dist/api-<platform>` while the app is native code and its
+pages, which are inside the program, and `dist/api-<platform>/api` once it uses Python or npm
+packages (`neojac build` prints the path). `ps` names it by that file, never `neojac`. Stop it by the id you kept, not by a
 name: `pkill -f <pattern>` can match the shell that runs it. A job a script starts with `&`
 ignores SIGINT, so use `kill`'s default, SIGTERM.
 
@@ -226,6 +227,13 @@ kill $API_PID
    `JAC_<APP>_LISTEN`, `JAC_<APP>_DATA`, `JAC_REMOTE_<SPACE>` (names uppercased), `JAC_DEPLOY_KEY`.
    An app of native spaces alone is one file: the sign-in pages at `/__jac/auth/` (a program's
    sign-in, mailed links), and any library's pages, are inside the program.
+
+   A desktop app (one that runs a browser space, or whose program calls `show()`) builds what its
+   platform installs instead: `dist/<app>-<platform>.deb` on Linux, `-setup.exe` on Windows (from
+   any system, with `--target windows-x86_64`), `.dmg` on macOS (on a Mac only). Give it
+   `name`, `identifier`, `version`, `publisher` and a square PNG `icon` of 1024 pixels under
+   `[apps.<app>]`; run it while you work with `neojac run`, which installs nothing
+   (`neojac docs installing`).
 
 ## What a correct result looks like
 

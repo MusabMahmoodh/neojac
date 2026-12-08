@@ -351,7 +351,8 @@ page's own origin. So a page needs no URL and no CORS.
   token and without the deployment's key. Only the endpoints the page's modules are wired to are
   forwarded; any other path is 404. A stream's events are forwarded each as it comes.
 
-A desktop app serves its page from a loopback port of its own and forwards in the same way. A
+A desktop app's server serves its page from a loopback port of its own and forwards in the same
+way. A
 phone app's bundle carries the URLs and calls each space directly. Both take them from
 `[apps.<app>.remote]`.
 
@@ -374,7 +375,7 @@ Each value crosses as JSON, by its declared type:
 | Type | JSON |
 |---|---|
 | `int`, `float`, `str`, `bool`, `None` | The same |
-| `obj`, `struct`, walker | An object of its fields |
+| `obj`, `struct`, walker | An object of its fields; an object of a class that derives from the declared one, of that class's fields and its name (`__jac`) |
 | `node`, `edge` | An object of its fields and its id (`__jid`); the receiver gets a detached copy |
 | `list`, `set`, `tuple`, array, vector | A list |
 | `dict` with `str` keys | An object |
@@ -385,18 +386,34 @@ Each value crosses as JSON, by its declared type:
 | `File` | An object of its `id`, `size` and `ctype`: never its bytes, which a page, and a program that keeps no files, send to the app before the call ([Files](files.md)) |
 | `complex` | `[real, imag]` |
 
-A node space tags each object it sends with its class's name, `{"__jac": "Reply", "text": "hello
-bob", "parts": ["a"]}`, and reads that tag in an object it receives; a native or cpython space
-sends the fields alone. Any other key in a request is data: one named `__proto__`, `constructor`
-or `prototype` sets no prototype and names no class in a node space.
+An object's class is said by its name, under `__jac`: `{"__jac": "Reply", "text": "hello bob",
+"parts": ["a"]}`.
+
+- **A native or cpython space names the class only where the declared type does not say it:** an
+  object of the declared class crosses as its fields alone, and an object of a class that derives
+  from it as that class's fields with its name. So a `Dog` in a field, an argument or a result
+  declared `Animal` is sent as `{"name": "rex", "barks": true, "__jac": "Dog"}`, and is a `Dog`
+  where it is received, kept and loaded.
+- **A node space names the class of every object it sends,** and reads the name in an object it
+  receives.
+- **The name chooses among the classes that derive from the declared type, and no other.** A
+  name that is none of them is not a class to make: the object is read as the declared class.
+  Two classes of one name that derive from a type whose values cross are refused where the
+  program is built, since the name would not say which.
+- **A class that derives from the declared one and is not sendable** (it holds an `any`, a
+  function value) cannot cross in its place: sending one raises `EncodeError` (from `stdjac`).
+  It is the program's failure, not the request's: an endpoint that returns or keeps one answers
+  `failed`.
+
+Any other key in a request is data: one named `__proto__`, `constructor` or `prototype` sets no
+prototype and names no class in a node space.
 
 Decoding is strict. A missing field, an unknown argument or a value of the wrong JSON type is
 refused, never coerced: `"12"` is not an `int`. A field left out takes its default when it has one.
 `None` crosses as `null`, for every type it is a value of: a str, bytes, a list, a set, a dict and
 an object, and a union with `None` (`int | None`). It is never an `int`'s, a `float`'s, a `bool`'s,
 an enum's, a struct's or a tuple's.
-An object is restored, not constructed: its `init` and `postinit` do not run. An object whose class
-is a subclass of its field's declared type is refused when it is sent.
+An object is restored, not constructed: its `init` and `postinit` do not run.
 
 A walker's reports cross as JSON's own values (numbers, strings, booleans, `None`, lists, and
 dicts with `str` keys), unless the walker declares their type with a field
@@ -418,7 +435,7 @@ refused at the import, with E1540
 | `RemoteTimeout` | Nothing from the server for 30 seconds while a native or cpython caller waits for a reply (a call may take longer: the server says every 15 seconds that it is still answering it), or for 60 seconds while it reads a stream |
 | `RemoteRejected` | The request was refused: no key for an untagged endpoint, no session for a `:prot` one, or arguments that do not decode |
 | `RemoteDecodeError` | The reply, or a stream's item, is not what the callee's result type says |
-| `RemoteFailed` | The endpoint raised, or does not exist; a stream called on a space the process runs itself |
+| `RemoteFailed` | The endpoint raised, returned or kept a value that cannot be sent, or does not exist; a stream called on a space the process runs itself |
 
 Each carries `space`, `endpoint` (`module.name`) and `detail`, and prints as its `detail`.
 

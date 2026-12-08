@@ -4,7 +4,8 @@ keywords: JAC_<APP>_LISTEN, JAC_TICKS_OFF, a path that varies, a whole reply, re
 ---
 # Serving a space
 
-An app whose spaces have no `entry` is a server. It listens on one address and serves:
+An app whose spaces have no `entry` is a server, and so is one whose program calls `serve()`
+([An app's program](hosts.md#an-apps-program)). It listens on one address and serves:
 
 - each endpoint of the spaces it runs, at a URL made from its space, module and name;
 - the functions given paths of their own with `@restspec`;
@@ -897,7 +898,8 @@ def:pub beat_count -> int {
 - `JAC_TICKS_OFF` turns scheduled functions off where the server runs: `all`, or names separated
   by commas. A scheduled function's name is its module's and its own (`svc.heartbeat`), or its own
   alone.
-- A program with an `entry` listens for nothing, so its scheduled functions never run.
+- A program with an `entry` runs its scheduled functions once it calls `serve()`, and never if it
+  does not.
 
 What runs them is the project's `schedule` plugin. The standard one, `loop_schedule`, has the
 thread that listens run each when it is due.

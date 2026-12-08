@@ -1,6 +1,6 @@
 ---
 description: stdjac, the library of the language's abstractions that neojac compiles into every app - the words of it that are built in and the names a program imports from it, the contracts it shares with the plugins, the transport's contract, and which modules the build adds by itself.
-keywords: stdjac, stdjac.remote, stdjac.graph, stdjac.codec, stdjac.plan, stdjac.app, stdjac.desktop, stdjac.crossing, stdjac.cpython_space, stdjac.node_space, stdjac.jsx, stdjac.archwire, RemoteError, RemoteUnavailable, RemoteTimeout, RemoteRejected, RemoteDecodeError, RemoteFailed, transport.contract, Transport, Request, Response, Tick, Claim, CannotListen, json_fail, CodecError, jobj, grant, AccessLevel, DataError
+keywords: stdjac, stdjac.remote, stdjac.graph, stdjac.codec, stdjac.plan, stdjac.app, stdjac.desktop, stdjac.crossing, stdjac.cpython_space, stdjac.node_space, stdjac.jsx, stdjac.archwire, RemoteError, RemoteUnavailable, RemoteTimeout, RemoteRejected, RemoteDecodeError, RemoteFailed, transport.contract, Transport, Request, Response, Tick, Claim, CannotListen, json_fail, CodecError, EncodeError, jobj, grant, AccessLevel, DataError
 ---
 # stdjac
 
@@ -54,7 +54,8 @@ Every other name a program uses of stdjac is imported from `stdjac` itself:
 | The server | `JobFailed`, `consume_limit`, `address_checked`, `static_file` | [The server's words](stdjac-server.md) |
 | Files | `FileError`, what a `File` made with a type that is none, or with bytes that are not its type's, raises | [Files](files.md) |
 | Crossings | The exceptions a failed crossing raises (`RemoteError`, `RemoteUnavailable`, `RemoteTimeout`, `RemoteRejected`, `RemoteDecodeError`, `RemoteFailed`), the `Request` a program that answers one itself is given, and the `Response` it answers with ([A path of its own](server.md#the-request-and-a-whole-reply)) | [Below](#crossings), and [Crossings](crossings.md) |
-| The codec | `encode`, `decode`, `CodecError`: values to JSON's values and back, by their types, as a crossing sends them | [Below](#the-codec) |
+| The codec | `encode`, `decode`, `CodecError`, `EncodeError`: values to JSON's values and back, by their types, as a crossing sends them | [Below](#the-codec) |
+| An app's program | `serve`, which serves the app, and `show`, which shows its page in a window | [Hosts](hosts.md#an-apps-program) |
 | The plan and the deployment values | `plan`, `keep_arrangement`, `remote_url`, `env_name`, `data_dir` | [Below](#the-plan) |
 | `by` | What `by` calls: the interfaces of what gives a result (`By`), of what answers as it goes (`ByStreams`) and of what chooses a walker's way (`ByChooser`), with `ByCall`, `ByTool`, `Shown`, `ByChoice`, `ByError`, `ByEvent`, `ByEventKind`, `ByEnd`, `ByUsage` | [By and sem](../language/by-and-sem.md) |
 | The language model | What `llm` is made of and given: `LLM`, `Effort`, `Message`, `IterationAction`, `IterationContext`, `on_usage`, `latest_turns` | [By and sem](../language/by-and-sem.md) |
@@ -301,6 +302,43 @@ never coerced:
 | `decode[Spot]({"v": 2, "__jid": "nope"})` | `CodecError: .__jid: expected a jid, got 'nope'` |
 
 A node encodes with its id as `__jid`, and decodes as a copy that has that id.
+
+An object of a class that derives from the type it is encoded as is encoded with that class's
+fields and its name, and decoded as that class
+([Crossings](crossings.md#what-crosses-and-in-what-form)):
+
+```jac
+import from stdjac { decode, encode }
+
+obj Animal {
+    has name: str;
+}
+
+obj Dog(Animal) {
+    has barks: bool = True;
+}
+
+obj Kennel {
+    has pet: Animal;
+}
+
+with entry {
+    sent = encode(Kennel(pet=Dog(name="rex")));
+    back = decode[Kennel](sent);
+    print(sent);
+    print(type(back.pet).__name__, back);
+    print(encode(Kennel(pet=Animal(name="cat"))));
+}
+```
+
+```output
+{'pet': {'name': 'rex', 'barks': True, '__jac': 'Dog'}}
+Dog Kennel(pet=Dog(name='rex', barks=True))
+{'pet': {'name': 'cat'}}
+```
+
+Encoding raises `EncodeError` for a value that cannot be sent: an object of a class that derives
+from its declared type and holds what is not sendable.
 
 ## The plan
 

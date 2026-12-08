@@ -290,10 +290,10 @@ What is refused:
 | [E5274](../reference/diagnostics/e51-2.md#e5274) | A statement the target's assembler does not take |
 | [E5275](../reference/diagnostics/e51-2.md#e5275) | A name that is no register, no label of the body and no name of the module |
 | E2016, E2017 | An asm impl of a function written with its body, and a second one for a convention |
-| [E2356](../reference/diagnostics/e22-4.md#e2356) | A name and parentheses, as a statement, that names no asm template |
-| [E2357](../reference/diagnostics/e22-4.md#e2357) | A template given more or fewer operands than it takes |
-| [E2358](../reference/diagnostics/e22-4.md#e2358) | A template that expands itself |
-| [E2359](../reference/diagnostics/e22-4.md#e2359) | A template named where a value is |
+| [E2362](../reference/diagnostics/e22-4.md#e2362) | A name and parentheses, as a statement, that names no asm template |
+| [E2363](../reference/diagnostics/e22-4.md#e2363) | A template given more or fewer operands than it takes |
+| [E2364](../reference/diagnostics/e22-4.md#e2364) | A template that expands itself |
+| [E2365](../reference/diagnostics/e22-4.md#e2365) | A template named where a value is |
 | E1126 | An operand that is a number of more than 64 bits |
 | E0108 | A `comptime if` whose condition is no compile-time `bool`, a `comptime for` over what is no compile-time list |
 | E5090 | A function of Jac named in an asm body that takes or gives what is no number and no pointer: a `str`, a list, an object |
@@ -429,8 +429,8 @@ with entry {
   a global, a function, another template. Which module expands it changes nothing of that.
 - **A template is wired and imported as a module's other names are**, and takes an access tag
   as they do (`asm:pub step(acc, x) { ... }`). It may expand other templates, and hold
-  `comptime if` and `comptime for`; one that comes to expand itself is E2358.
-- **A template is no value**: it is not called, assigned or passed (E2359). It has no code of
+  `comptime if` and `comptime for`; one that comes to expand itself is E2364.
+- **A template is no value**: it is not called, assigned or passed (E2365). It has no code of
   its own; a body that expands it holds its instructions.
 
 A template is written for one processor, as an asm impl is, and is assembled where it is

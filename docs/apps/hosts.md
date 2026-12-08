@@ -28,9 +28,78 @@ A native space is compiled as any neojac program is. It reaches C libraries, Pyt
 through CPython embedded in the program, and npm packages through Node embedded in the program
 (see the interop pages: `neojac docs search interop`).
 
-An app whose native spaces have no `entry` serves them ([Serving a space](server.md)); one whose
-space has an `entry` is a program that runs that module's `with entry` code and ends. Several
-native spaces in one app are one program, and the calls between them are ordinary calls.
+An app's program is its native space's `entry`: that module's `with entry` code runs, and the
+program ends when it does. Serving the app and showing it in a window are things that code does,
+by calling `serve()` and `show()` ([below](#an-apps-program)). An app whose native spaces have no
+`entry` has the entry its declaration implies: it serves them ([Serving a space](server.md)), or,
+when it runs a browser space, shows that space in a window ([Desktop apps](#desktop-apps)).
+Several native spaces in one app are one program, and the calls between them are ordinary calls.
+
+### An app's program
+
+`serve` and `show` are imported from `stdjac`. A program that never calls either is an ordinary
+run of a program: it opens none of the app's data, listens on no address and writes nothing.
+
+`archwire.jac`:
+
+<!-- example: not checked: an archwire is one file of a project -->
+```jac
+graph layers {
+    layer all { *; }
+}
+
+graph spaces {
+    space tool: native { entry tool; svc; }
+    space site: browser { entry web; pages.*; }
+
+    app tool { run tool; serve site; }
+}
+```
+
+`tool.jac`:
+
+<!-- example: not checked: it is one module of an app's program -->
+```jac
+import sys;
+import from stdjac { serve, show }
+
+with entry {
+    asked = sys.argv[1:len(sys.argv)];
+    if asked == ["serve"] {
+        serve("127.0.0.1:0", lambda (at: str) { print(f"open http://{at}/", flush=True); });
+    } elif asked == ["window"] {
+        show();
+    } else {
+        print(count_notes());
+    }
+}
+```
+
+`tool` with no arguments prints and ends; `tool serve` serves the app's endpoints (the `:pub`
+functions of `svc`) and its page, and says where; `tool window` shows the page in a window.
+
+| Call | Does | Returns |
+|---|---|---|
+| `serve(at: str = "", listening: Callable[[str], None] \| None = None)` | Serves the app as an app with no `entry` serves: its spaces' endpoints, its routes, its pages, signing in, its scheduled functions ([Serving a space](server.md)). `at` is where it listens, a host and a port (`127.0.0.1:0` for a free port); with none, the app's own address, `JAC_<APP>_LISTEN`, else `127.0.0.1:8000`. Under `neojac dev`, where `neojac dev` says, whatever `at` is | Never: the program serves until it is stopped. `listening` is called with the address it listens at, its port chosen (`127.0.0.1:52711`), once it listens and before it answers a call |
+| `show(path: str = "")` | Shows the app's page in a window ([Desktop apps](#desktop-apps)), served by a second run of the program, its server, which ends with it. `path` is the page's path from `/`, which may carry a query and a `#fragment`; with none, the page of the browser space the app runs, else of the first it serves | When the window is closed, its server ended |
+
+- **When it cannot.** `serve()` that cannot listen at its address, or cannot open the app's data,
+  says why and ends the program with status 1, as an app with no `entry` does. `show()` where no
+  window can be shown says `this app's window cannot be shown:` with the reason, and ends the
+  program with status 1.
+- **What the program keeps.** A program with an `entry` keeps no graph and no files, whether or
+  not it serves: its graph is its run's, in memory, and each signed-in caller's `root` is a root
+  of their own for as long as the program runs ([An app's data](data.md)). Signing in is the
+  project's `auth` plugin's, which `serve()` opens; the standard `accounts` keeps its accounts in
+  the app's data directory. An app whose graph is kept has no `entry`.
+- **The server is the program again.** `show()` starts the program a second time, with the same
+  arguments, as its window's server; that run does not run the entry's code, so what the code did
+  before `show()` is not the server's. The cpython and node spaces the app runs start in both.
+- **Once.** A program serves once and shows its window once: a second `serve()` or `show()` raises
+  `RuntimeError`, as does either in a program that is no app's.
+- **An app that imports `show` and has no page to show** is E2356.
+- `show` is a native space's; in a cpython space it is E5090, as `serve` and `show` are in a node
+  or wasm space.
 
 ## bare
 
@@ -545,8 +614,8 @@ graph spaces {
 - **The node space answers one call at a time.** Node runs on the thread that started it, the
   program's first, which in a serving app is the server's loop. A call of the node space from
   another thread (an endpoint's call has a thread of its own) is made by the loop for it, and the
-  calling thread waits for the answer. In a program with an `entry`, which has no loop, a call of
-  the node space from any thread but the first raises `RuntimeError`.
+  calling thread waits for the answer. In a program with an `entry`, which has no loop until it
+  calls `serve()`, a call of the node space from any thread but the first raises `RuntimeError`.
 - The cpython space keeps its graph in a store of its own, under the app's data directory
   ([An app's data](data.md)). Its scheduled functions run on the app's loop, and its jobs in
   copies of the app's program.
@@ -629,13 +698,22 @@ width = 900
 height = 600
 ```
 
-- The program serves the space's bundle on a loopback port only it knows, and shows it in a
-  window. The pages' calls go through that port to the spaces the app reaches, as a served app
+- Its program is `show()` ([An app's program](#an-apps-program)). The process that was started
+  is the window: the one the Dock and the taskbar hold. Before it shows the window it starts the
+  program again as its server, which serves the space's bundle on a loopback port only the two
+  know. The pages' calls go through that port to the spaces the app reaches, as a served app
   forwards them ([Crossings](crossings.md)). An app that runs no native space signs its user in
   with the first space it reaches.
-- The app ends when its window closes, with status 0. Where the window cannot be shown, the app
-  says why and ends with status 1.
-- Its artifact is `dist/<app>-<platform>/`: the program and `pages/<space>/`.
+- The app ends when its window closes, with status 0, and its server with it. The server ends
+  whenever the window's process does, however it ended, killed included.
+- When the server ends first, the window's process ends too, with status 0 if the server's was 0
+  and 1 otherwise, and says `<app>: its server was stopped by signal <n>` for a server a signal
+  stopped, and `<app>: its server ended with status <n>` for any other status but 1, with which
+  the server has said why itself.
+- Where the window cannot be shown, the app says why and ends with status 1.
+- Its build is what its platform installs: a Debian package, a setup program or a disk image in
+  `dist/`, of its program with its pages inside it ([Installing a desktop app](installing.md)).
+  `neojac run` and `neojac dev` run the program itself.
 
 `[apps.<app>.window]`:
 
@@ -702,9 +780,10 @@ local_users = true
   ([An app's data](data.md)).
 - A page asks which arrangement it is in with `jacArrangement()`, and chooses one with
   `jacUseArrangement(name)`, from `"@jac/runtime"` ([Pages](pages.md#the-apps-arrangement)).
-- When one is chosen, the window closes and the program starts again in its own place, with the
-  same process id, as that arrangement. The choice is kept in the data directory, so the app
-  starts as it the next time too. The page is signed in to no one after the change.
+- When one is chosen, the window closes and the program starts again in its own place as that
+  arrangement: with the same process id on Linux and macOS, and on Windows, which has no such
+  call, as a new process. The choice is kept in the data directory, so the app starts as it the
+  next time too. The page is signed in to no one after the change.
 
 ### Local users
 
@@ -755,4 +834,5 @@ defect.
 | E1210 | A browser, hermes or node space calls an untagged function or walker of another space |
 | E1220, E1221 | Text or a lowercase tag React Native does not show |
 | E5178 | JSX in a space whose `ui` plugin has no `[ui.jsx]` table |
-| E5090 | In a node space: `:prot`, a walker endpoint. In a cpython space: an import by path. In a node or wasm space: `File` and `@accepts` ([Files](files.md#by-host)). In an app: a wasm space in `run` beside native spaces, a wasm space naming no module, two cpython or two node spaces in one process, an app that neither runs nor serves a space, an app whose `profiles` hold no arrangement that runs every space the others run |
+| E2356 | An app whose program imports `show` and that serves no page to show |
+| E5090 | In a node space: `:prot`, a walker endpoint. In a cpython space: `show`. In a node or wasm space: `serve` and `show`. In a cpython space: an import by path. In a node or wasm space: `File` and `@accepts` ([Files](files.md#by-host)). In an app: a wasm space in `run` beside native spaces, a wasm space naming no module, two cpython or two node spaces in one process, an app that neither runs nor serves a space, an app whose `profiles` hold no arrangement that runs every space the others run |

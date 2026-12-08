@@ -69,8 +69,10 @@ Called without a session, `mine` fails (the server answers 500 and prints
 A function meant for anonymous callers uses `root.shared`; one that needs the caller's root is
 tagged `:prot`, which refuses anonymous callers before the function runs.
 
-A program that does not serve (one with an `entry`, or any program built outside an app) has one
-root, which `root` always is.
+A program that keeps no graph (one with an `entry`, or any program built outside an app) has one
+root, which `root` always is but in a call it serves: one with an `entry` that calls `serve()`
+gives each signed-in caller a root of their own, in memory, for as long as it runs
+([An app's program](hosts.md#an-apps-program)).
 
 ## What of the graph is in memory
 
@@ -105,8 +107,18 @@ The calls a server answers at once work on one graph in memory. It is written:
   and are cut off together keep their rows: nothing reaches them, and nothing in memory tells them
   from nodes another walk still reaches. `sweep()` takes those out, and with them the files no
   kept row holds any longer ([Files](files.md#when-a-file-goes)).
-- An endpoint that raises, and a stream that raises, writes nothing of its own; what it changed
-  in memory is written with the next write, or put back if a write is refused first.
+- **An endpoint that raises, and a stream that raises, keeps nothing of what it changed.** What
+  it changed in memory since the last write is put back as it was kept, so the next call finds
+  the graph as it was, and no later write keeps a part of the work. A stream keeps what it had
+  done up to its last `commit()`.
+- **A write that cannot be made is put back too.** A write fails when the store refuses it, or
+  when a node holds a value that cannot be written (`EncodeError`,
+  [Crossings](crossings.md#what-crosses-and-in-what-form)). The call that made it fails, and the
+  calls after it are answered on the graph as it was last kept.
+- **The calls in flight with one that is put back run again,** as when another instance's write
+  got ahead ([below](#several-instances-on-one-store)): they share the graph in memory, so each
+  may have worked on what was put back. A call that raises having changed nothing puts nothing
+  back, and no other call runs again for it.
 
 ## Several instances on one store
 

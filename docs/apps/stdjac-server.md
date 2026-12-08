@@ -119,8 +119,8 @@ token, or `""`.
 ## static_file
 
 `static_file(top: str, path: str, headers: dict[str, str] = {}, routes: list[str] = []) -> Response`
-answers a request for `path` from the directory `top`, as an app serves a bundle
-([Pages](pages.md)), sent with `headers` (an app passes its space's,
+answers a request for `path` from the directory `top` on the disk, as an app answers from the
+bundles its program carries ([Pages](pages.md)), sent with `headers` (an app passes its space's,
 [`[spaces.<space>.headers]`](../reference/jac-toml.md#a-spaces-headers)) and, when the space's
 pages are files under `pages/`, their `routes` (`"/user/:id"`, `"/docs/*"`).
 The `Response` has `status`, `ctype`, `body` (bytes) and `headers`:

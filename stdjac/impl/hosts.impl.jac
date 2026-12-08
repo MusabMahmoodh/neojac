@@ -10,6 +10,18 @@ impl window_host -> WindowHost {
     return _window_host[0];
 }
 
+impl register_server_host(h: ServerHost) -> bool {
+    _server_host.append(h);
+    return True;
+}
+
+impl server_host -> ServerHost {
+    if len(_server_host) == 0 {
+        raise RuntimeError("this program serves no app");
+    }
+    return _server_host[0];
+}
+
 impl register_space_host(host: str, h: SpaceHost) -> bool {
     _space_hosts[host] = h;
     return True;

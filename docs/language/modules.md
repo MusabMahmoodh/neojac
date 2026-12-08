@@ -63,7 +63,7 @@ The second error is an import that names no module: The reference design's `impo
 ## Importing
 
 ```ebnf
-import_stmt ::= "comptime"? ("include" | "import" "type"?) ("from" from_path import_items? | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
+import_stmt ::= "comptime"? ("include" | "import" "type"?) ("from" from_path import_items | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
 
 from_path ::= ("." | "...")* (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*)?
 
@@ -90,11 +90,13 @@ modules.
 | `import from util { twice, Tone as Pitch }` | `twice` and `Pitch`. No `;` follows the braces. |
 | `import from .sibling { name }` | `name`, from a module found relative to this file |
 | `import from . { sibling }` | `sibling`, the module beside this file, whole |
+| `import from util {}` | Nothing: `util` is imported for what its code does, which a JavaScript or CPython space runs when the module is imported ([Module code](#module-code-with-entry)) |
 | `include util;` | Every name `util` declares or imports, as if written here |
 | `include from util { pad, trim as strip }` | `pad` and `strip`, as names of this module's own |
 
 - **`import` takes modules; `import from` takes names out of one.** Python's
-  `from util import twice` is written `import from util { twice }`.
+  `from util import twice` is written `import from util { twice }`. The braces are always
+  written, also around no name: `import from util` without them is E0001.
 - **`include`** brings in every top-level name of the module: functions, archetypes, globals. It
   is the form for "all of it"; `import from util { * }` is not (E1145). `include from` names what
   it takes ([below](#include-and-a-re-export)).

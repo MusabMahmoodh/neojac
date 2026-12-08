@@ -1,6 +1,6 @@
 ---
 description: Every jac.toml key neojac reads, table by table - project, memory, cpu, check.lint, check, fmt, test, dependencies.pypi, lock.pypi, lock.npm, npm, cargo, c, pypi, extensions, wheel, packages, an abstraction's own declaration, an abstraction's binding, spaces and apps - each with its type, default and meaning, and what goes wrong.
-keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, cpu, cpu.x86_64, cpu.aarch64, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.files, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles
+keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, cpu, cpu.x86_64, cpu.aarch64, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.files, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles, apps.<app>.icon, apps.<app>.publisher
 ---
 # jac.toml
 
@@ -596,8 +596,9 @@ Settings of one app of the project's `archwire.jac`, by the app's name, read whe
 |---|---|---|
 | `[apps.<app>]` | `profiles` (list of strings, default `[]`) | The archwire profiles whose arrangements of the app its one artifact holds, `"default"` naming the unnamed `graph spaces` block. The program starts as the first until its user chooses another. A name that is no profile is E1274. See [Building apps](../apps/building.md#several-arrangements-in-one-artifact) |
 | `[apps.<app>]` | `name` (default: the app's name), `identifier` (default `app.jac.<app>`; E1289 where it is no application identifier), `version` (default `"1.0.0"`) | A phone app as its phone shows and installs it: the name under its icon, the identifier Android installs it under (as `dev.example.app`), and its version. See [UI plugins and bundlers](../apps/ui-bindings.md#expo) |
+| `[apps.<app>]` | `name` (default: the app's name), `identifier` (default `app.jac.<app>`, each `_` a `-`; E1289 where it is no application identifier), `version` (default `"1.0.0"`; E2358), `publisher` (default: the name; E2359), `icon` (a square PNG of at least 512 pixels, by its path from the project's root; E2360, E2361) | A desktop app as its platform installs it: the name a desktop shows (E2357), the identifier it is installed under (as `dev.example.desk`), its version, its publisher and its icon. See [Installing a desktop app](../apps/installing.md#what-names-the-app) |
 | `[apps.<app>.remote]` | `<space> = "<URL>"` | Where each space the app reaches but does not run is served. A space the app reaches with no URL here is E1212. A deployment overrides it with `JAC_REMOTE_<SPACE>`. See [Crossings](../apps/crossings.md) |
-| `[apps.<app>.window]` | `title` (default: the app's name), `width` (1280), `height` (860), `min_width` (640), `min_height` (480) | The window of a desktop app (one whose `run` holds a browser space), its sizes in pixels |
+| `[apps.<app>.window]` | `title` (default: the app's name), `width` (1280), `height` (860), `min_width` (640), `min_height` (480) | The window of a desktop app (one whose `run` holds a browser space), and of an app whose program calls `show()`, its sizes in pixels |
 
 ## [android]
 
