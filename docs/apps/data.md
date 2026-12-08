@@ -107,8 +107,18 @@ The calls a server answers at once work on one graph in memory. It is written:
   and are cut off together keep their rows: nothing reaches them, and nothing in memory tells them
   from nodes another walk still reaches. `sweep()` takes those out, and with them the files no
   kept row holds any longer ([Files](files.md#when-a-file-goes)).
-- An endpoint that raises, and a stream that raises, writes nothing of its own; what it changed
-  in memory is written with the next write, or put back if a write is refused first.
+- **An endpoint that raises, and a stream that raises, keeps nothing of what it changed.** What
+  it changed in memory since the last write is put back as it was kept, so the next call finds
+  the graph as it was, and no later write keeps a part of the work. A stream keeps what it had
+  done up to its last `commit()`.
+- **A write that cannot be made is put back too.** A write fails when the store refuses it, or
+  when a node holds a value that cannot be written (`EncodeError`,
+  [Crossings](crossings.md#what-crosses-and-in-what-form)). The call that made it fails, and the
+  calls after it are answered on the graph as it was last kept.
+- **The calls in flight with one that is put back run again,** as when another instance's write
+  got ahead ([below](#several-instances-on-one-store)): they share the graph in memory, so each
+  may have worked on what was put back. A call that raises having changed nothing puts nothing
+  back, and no other call runs again for it.
 
 ## Several instances on one store
 
