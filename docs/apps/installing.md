@@ -135,9 +135,11 @@ The bundle is signed with the hardened runtime and the entitlements the app need
 `com.apple.security.cs.allow-jit` where it runs Node or npm packages, and
 `com.apple.security.cs.disable-library-validation` where it loads libraries it built (CPython, npm
 packages, a space in its process, a shared library). `codesign` and `hdiutil` are macOS's own, so a
-desktop app for macOS is built on a Mac: `neojac build desk --target macos-aarch64` elsewhere builds
-the program and then stops with [E5090](../reference/diagnostics/e50.md#e5090), and writes nothing
-in `dist/`.
+desktop app for macOS is built on a Mac: `neojac build desk --target macos-aarch64` elsewhere stops
+with [E5090](../reference/diagnostics/e50.md#e5090) and writes nothing in `dist/`. An app whose
+archwire runs a page in its window is refused before anything of it is built; one whose window is
+its program's `show()` is known to be a desktop app only once its program's code is read, so its
+pages and program are built first.
 
 ## Signing
 
