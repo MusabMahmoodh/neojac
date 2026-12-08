@@ -333,13 +333,14 @@ What it has kept stays kept, since each call's changes are written when the call
 | By running its program yourself | `kill <pid>` |
 
 A script or a test that only runs an app, and has built it, can start the built program itself.
-It is `dist/<app>-<platform>` for an app that is one program, and
-`dist/<app>-<platform>/<app>` for one whose artifact is a directory (an app that serves pages).
+It is `dist/<app>-<platform>` for an app that is one program, the pages it serves inside it, and
+`dist/<app>-<platform>/<app>` for one whose artifact is a directory (an app that runs a cpython or
+node space, uses npm or Python packages, or loads shared libraries).
 A desktop app's `dist/` holds what its platform installs, so it is run with `neojac run`:
 
 ```sh
 neojac build web
-JAC_WEB_LISTEN=127.0.0.1:8301 dist/web-macos-aarch64/web &
+JAC_WEB_LISTEN=127.0.0.1:8301 dist/web-macos-aarch64 &
 WEB_PID=$!
 curl -s -X POST http://127.0.0.1:8301/__jac/call/api/svc/greet -d '{"args": {"name": "curl"}}'
 kill $WEB_PID

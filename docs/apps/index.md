@@ -175,10 +175,10 @@ curl -X POST http://127.0.0.1:8000/__jac/call/api/svc/greet -d '{"args": {"name"
 `JAC_<APP>_LISTEN`, the app's name uppercased. Ctrl-C stops the app; to run one in the background
 and stop it, see [Building apps](building.md#stopping-an-app) (`neojac docs stopping an app`).
 
-`neojac build web` builds without running. Here the artifact is the directory
-`dist/web-<platform>/` (`dist/web-macos-aarch64/`, `dist/web-linux-x86_64/`): the program `web`
-and `pages/site/`, the page as Vite wrote it. Copy the directory to a machine of that platform and
-run `web`; nothing else is needed there.
+`neojac build web` builds without running. Here the artifact is one program,
+`dist/web-<platform>` (`dist/web-macos-aarch64`, `dist/web-linux-x86_64`), with the page as Vite
+wrote it inside it. Copy the file to a machine of that platform and run it; nothing else is needed
+there.
 
 ## What the build did
 
