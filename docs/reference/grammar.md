@@ -74,7 +74,7 @@ comptime_element ::=
     | assert_stmt
     | comptime_global
 
-impl_def ::= decorators "impl" impl_target_name ("." impl_target_name)* ("[" type_params "]")? (func_signature | "(" (atomic_chain ("," atomic_chain)*)? ")" | event_sig)? ("{" ((NAME (":" pipe)? ("=" expression)? ",")* "}" | block_rest) | "by" expression ";")
+impl_def ::= decorators "impl" impl_target_name ("." impl_target_name)* ("[" type_params "]")? (func_signature | "(" (atomic_chain ("," atomic_chain)*)? ")" | event_sig)? ("asm" NAME asm_block | "{" ((NAME (":" pipe)? ("=" expression)? ",")* "}" | block_rest) | "by" expression ";")
 
 sem_def ::= "sem" impl_target_name ("." impl_target_name)* "=" STRING+ ";"
 
@@ -147,6 +147,8 @@ impl_target_name ::=
     | "entry"
     | "init"
     | "postinit"
+
+asm_block ::= "{" asm_stmt* "}"
 
 block_rest ::= stmts "}"
 
@@ -243,6 +245,8 @@ ownership_prefix ::= ("own" | "lin" | "imm" | "&" "mut"?)?
 
 decls_block ::= "{" element* "}"
 
+asm_stmt ::= NAME ":" | any_word ("." any_word)* (asm_operand ("," asm_operand)*)? ";"
+
 stmts ::= stmt*
 
 any_word ::= NAME | KEYWORD
@@ -320,6 +324,8 @@ compare ::= cast (("==" | "!=" | "<" | ">" | "<=" | ">=" | "in" | "is" | "not in
 param ::= "comptime"? ("*" | "**")? ("self" | NAME) (":" ownership_prefix pipe)? ("=" expression)?
 
 walrus ::= by_expr (":=" by_expr)?
+
+asm_operand ::= ("int" | "float" | "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "i128" | "u128" | "f16" | "f32" | "f64" | "simd" "[" ("int" | "float" | "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "i128" | "u128" | "f16" | "f32" | "f64") "," INT "]")? ("[" expression (("+=" | "-=") expression)? "]" | expression)
 
 logical_and ::= logical_not ("and" logical_not)*
 

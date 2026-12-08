@@ -34,10 +34,13 @@ A project is kept in a git repository. neojac's own commands read it:
 So a project starts as one:
 
 ```sh
-mkdir shelf && cd shelf
-neojac git init
+neojac create shelf
 ```
 
+- **[`neojac create`](projects.md#making-a-project-neojac-create) makes the repository** with the
+  project, and the project's files are its first commit. Where git has no name and email for
+  whoever runs it, it asks for them on a terminal and keeps them as
+  `neojac git config --global` does.
 - **`neojac absorb` makes the repository** when the directory it adopts is in none, and ignores
   `.jac/` there. It says so in what it wrote: `wrote jac.toml, archwire.jac, .gitignore, .git`.
 - **A project in no repository is warned of it.** Every command that loads the project reports
