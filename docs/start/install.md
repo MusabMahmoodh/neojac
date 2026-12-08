@@ -1,6 +1,6 @@
 ---
 description: Installing a neojac release with the installer or as the app Neojac, from a disk image on macOS, a Debian package on Linux and a setup program on Windows, the installer's options, where it puts things, checking that it works, how it follows later releases, its usage statistics, and uninstalling.
-keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, code signing, notarized, Gatekeeper, deb, Debian package, Ubuntu, Linux app, desktop entry, apt install, dpkg, Windows app, setup program, setup.exe, Neojac.exe, Start menu, Settings, Apps, quiet install, SmartScreen
+keywords: installer, install.sh, uninstall, dmg, disk image, macOS app, Applications, code signing, notarized, Gatekeeper, deb, Debian package, Ubuntu, Linux app, desktop entry, apt install, dpkg, Windows app, Windows installer, neojac setup program, Neojac.exe, Start menu, Settings, Apps, quiet install, SmartScreen
 ---
 # Install
 
