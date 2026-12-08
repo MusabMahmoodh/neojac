@@ -426,6 +426,16 @@ obj Names(ast.NodeVisitor) {
         }
         self.generic_visit(n);
     }
+
+    class def base -> str {
+        return str(cls.__mro__[1].__name__);
+    }
+
+    class def count -> int {
+        cls.visits = 1;
+        cls.visits += 2;
+        return int(cls.visits);
+    }
 }
 
 async def twice(n: int) -> int {
@@ -442,6 +452,11 @@ with entry {
     v.visit(ast.parse("print(a + b * a)"));
     print(v.found, isinstance(v, ast.NodeVisitor));
     print(typing.get_type_hints(Names), Names.__mro__[1]);
+    print(Names.base(), Names.count());
+    Names.visits += 4;
+    v.depth = 1;
+    v.depth += 1;
+    print(Names.visits, v.visits, v.depth);
     print(pyasyncio.run(both()));
 }
 ```
@@ -449,6 +464,8 @@ with entry {
 ```output
 ['a', 'b', 'a'] True
 {'ignore': <class 'str'>, 'found': <class 'list'>} <class 'ast.NodeVisitor'>
+NodeVisitor 3
+7 7 2
 [4, 6]
 ```
 
@@ -456,7 +473,10 @@ with entry {
   annotations, and their defaults its class attributes, so a base whose metaclass collects a
   class's fields from its annotations (a dataclass-like or pydantic model) sees them; its methods
   are the class's functions. A name the class does not declare (`Names.__mro__`, a base's class
-  attribute) is the Python class's.
+  attribute) is the Python class's. In a `class def`, `cls` is the class as its name is: read as
+  a value it is the Python class, and `cls.__mro__` is `Names.__mro__`.
+- An attribute the class does not declare is also set on the Python class, as Python sets it:
+  `cls.visits = 1`, `Names.visits += 4`, and on an object `v.depth += 1`.
 - A class without an `init` of its own is made by its base's `__init__`, with the arguments the
   call passes. `super.m(...)` is Python's `super(C, self).m(...)`.
 - A class deriving from a Python class derives from nothing else (E2191).
