@@ -43,7 +43,16 @@ graph import {
     edge Limits: limits --> apps | auth;
     edge Mail: mail --> auth;
     edge PageFiles: page_files --> crossing;
-    edge Plan: plan --> apps | auth | files | jobs | limits | llm | mail | remote | schedule;
+    edge Plan: plan --> apps
+        | auth
+        | desktop
+        | files
+        | jobs
+        | limits
+        | llm
+        | mail
+        | remote
+        | schedule;
     edge Remote: remote --> apps | cpython_space | node_space | routes | schedule;
     edge Reply: reply --> apps | auth | files;
     edge Routes: routes --> apps;
@@ -67,7 +76,6 @@ graph import {
     plan ++> [
         app {
             Page,
-            Window,
             data_dir,
             env_name,
             host,
@@ -78,6 +86,7 @@ graph import {
             upgrades_made,
         },
         auth { ProgramHost, plan },
+        desktop { plan },
         files { ProgramHost, app_data, plan },
         jobs { ProgramHost, plan, space_code },
         limits { host },
@@ -159,9 +168,9 @@ graph import {
     ]
     auth ++> app { auth_caller, auth_route, deployment_signed, open_auth }
     hosts ++> [
-        app { space_host, window_host },
+        app { ServerHost, register_server_host, space_host, window_host },
         cpython_space { SpaceHost, register_space_host },
-        desktop { WindowHost, register_window_host },
+        desktop { WindowHost, register_window_host, server_host },
         jobs { space_host },
         node_space { SpaceHost, register_space_host },
     ]
@@ -178,7 +187,7 @@ graph import {
     reply ++> app | auth | files { json_ok }
     routes ++> app { route_answer, route_of, routes }
     schedule ++> app { scheduled, start_schedule }
-    static_files ++> app { held_file, static_file }
+    static_files ++> app { carried_file }
     signing_parts ++> [
         pages.check { Said, again_on_new_link, mailed_token, reason },
         pages.device { Said, reason },

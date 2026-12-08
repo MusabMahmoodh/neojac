@@ -11,17 +11,28 @@ obj:pub SpaceHost {
 }
 
 obj:pub WindowHost {
-    has run_asked: Callable[[str, int, int, int, int], None],
-        open: Callable[[int], None],
-        watch: Callable[[], None],
-        relaunch: Callable[[], None];
+    has show: Callable[[str], None];
 }
 
-glob _window_host: list[WindowHost] = [];
+obj:pub ServerHost {
+    has served: Callable[[
+        bool,
+        str,
+        Callable[[str], None] | None,
+        Callable[[], None] | None,
+    ], None];
+}
+
+glob _window_host: list[WindowHost] = [],
+     _server_host: list[ServerHost] = [];
 
 def:pub register_window_host(h: WindowHost) -> bool;
 
 def:pub window_host -> WindowHost;
+
+def:pub register_server_host(h: ServerHost) -> bool;
+
+def:pub server_host -> ServerHost;
 
 glob _space_hosts: dict[str, SpaceHost] = {};
 

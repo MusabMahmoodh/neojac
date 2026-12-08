@@ -30,7 +30,7 @@ impl static_file(
     return page_answer(rel.replace(os.sep, "/"), found, document, path, headers, routes);
 }
 
-impl held_file(
+impl carried_file(
     space: str, path: str, headers: dict[str, str] = {}, routes: list[str] = []
 ) -> Response {
     kept: list[str] = [];
@@ -45,8 +45,8 @@ impl held_file(
         }
     }
     rel = "/".join(kept) if len(kept) > 0 else ".";
-    found = HELD_PAGES.get(space + "/" + rel, None) if rel != "." else None;
-    document = HELD_PAGES.get(space + "/index.html", None) if found is None else None;
+    found: bytes | None = __app_page(space + "/" + rel) if rel != "." else None;
+    document: bytes | None = __app_page(space + "/index.html") if found is None else None;
     return page_answer(rel, found, document, path, headers, routes);
 }
 

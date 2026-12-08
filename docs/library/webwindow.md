@@ -73,7 +73,7 @@ with entry {
 
 | Name | Meaning |
 |---|---|
-| `webwindow.show(url: str, title: str, width: int, height: int, min_width: int, min_height: int, icon: str = "", titled_by_page: bool = False)` | Opens one window, named `main`, with the standard menus, and returns once it is closed: `Window(...).open()` and then `run()` |
+| `webwindow.show(url: str, title: str, width: int, height: int, min_width: int, min_height: int, icon: str = "", titled_by_page: bool = False, identifier: str = "")` | Opens one window, named `main`, with the standard menus, and returns once it is closed: `Window(...).open()` and then `run()` |
 | `webwindow.Window(url: str, title: str, width: int = 1100, height: int = 720, min_width: int = 480, min_height: int = 320, icon: str = "", titled_by_page: bool = False, name: str = "", menus: list[Menu] \| None = None, chosen: Callable[[Window, str], None] \| None = None, closing: Callable[[Window], bool] \| None = None)` | A window that shows the page at `url`: its content is `width` by `height` points and no smaller than `min_width` by `min_height`. Nothing is shown until `open` |
 | `webwindow.run()` | Runs the desktop's loop, and returns once the last open window is closed, at once where none is open. Raises `OSError` where a window that was opened could then not show its page |
 | `webwindow.later(does: Callable[[], None])` | Asks the thread that runs the windows to call `does`, soon. It is what every other thread says to a window with |
@@ -99,7 +99,13 @@ A `Window`'s methods:
 - `icon` is the path of an image file, a PNG for one, that stands for the program while its
   window is open: in the Dock on macOS, as the window's icon on Linux, and as the window's icon and
   its button in the taskbar on Windows. A file that cannot be
-  read as an image is left out. An app bundle's own icon stands without it.
+  read as an image is left out. An app bundle's own icon stands without it, as does the icon a
+  Windows program is linked with ([`--icon`](../toolchain/build.md), or a desktop app's `icon`).
+- `identifier` is what the desktop knows the program by, where it is given: the program's name to
+  GTK, which a menu entry's `StartupWMClass` names, and on Windows the AppUserModelID, by which
+  the taskbar puts the window with the shortcut that carries it. On macOS it is the bundle's own,
+  from its `Info.plist`. A desktop app's window is given its app's
+  ([Installing a desktop app](../apps/installing.md#what-names-the-app)).
 - With `titled_by_page` the window takes the page's title (`<title>`, `document.title`) each time
   the page sets one, and keeps `title` until it does.
 - The page is whatever the URL gives. A page the program itself serves is on a loopback
@@ -122,8 +128,10 @@ them is closed. `open` and every method of a `Window` are called on it too: befo
 what the loop calls (`chosen`, `closing`, and what `later` was given).
 
 The program's other threads run meanwhile: one of them serves the pages the windows show, where
-the program serves them itself. A thread that has something for a window gives `later` a
-function, and the loop's thread calls it:
+the program serves them itself. A desktop app serves its page from another process: its window is
+the process that was started, and its server a child of it, started before the window
+([Hosts](../apps/hosts.md#desktop-apps)). A thread that has something for a window gives `later`
+a function, and the loop's thread calls it:
 
 ```jac
 import threading;
