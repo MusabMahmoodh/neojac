@@ -254,7 +254,9 @@ returns with its own `ret`.
 - a label of the body, for a jump;
 - a function, to call or jump to: another asm function, a C function, or a plain function of
   Jac whose parameters and result are numbers and pointers, which the body calls as the
-  convention it is written for calls a function;
+  convention it is written for calls a function. A function reached by its address (`ptr(f)`,
+  in a register) is called as the platform calls it, the address being the function's own: on
+  Windows and UEFI x86-64 that is a `win64` body's call, whatever convention names the function;
 - a global of the module, read and written where it is: `[rip + calls]` on x86-64, and on
   AArch64 its page and the rest of its address, `adrp x1, calls;` then
   `add x1, x1, lo12(calls);`;
