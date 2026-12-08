@@ -51,9 +51,12 @@ So the app's program, what the app says its version is, its icon and its signatu
 release's. The directory that must be yours to write to is the one the app is in, `/Applications`
 for one.
 
-On Windows the app is the folder `Neojac` ([Install](../start/install.md#the-app-on-windows)):
-its `bin\neojac.exe` is the one file, replaced as above, and `Neojac.exe`, which only starts it,
-is not replaced.
+On Windows the app is the folder `Neojac` its setup program installed
+([Install](../start/install.md#the-app-on-windows)): its `bin\neojac.exe` is the one file,
+replaced as above, and `Neojac.exe`, which only starts it, is not replaced. A neojac in a folder
+a setup program installed (one that holds the setup's `uninstall.json`, and is where the entry in
+Settings > Apps that the record names says the app is installed) also tells that entry, and the
+record, the version it took and the folder's size, so that Settings shows the version that runs.
 
 An app **follows the releases from its first start**, as a neojac the installer put in place
 does, when no neojac on the machine follows them yet. `neojac update off`, run with the app's
