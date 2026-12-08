@@ -80,6 +80,8 @@ neojac: create: a project's first commit says who made it, and git has no name a
 
 **It makes a project where there is none.** A directory that has a `jac.toml` is a project already, and one that holds source files (Jac, Python, JavaScript or TypeScript, Rust, C or C++) is refused too, with nothing written: [`neojac absorb`](packages.md#taking-in-a-repository-neojac-absorb) takes a repository into a project by its manifests. What stands in the directory that is no source (a README, a license) is left as it is, and is in the first commit.
 
+**The page of [`neojac code`](code.md#what-it-opens) makes one the same way,** from New project under the project's name: the same files, the same repository and first commit, and the same refusals, asked for in a dialog that also asks for the name and the email git lacks.
+
 ## The project's root
 
 A module's root is the nearest directory at or above its own that holds a `jac.toml`, wherever neojac is run from. `neojac check app/main.jac` and `cd app && neojac check main.jac` read the same `jac.toml`. A main module with no `jac.toml` above it has its own directory as its root, with no settings, and is built by its path.

@@ -57,6 +57,7 @@ The browser is Chrome's headless shell, the build Google publishes for testing. 
 
 - **The sandbox is on.** On Linux and macOS, Chrome does not sandbox a browser root runs, so for root neojac starts it without and says so. Elsewhere `--no-sandbox` starts it without: a container that gives no user namespaces needs it, and Chrome's own message, which neojac prints, says when.
 - **On Linux the headless shell uses the system's libraries** (NSS, GLib, X11's and others), which a desktop has and a bare container may not. When one is missing the browser does not start; neojac prints the loader's message and where the packages it needs are listed (`deb.deps` and `rpm.deps`, which Google ships with the browser).
+- **The pinned headless shell is started with no display.** It is given neither the `WAYLAND_DISPLAY` nor the `DISPLAY` of neojac's environment, so what a page draws never waits on a desktop. A browser named with `--chrome` keeps both: it may be one with a window.
 - It runs on Linux (x86_64 and arm64), on macOS on Apple silicon, and on Windows (x86_64).
 
 ## Snapshots and refs
