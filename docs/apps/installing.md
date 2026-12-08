@@ -62,7 +62,7 @@ RGBA PNG, the same bytes for the same icon.
 | Platform | Sizes | Where |
 |---|---|---|
 | Linux | 16, 24, 32, 48, 64, 128, 256 and 512 | `/usr/share/icons/hicolor/<n>x<n>/apps/<identifier>.png` |
-| Windows | 16, 24, 32, 48, 64 and 256 | The program's icon, a resource linked into it, which Explorer, the Start menu, the taskbar, the window and Settings show |
+| Windows | 16, 24, 32, 48, 64 and 256 | The program's icon, a resource linked into it, which Explorer, the Start menu, the taskbar, the window and Settings show; and the setup program's |
 | macOS | 16 to 512, and 1024 from an icon of 1024 or more | `Contents/Resources/AppIcon.icns` |
 
 The icon is read as the program is built, so a changed icon builds it again.
@@ -87,7 +87,8 @@ removes it.
 
 ## On Windows, a setup program
 
-`<app>-<platform>-setup.exe` is neojac's setup program, built windowed for the platform, with a zip
+`<app>-<platform>-setup.exe` is neojac's setup program, built windowed for the platform with the
+app's icon (`neojac build --icon`), so Explorer shows the setup file as the app, with a zip
 at its end that holds `setup.json` and the app's program and what it loads, under `app/`. The zip's
 offsets count from the start of the file, so the whole file is a zip as it stands. `setup.json`
 says the name, the identifier, the version, the publisher, the program, the directories put on the
