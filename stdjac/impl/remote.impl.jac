@@ -901,6 +901,7 @@ impl events_of(e: Endpoint, items: Iterator[any], f: Flight) -> Iterator[bytes] 
         forever {
             got: list[any] = [];
             undone = stream_resumed(f);
+            went = False;
             try {
                 if undone is not None {
                     items.close();
@@ -913,8 +914,13 @@ impl events_of(e: Endpoint, items: Iterator[any], f: Flight) -> Iterator[bytes] 
                         stream_kept(f);
                     }
                 }
+                went = True;
             } finally {
-                stream_paused(f);
+                if went {
+                    stream_paused(f);
+                } else {
+                    stream_failed(f);
+                }
             }
             if undone is not None {
                 raise undone;

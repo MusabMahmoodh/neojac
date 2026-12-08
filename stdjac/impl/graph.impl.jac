@@ -633,10 +633,10 @@ impl leave(f: Flight) {
     settle();
 }
 
-impl refuse(e: StoreConflict) {
+impl refuse(ids: list[str]) {
     _settling = True;
     _epoch += 1;
-    _refused = list(e.ids);
+    _refused = list(ids);
 }
 
 impl settle {
@@ -657,11 +657,24 @@ impl keep(f: Flight, lost: list[StoreConflict]) {
             try {
                 write_changes();
             } except StoreConflict as e {
-                refuse(e);
+                refuse(e.ids);
+            } except Exception {
+                refuse([]);
+                raise;
             }
         }
         if _epoch != f.epoch {
             lost.append(refusal());
+        }
+    } finally {
+        leave(f);
+    }
+}
+
+impl drop(f: Flight) {
+    try {
+        if _epoch == f.epoch and unwritten() {
+            refuse([]);
         }
     } finally {
         leave(f);
@@ -694,7 +707,7 @@ impl kept_call(user: str, work: Callable[[], any]) -> any {
             ran = True;
         } finally {
             if not ran {
-                in_turn(lambda { leave(f) });
+                in_turn(lambda { drop(f) });
             }
         }
         lost: list[StoreConflict] = [];
@@ -747,6 +760,12 @@ impl stream_kept(f: Flight) {
     }
 }
 
+impl stream_failed(f: Flight) {
+    if not f.within {
+        in_turn(lambda { drop(f) });
+    }
+}
+
 impl commit {
     if _store is None or _codec is None {
         return;
@@ -766,9 +785,13 @@ impl commit_now(lost: list[StoreConflict]) {
     try {
         write_changes();
     } except StoreConflict as e {
-        refuse(e);
+        refuse(e.ids);
         lost.append(e);
         settle();
+    } except Exception {
+        refuse([]);
+        settle();
+        raise;
     }
 }
 
@@ -1081,12 +1104,11 @@ impl note_shape(w: Writing, kind: str) {
 }
 
 impl fields_changed(nid: str) -> bool {
-    return node_text(_nodes[nid], nid) != _kept[nid];
+    return node_differs(_nodes[nid], nid);
 }
 
 impl edge_changed(eid: str, seen_at: dict[str, dict[str, bool]]) -> bool {
-    (_s, c) = keeper();
-    if json.dumps(c.edge_data(_edges[eid])) != _kept[eid] {
+    if edge_differs(_edges[eid], eid) {
         return True;
     }
     for end in _ends[eid] {
@@ -1122,12 +1144,11 @@ impl edges_changed(nid: str) -> bool {
 }
 
 impl node_changed(nid: str) -> bool {
-    (_s, c) = keeper();
     if fields_changed(nid) {
         return True;
     }
     for eid in edges_here(_nodes[nid]) {
-        if eid not in _edges or json.dumps(c.edge_data(_edges[eid])) != _kept[eid] {
+        if eid not in _edges or edge_differs(_edges[eid], eid) {
             return True;
         }
     }
@@ -1254,6 +1275,66 @@ impl adopt_shared {
     }
 }
 
+impl node_differs(n: Node, nid: str) -> bool {
+    try {
+        return node_text(n, nid) != _kept[nid];
+    } except EncodeError {
+        return True;
+    }
+}
+
+impl edge_differs(link: any, eid: str) -> bool {
+    (_s, c) = keeper();
+    try {
+        return json.dumps(c.edge_data(link)) != _kept[eid];
+    } except EncodeError {
+        return True;
+    }
+}
+
+impl unwritten -> bool {
+    if len(_removed) > 0 {
+        return True;
+    }
+    fresh: list[Node] = [root.shared] if len(_new_shared) > 0 else [];
+    for rid in _new_roots.values() {
+        fresh.append(_roots[rid]);
+    }
+    for r in fresh {
+        for into in [False, True] {
+            if len(rt_edges_held(r, into)) > 0 {
+                return True;
+            }
+        }
+    }
+    for (nid, n) in _nodes.items() {
+        if node_differs(n, nid) {
+            return True;
+        }
+        for into in [False, True] {
+            for link in rt_edges_held(n, into) {
+                if jid(link) not in _edges {
+                    return True;
+                }
+            }
+        }
+        if nid in _edges_at {
+            now = edges_here(n);
+            for eid in _edges_at[nid] {
+                if eid not in now {
+                    return True;
+                }
+            }
+        }
+    }
+    for (eid, link) in _edges.items() {
+        if edge_differs(link, eid) {
+            return True;
+        }
+    }
+    return False;
+}
+
 impl put_back {
     (s, c) = keeper();
     fresh: list[Node] = [root.shared] if len(_new_shared) > 0 else [];
@@ -1268,7 +1349,7 @@ impl put_back {
         }
     }
     for (nid, n) in _nodes.items() {
-        if node_text(n, nid) != _kept[nid] {
+        if node_differs(n, nid) {
             data: dict[str, any] = json.loads(_kept[nid]);
             c.fill_node(n, data);
             if "__grant" in data {
@@ -1279,7 +1360,7 @@ impl put_back {
         }
     }
     for (eid, link) in _edges.items() {
-        if json.dumps(c.edge_data(link)) != _kept[eid] {
+        if edge_differs(link, eid) {
             c.fill_edge(link, json.loads(_kept[eid]));
         }
     }
