@@ -136,20 +136,20 @@ def remove_at[T](items: &mut list[T], i: int);
 obj EnemyPool {
     has items: list[Enemy] = [];
 
-    def size -> int;
+    def size(self: &EnemyPool) -> int;
 }
 
 obj ProjectilePool {
     has items: list[Projectile] = [];
 
-    def size -> int;
+    def size(self: &ProjectilePool) -> int;
     def remove(i: int);
 }
 
 obj SparkPool {
     has items: list[Spark] = [];
 
-    def size -> int;
+    def size(self: &SparkPool) -> int;
     def remove(i: int);
 }
 
