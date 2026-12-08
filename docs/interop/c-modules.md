@@ -1,6 +1,6 @@
 ---
 description: C and C++ source compiled into a Jac program as a module - the cmodule.toml manifest and its keys, what Jac binds from the headers, wiring C modules together, C calling Jac, inline modules, C++ classes used and derived by Jac, and what goes wrong.
-keywords: C module, cmodule.toml, {lib}, {platform}, {dir}, whole archive, inline C module, C++ module, C interface, calling Jac from C, jac/ header, static inline, C++ class, super.init, CRTP, libcxx, std_vector, header-only library, C data, extern, std_string, std_vector_iterator, std_atomic, headers per target, std_to_string, std_pair, C++ default argument, C++ function pointer, callback from C++
+keywords: C module, cmodule.toml, C vector, freestanding C, {lib}, {platform}, {dir}, whole archive, inline C module, C++ module, C interface, calling Jac from C, jac/ header, static inline, C++ class, super.init, CRTP, libcxx, std_vector, header-only library, C data, extern, std_string, std_vector_iterator, std_atomic, headers per target, std_to_string, std_pair, C++ default argument, C++ function pointer, callback from C++
 ---
 # C modules
 
@@ -155,13 +155,17 @@ headers (`<stdio.h>`, `<stdint.h>`) are not part of the module.
 | An enum constant, an integer `#define` | An `int` constant; a sign and a suffix (`(-17)`, `0xff00u`) are kept |
 | A `#define` that is any other constant: an expression of integers (`(FLAG_A \| 1 << 4)`), a floating-point number (`3.14159265f`, `(PI/180.0f)`), a record's value (`(Color){ 245, 245, 245, 255 }`) | A constant of its type: an `int`; an `f32` for a `float` and a `float` for a `double`; the record, with each field's value |
 | A `static inline` function of a header | A function of its C name, called through a C shim the module compiles |
+| A function a header declares and the compiler itself is the definition of (`void _mm_pause(void);`) | The same |
+| A vector type as a function's parameter or result: `__m128`, `float32x4_t`, a `vector_size` type | The `simd[T, N]` of its lanes ([Vectors](c-libraries.md#vectors)); a pointer to one is a `ptr[simd[T, N]]` |
 
 **A header's `static inline` function** defines no symbol, so neojac writes a shim for it: a C
 function that calls it, compiled with the module's flags (as bitcode in an inline module, so the
 call costs nothing once LLVM inlines it). The interface declares it under its own name, and the
 program calls it as any C function: `shapes_point_sum(&pt)`. Only the shims of the functions a
 Jac module imports are compiled, those of an included header (`Py_INCREF` of `<Python.h>`)
-among them.
+among them. A function a header only declares, where the compiler knows it as a builtin of the
+target and compiles a call of it as an instruction (`_mm_pause`, `_mm_clflush`), defines no
+symbol either, and is bound through a shim the same way.
 
 **A macro is a constant when Clang says it is.** A macro whose expansion could be one
 expression is given to Clang's evaluator as the value of a variable of the macro's own type. One
@@ -176,6 +180,9 @@ A declaration the interface cannot express is left out, and a module that import
 - a function taking or returning a union by value, or a record holding one: the calling
   convention of such a record is not bound;
 - a `static inline` function taking C's `...`, which a shim cannot pass on;
+- a function of a vector that fills no register of the target, of one lane (`__m64`), or of
+  lanes that are `_Float16` or `__bf16`; a record that holds a vector, by value; and a global
+  that is a vector;
 - a record whose bound fields do not make C's size: an array of anything but numbers, pointers
   and records, a bit-field with no name, a layout that differs from Clang's;
 - a global C array.
@@ -344,6 +351,59 @@ program's on every build. C's own constructs carry through: `__attribute__((cons
 the program's code and `destructor` ones after it, and `used` data, weak references and computed
 gotos are kept. `neojac build --c-archive` builds no program, so there an inline module compiles to
 objects, which the archive holds with every other module's.
+
+A program's functions of Jac are compiled for the processor its C is compiled for: the
+platform's baseline as Clang defines it, or the one jac.toml's
+[`[cpu]`](../reference/jac-toml.md#cpu) or `--cpu` names. So a function of an inline module is
+compiled into the function of Jac that calls it in every build, and a shim neojac wrote for a
+header's function leaves nothing of itself in the program.
+
+## The vendors' intrinsics
+
+The processor vendors' intrinsics are C functions that Clang's own headers define:
+`<immintrin.h>` for x86-64, `<arm_neon.h>` for AArch64. neojac carries each as an inline C
+module of the library, [`machine.x86_64` and `machine.aarch64`](../library/machine.md), so a
+program imports an intrinsic and a call of it is the instruction it names:
+
+<!-- example: not checked: a program for x86-64 alone -->
+```jac
+import from machine.x86_64 { _mm_add_ps, _mm_cvtss_f32, _mm_mul_ps, _mm_set1_ps }
+
+with entry {
+    a = _mm_set1_ps(f32(1.5));
+    print(_mm_cvtss_f32(_mm_mul_ps(_mm_add_ps(a, a), a)));
+}
+```
+
+```text
+4.5
+```
+
+A project's own C module over a compiler's header is written the same way, for a header
+`machine` has not: `headers = ["<x86intrin.h>"]` and `inline = true`, under
+`[target.x86_64]` where the header is one architecture's. What holds of every such module:
+
+- **An intrinsic that is a macro is no function.** One whose argument must be a constant
+  (`_mm_shuffle_ps`, `_mm_extract_epi32`, `vgetq_lane_f32`) is a macro in the vendor's header,
+  and is no name of the module (E1145). Write such an instruction in an
+  [asm body](../language/impl.md#asm-bodies), or use the vector's own methods
+  ([vector methods](../accel/vector-methods.md)).
+- **An intrinsic needs the processor it is an instruction of.** The header says which feature
+  each function needs (`_mm_shuffle_epi8` SSSE3, `_mm256_add_epi32` AVX2, `vsha1cq_u32` SHA-1), and
+  importing one into a program built for a processor without it is E2355:
+
+  ```text
+  main.jac:1:29: error[E2355]: '_mm256_add_epi32' needs the processor features avx, avx2, which the processor this program is built for (x86-64) does not have: jac.toml's [cpu], or --cpu, builds it for one that does
+  ```
+
+  jac.toml's [`[cpu]`](../reference/jac-toml.md#cpu) names the processor a project is built
+  for, its C modules with it, and `--cpu` names one for a build
+  ([--cpu](../toolchain/build.md#--cpu-a-newer-processor)). A program that runs on any processor
+  keeps such calls under a `comptime if target().vector_bits >= 256`
+  ([compile-time values](../language/compile-time-values.md)).
+- **`__m128i` and `__m256i` are vectors of 64-bit lanes,** as C declares them: `simd[int, 2]` and
+  `simd[int, 4]`, whichever lanes an instruction computes on.
+  [`v.as_lanes(T)`](../accel/vector-methods.md) gives the same bits as lanes of another width.
 
 ## C++ sources
 
@@ -1693,6 +1753,31 @@ with entry {
 - A dotted name that names a C module binds it even where a [project library](c-libraries-linking.md#a-library-the-project-provides)
   of that name exists too.
 
+## In a bare program
+
+A [bare program](../apps/bare.md) has no C library and no runtime, and its C modules are
+freestanding C, compiled into it:
+
+- **The C is compiled for the program's target with the compiler's own headers and no C
+  library's.** `<stdint.h>`, `<stddef.h>`, `<stdarg.h>` and the processor's intrinsics are there
+  to include; `<stdio.h>` and `<stdlib.h>` are not.
+- **It is linked into the program with nothing else.** What a C file calls is in the module's
+  own files or in the program. A name that nothing defines is E5276, said of the file that needs
+  it before the link is tried: `printf`, `malloc`, `strlen`. The program defines `memset`,
+  `memcpy`, `memmove` and `memcmp`, which a C compiler may call for what C itself says.
+- **Jac calls a function that takes and gives numbers, pointers and vectors**, by the
+  platform's C convention. One that takes C's `...` is not called (E5090). A `str`, which is
+  what a `const char *` result is and what a string literal is, and a record by value, are
+  counted references, which a bare program has not (E1540): a bare program reads a C record's
+  fields through a [struct](../language/structs.md) of its own that is laid out the same, by a
+  pointer to it.
+- **C calls the functions of Jac `archwire.jac` gives it** ([below](#calling-jac-from-c)), each
+  a C function of the program by its name.
+- **An inline module's code is the program's.** Its bitcode is linked into the program before
+  it is optimized, so a call of a vendor's intrinsic is the instruction in a bare program too.
+- **The module is its sources.** One that is C++, builds a shared library, or links libraries,
+  archives or crates is refused (E5090).
+
 ## Building
 
 - Each source compiles with the Clang in neojac to an object the link takes, as a C build compiles
@@ -1721,6 +1806,7 @@ with entry {
 | E5133 | The name is something the interface cannot express, and the message says what |
 | E1145 | The headers declare no such name |
 | E5145 | A declaration that disagrees with the headers |
+| E2355 | A function that needs a feature of the processor, or a register for its vectors, that the processor the program is built for does not have |
 | E5136 | A wire of a whole Jac module into a C module, or one naming items of a Rust module |
 | E1249 | A Jac function a wire gives C takes or gives a type C cannot pass, or is generic or `async` |
 | E5183 | A C module built into a shared library is given a Jac function by a wire |
@@ -1732,7 +1818,8 @@ with entry {
 | E1237 | C data a Jac module gives C of a type C cannot read |
 | E1637 | A C++ value whose destructor runs code, taken from a managed place into an `own` binding |
 | E1639 | What is given for a C++ pointer to a function is no def of exactly its signature, given by its name: a lambda, a bound method, another signature |
-| E5090 | In a build for `wasm32-wasi`: a C++ module, or a C module's `shared` or `prebuilt_shared` library |
+| E5090 | In a build for `wasm32-wasi`: a C++ module, or a C module's `shared` or `prebuilt_shared` library. In a bare program: those, a module that links libraries, archives or crates, and a call of a function that takes C's `...` |
+| E5276 | In a bare program: a C file that calls what no file of the program defines |
 
 `neojac docs E5133` prints any of these with its message.
 

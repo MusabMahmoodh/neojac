@@ -200,7 +200,7 @@ list, a tuple, an object or an item, and in what order the target is evaluated, 
 ## Globals: `glob`
 
 ```ebnf
-global_vars ::= "glob" access_tag global_var ("," global_var)* ";"
+global_vars ::= decorators "glob" access_tag global_var ("," global_var)* ";"
 
 global_var ::= NAME (":" ownership_prefix pipe)? ("=" expression ("=" expression)*)?
 ```
@@ -210,6 +210,12 @@ global_var ::= NAME (":" ownership_prefix pipe)? ("=" expression ("=" expression
 reading it first raises `NameError`.
 
 - One `glob` may declare several globals, separated by commas.
+- A [decorator](decorators.md#align-of-a-global) before the `glob` records its facts on each
+  global it declares: `@align(64)` holds each at a multiple of 64 bytes.
+- A global declared as an array whose value is a compile-time list or bytes is data in the
+  program's image, made with no code run, and its length may be counted
+  (`glob msg: array[u8, _] = b"hi\n";`): see
+  [Data in the image](../accel/arrays.md#data-in-the-image).
 - `glob a = b = 7;` declares `a` and `b` with the same value.
 - A global has one type, like a local: its declared type, else its initial value's. Assigning
   another type is E1001.

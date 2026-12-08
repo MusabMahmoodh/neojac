@@ -25,6 +25,7 @@ element ::=
     | ability
     | global_vars
     | comptime_element
+    | asm_template
     | impl_def
     | sem_def
     | module_code
@@ -46,6 +47,7 @@ block; a bare statement at the top level is an error (E0005).
 | `test` | A test | [Tests](tests.md) |
 | `obj`, `class`, `struct`, `node`, `edge`, `walker`, `enum`, `impl`, `sem` | Archetypes and their implementations | `neojac docs obj` |
 | `comptime` | Compile-time declarations | `neojac docs comptime` |
+| `asm template` | Asm statements an asm body takes by name | [Asm templates](impl.md#asm-templates) |
 | `graph layers` | The project's layers, in `archwire.jac` only | [Layers](modules-layers.md) |
 | `graph import` | Import wiring, in `archwire.jac` only | [Import wiring](modules-wiring.md) |
 | `graph spaces` | Spaces and apps, in `archwire.jac` only | `neojac docs space` |
@@ -514,7 +516,7 @@ is used, and the others are not compiled:
 |---|---|
 | `X.<os>.<arch>.jac` | that system and processor |
 | `X.<arch>.jac` | that processor: `aarch64`, `x86_64`, `wasm32` |
-| `X.<os>.jac` | that system: `darwin`, `linux`, `windows`, `wasi` |
+| `X.<os>.jac` | that system: `darwin`, `linux`, `windows`, `wasi`, `uefi` |
 | `X.jac` | anything else |
 
 Every variant declares the same public names; each holds the code, and the imports, that differ on

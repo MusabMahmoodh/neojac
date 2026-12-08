@@ -1,6 +1,6 @@
 ---
-description: Every jac.toml key neojac reads, table by table - project, memory, check.lint, check, fmt, test, dependencies.pypi, lock.pypi, lock.npm, npm, cargo, c, pypi, extensions, wheel, packages, an abstraction's own declaration, an abstraction's binding, spaces and apps - each with its type, default and meaning, and what goes wrong.
-keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.files, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles
+description: Every jac.toml key neojac reads, table by table - project, memory, cpu, check.lint, check, fmt, test, dependencies.pypi, lock.pypi, lock.npm, npm, cargo, c, pypi, extensions, wheel, packages, an abstraction's own declaration, an abstraction's binding, spaces and apps - each with its type, default and meaning, and what goes wrong.
+keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, cpu, cpu.x86_64, cpu.aarch64, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.files, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles
 ---
 # jac.toml
 
@@ -78,6 +78,28 @@ A pattern matches a module's dotted name (`core.site.game.sim`; the main module 
 |---|---|
 | `jac.toml: [memory] profile='fast' is not one of managed, rc, nogc` | Another value |
 | `jac.toml: [memory] enforce and exempt have no effect under profile = 'nogc', which holds every module to the contract` | `enforce` or `exempt` with `profile = "nogc"`, where every module is held already |
+
+## [cpu]
+
+The processor a program is built for on each architecture, where that is more than the platform's baseline. A project whose code needs it (an [asm body](../language/impl.md#asm-bodies) that uses AVX2, a [C module](../interop/c-modules.md) built with it, a vendor's intrinsic) says so once here, and every command builds for it. See [`--cpu`](../toolchain/build.md#--cpu-a-newer-processor) for what a processor changes of a build.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `cpu.x86_64` | string | `"x86-64"` | The processor an x86-64 build is for: `"x86-64"` (the baseline), `"x86-64-v2"`, `"x86-64-v3"` (AVX2 and FMA) or `"x86-64-v4"` (AVX-512) |
+| `cpu.aarch64` | string | `"generic"` | The processor an arm64 build is for: `"generic"`, the baseline |
+| `cpu.wasm32` | string | `"generic"` | The processor a wasm32 build is for: `"generic"` |
+
+```toml
+[cpu]
+x86_64 = "x86-64-v3"
+aarch64 = "generic"
+```
+
+A build takes the key of the architecture it is for, and the others say nothing to it. `--cpu` on the command line overrides the table for one command, and is the only place `native`, the machine's own processor, is said: a project's processor is the oldest one its program runs on, whichever machine builds it. `target().cpu` is the processor the table or `--cpu` names ([Compile-time values](../language/compile-time-values.md#target)).
+
+| Code | Cause |
+|---|---|
+| E5158 | `cpu` is not a table, a key is not an architecture (`aarch64`, `x86_64`, `wasm32`), or a value is not a processor of its architecture. Every key is checked on every build, whichever architecture it is for |
 
 ## [check.lint]
 
