@@ -61,7 +61,7 @@ The second error is an import that names no module: The reference design's `impo
 ## Importing
 
 ```ebnf
-import_stmt ::= "comptime"? ("include" | "import" "type"?) ("from" from_path import_items? | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
+import_stmt ::= "comptime"? ("include" | "import" "type"?) ("from" from_path import_items | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
 
 from_path ::= ("." | "...")* (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*)?
 
@@ -93,7 +93,8 @@ modules.
 | `include from util { pad, trim as strip }` | `pad` and `strip`, as names of this module's own |
 
 - **`import` takes modules; `import from` takes names out of one.** Python's
-  `from util import twice` is written `import from util { twice }`.
+  `from util import twice` is written `import from util { twice }`. The braces are always
+  written, also around no name: `import from util` without them is E0001.
 - **`include`** brings in every top-level name of the module: functions, archetypes, globals. It
   is the form for "all of it"; `import from util { * }` is not (E1145). `include from` names what
   it takes ([below](#include-and-a-re-export)).
