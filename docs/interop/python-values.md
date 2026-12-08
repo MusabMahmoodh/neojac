@@ -402,10 +402,12 @@ returned done
 A Jac class may derive from a Python class. Its objects are that Python class's instances; its
 `init`, its methods and its overrides are Jac's, and `super.init(...)` calls the Python base's
 `__init__`. Python calls the Jac methods as it calls a Python subclass's: here
-`ast.NodeVisitor.visit` finds `visit_Name` by its name.
+`ast.NodeVisitor.visit` finds `visit_Name` by its name, and Python calls `__init_subclass__` as
+it makes the class `Quiet` from `Names`.
 
 ```jac
 import ast;
+import builtins;
 import importlib;
 import typing;
 
@@ -418,6 +420,7 @@ obj Names(ast.NodeVisitor) {
     def init(ignore: str) {
         super.init();
         self.ignore = ignore;
+        self.found = [];
     }
 
     def visit_Name(n: any) {
@@ -425,6 +428,11 @@ obj Names(ast.NodeVisitor) {
             self.found.append(n.id);
         }
         self.generic_visit(n);
+    }
+
+    class def __init_subclass__(**kwargs: any) {
+        super.__init_subclass__(**kwargs);
+        cls.visits = 0;
     }
 
     class def base -> str {
@@ -435,6 +443,18 @@ obj Names(ast.NodeVisitor) {
         cls.visits = 1;
         cls.visits += 2;
         return int(cls.visits);
+    }
+
+    class def named(sep: str = ".") -> str {
+        return cls.base() + sep + str(cls.__name__);
+    }
+
+    class def blank -> Names {
+        return cls("");
+    }
+
+    static def twice(n: int) -> int {
+        return n * 2;
     }
 }
 
@@ -457,6 +477,12 @@ with entry {
     v.depth = 1;
     v.depth += 1;
     print(Names.visits, v.visits, v.depth);
+    Quiet: any = builtins.type("Quiet", (Names,), {});
+    print(Quiet.visits, Quiet.count(), Quiet.visits, Names.visits);
+    print(Quiet.named(sep="/"), Names.named(), Quiet.twice(4));
+    q = Quiet("b");
+    q.visit(ast.parse("b + c"));
+    print(q.found, type(Quiet.blank()).__name__, type(Names.blank()).__name__);
     print(pyasyncio.run(both()));
 }
 ```
@@ -466,19 +492,37 @@ with entry {
 {'ignore': <class 'str'>, 'found': <class 'list'>} <class 'ast.NodeVisitor'>
 NodeVisitor 3
 7 7 2
+0 3 3 7
+Names/Quiet NodeVisitor.Names 8
+['c'] Quiet Names
 [4, 6]
 ```
 
 - The class, used as a value, is its Python class. Its `has` fields are that class's
   annotations, and their defaults its class attributes, so a base whose metaclass collects a
   class's fields from its annotations (a dataclass-like or pydantic model) sees them; its methods
-  are the class's functions. A name the class does not declare (`Names.__mro__`, a base's class
-  attribute) is the Python class's. In a `class def`, `cls` is the class as its name is: read as
-  a value it is the Python class, and `cls.__mro__` is `Names.__mro__`.
+  are the class's functions, a `class def` its class method and a `static def` its static method.
+  A name the class does not declare (`Names.__mro__`, a base's class attribute) is the Python
+  class's.
+- Python calls a `class def` and a `static def` as it calls any class's, with positional and
+  keyword arguments: `Quiet.named(sep="/")`, `Quiet.twice(4)`, and the methods Python itself
+  calls on a class, such as `__init_subclass__` or a `unittest.TestCase`'s `setUpClass`.
+- In a `class def`, `cls` is the class the method was called on, as in Python: `Names` when Jac
+  calls `Names.count()`, and `Quiet`, a class Python derived from `Names`, when Python calls
+  `Quiet.count()`. Read as a value it is that Python class, and `cls.__mro__` its `__mro__`. A
+  class method called through `cls` is called on the same class (`cls.base()` in `named`), and
+  `cls(...)` makes an object of it, which is a `Names`. What the class declares, a method or a
+  `static has`, is found through `cls` as through `Names`.
 - An attribute the class does not declare is also set on the Python class, as Python sets it:
-  `cls.visits = 1`, `Names.visits += 4`, and on an object `v.depth += 1`.
+  `cls.visits = 1`, `Names.visits += 4`, and on an object `v.depth += 1`. Through `cls` it is set
+  on the class the method was called on: `Quiet.count()` sets `Quiet.visits` and leaves
+  `Names.visits` as it was.
+- An object of a class Python derives from the class is the Jac class's object: Python calls its
+  Jac methods with it (`q.visit(...)` reaches `visit_Name`), and it is a `Names` where Jac takes
+  one.
 - A class without an `init` of its own is made by its base's `__init__`, with the arguments the
-  call passes. `super.m(...)` is Python's `super(C, self).m(...)`.
+  call passes. `super.m(...)` is Python's `super(C, self).m(...)`, and in a `class def` Python's
+  `super(C, cls).m(...)`; `super` in a `static def` is E2127.
 - A class deriving from a Python class derives from nothing else (E2191).
 
 Python's threads may call Jac functions, and Jac coroutines are Python's to run. `threading`,
