@@ -1,13 +1,15 @@
 ---
-description: The webwindow module, which shows a URL in a window of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - until the window is closed, and asks for a directory with the desktop's chooser.
-keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.choose_directory, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
+description: The webwindow module, which shows pages in windows of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - each with the menus the program declares, tells a page what was chosen, keeps where a window was, and asks for a directory with the desktop's chooser.
+keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.Window, webwindow.Menu, webwindow.Item, webwindow.run, webwindow.later, webwindow.quit, webwindow.choose_directory, menu bar, menus, menu item, menu key, keyboard shortcut, mnemonic, several windows, second window, window position, window size, zoom, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
 ---
-# A window that shows a page
+# Windows that show pages
 
 `webwindow` shows a URL in a window of the desktop the program runs on. The window holds the
 platform's own web view, so a program that uses it carries no browser of its own. It is what a
 desktop app's window is ([Hosts](../apps/hosts.md#desktop-apps)), and what `neojac code --window`
 opens ([neojac code](../toolchain/code.md)).
+
+A program with one window and nothing to say to it calls `show`:
 
 ```jac
 import sys;
@@ -23,12 +25,76 @@ with entry {
 }
 ```
 
+A program that declares menus, opens more than one window or talks to its pages makes each
+window a `Window`, opens it, and runs the desktop's loop until the last one is closed:
+
+```jac
+import sys;
+import webwindow;
+import from webwindow { Item, Menu, Window }
+
+def heard(window: Window, told: str) {
+    if told == "new" {
+        Window(url=window.url, title="Notes", name="more", chosen=heard).open();
+    } else {
+        window.tell(told);
+    }
+}
+
+with entry {
+    file = Menu(
+        title="&File",
+        items=[
+            Item(title="&New Window", told="new", key="Mod+Shift+N"),
+            Item(title="&Save", told="save", key="Mod+S"),
+            Item(),
+            Item(role="close"),
+            Item(role="quit"),
+        ],
+    );
+    notes = Window(
+        url="http://127.0.0.1:8000/",
+        title="Notes",
+        name="notes",
+        menus=[file] + webwindow.standard_menus(),
+        chosen=heard,
+    );
+    try {
+        notes.open();
+    } except OSError as e {
+        print(f"no window: {e}", file=sys.stderr);
+        sys.exit(1);
+    }
+    webwindow.run();
+}
+```
+
 ## The module
 
 | Name | Meaning |
 |---|---|
-| `webwindow.show(url: str, title: str, width: int, height: int, min_width: int, min_height: int, icon: str = "", titled_by_page: bool = False)` | Opens a window titled `title` whose content is `width` by `height` points and no smaller than `min_width` by `min_height`, shows the page at `url` in it, and returns once the window is closed. Raises `OSError`, saying why, where no window can be shown |
-| `webwindow.choose_directory(prompt: str) -> str \| None` | Asks for a directory with the desktop's own chooser, under the line `prompt`, and gives its path, or `None` when the chooser is dismissed. A directory may be made in the chooser. Raises `OSError` as `show` does |
+| `webwindow.show(url: str, title: str, width: int, height: int, min_width: int, min_height: int, icon: str = "", titled_by_page: bool = False)` | Opens one window, named `main`, with the standard menus, and returns once it is closed: `Window(...).open()` and then `run()` |
+| `webwindow.Window(url: str, title: str, width: int = 1100, height: int = 720, min_width: int = 480, min_height: int = 320, icon: str = "", titled_by_page: bool = False, name: str = "", menus: list[Menu] \| None = None, chosen: Callable[[Window, str], None] \| None = None, closing: Callable[[Window], bool] \| None = None)` | A window that shows the page at `url`: its content is `width` by `height` points and no smaller than `min_width` by `min_height`. Nothing is shown until `open` |
+| `webwindow.run()` | Runs the desktop's loop, and returns once the last open window is closed, at once where none is open. Raises `OSError` where a window that was opened could then not show its page |
+| `webwindow.later(does: Callable[[], None])` | Asks the thread that runs the windows to call `does`, soon. It is what every other thread says to a window with |
+| `webwindow.quit()` | Closes every window, asking none of them, so that `run` returns |
+| `webwindow.choose_directory(prompt: str, over: Window \| None = None) -> str \| None` | Asks for a directory with the desktop's own chooser, under the line `prompt`, and gives its path, or `None` when the chooser is dismissed. A directory may be made in the chooser. With `over` the chooser belongs to that window. Raises `OSError` as `open` does |
+| `webwindow.standard_menus() -> list[Menu]` | The menus a window has when it is given none: Edit, View and Window |
+| `webwindow.Menu(title: str, items: list[Item] = [], role: str = "")` | One menu of a window's menu bar |
+| `webwindow.Item(title: str = "", told: str = "", key: str = "", role: str = "", items: list[Item] = [], off: bool = False, checked: bool = False)` | One item of a menu. An `Item()` with nothing is a line between the items around it |
+
+A `Window`'s methods:
+
+| Method | Meaning |
+|---|---|
+| `open()` | Shows the window, or brings it to the front when it is shown already. Raises `OSError`, saying why, where no window can be shown, and `ValueError` where its menus cannot be |
+| `close()` | Closes the window without asking it |
+| `front()` | Brings the window before the others and gives it the keyboard |
+| `retitle(title: str)` | Gives the window another title |
+| `tell(what: str, value: any = None)` | Tells the window's page: a `webwindow` event on the page's `window`, whose `detail` is `{what, value}`. `value` is anything `json.dumps` writes |
+| `set_menus(menus: list[Menu])` | Gives the window other menus, in place of the ones it has. Raises `ValueError` where they cannot be |
+| `act(role: str)` | Does what an item with that role does |
+| `choose(item: Item)` | Does what choosing `item` from a menu does |
 
 - `icon` is the path of an image file, a PNG for one, that stands for the program while its
   window is open: in the Dock on macOS, as the window's icon on Linux, and as the window's icon and
@@ -36,42 +102,173 @@ with entry {
   read as an image is left out. An app bundle's own icon stands without it.
 - With `titled_by_page` the window takes the page's title (`<title>`, `document.title`) each time
   the page sets one, and keeps `title` until it does.
-- `show` runs the desktop's event loop until the window closes, so it is called on the program's
-  main thread, and nothing else of that thread runs meanwhile. A program that serves the page
-  it shows serves it from another process, as a desktop app does, or from another thread.
 - The page is whatever the URL gives. A page the program itself serves is on a loopback
   address, which the web view takes as a secure context, as a browser does.
 - The window is not a browser: it has no address bar, no tabs and no way back. A page that needs
   those gives them itself.
 
+A page hears what it is told as any other event:
+
+```js
+window.addEventListener("webwindow", (e) => {
+  if (e.detail.what === "save") save(e.detail.value);
+});
+```
+
+## The loop, and the program's other threads
+
+`run` is called on the program's main thread, and that thread runs the windows until the last of
+them is closed. `open` and every method of a `Window` are called on it too: before `run`, or from
+what the loop calls (`chosen`, `closing`, and what `later` was given).
+
+The program's other threads run meanwhile: one of them serves the pages the windows show, where
+the program serves them itself. A thread that has something for a window gives `later` a
+function, and the loop's thread calls it:
+
+```jac
+import threading;
+import time;
+import webwindow;
+import from webwindow { Window }
+
+def counts(window: Window) {
+    def told {
+        window.tell("tick", time.time());
+    }
+    for n in range(3) {
+        time.sleep(1.0);
+        webwindow.later(told);
+    }
+    webwindow.later(webwindow.quit);
+}
+
+with entry {
+    window = Window(url="http://127.0.0.1:8000/", title="Count");
+    window.open();
+    def works {
+        counts(window);
+    }
+    threading.Thread(target=works, daemon=True).start();
+    webwindow.run();
+}
+```
+
+What `chosen`, `closing` or a function given to `later` raises is said on the program's standard
+error, as `webwindow: what was asked for later raised ValueError: ...`, and the loop goes on.
+
+## Menus
+
+A window has the menus its `menus` lists, in their order, and `standard_menus()` when it lists
+none. An `Item` is one of four things:
+
+| An item with | Is |
+|---|---|
+| `told` | A choice of the program's own. Choosing it calls the window's `chosen` with the window and `told`; in a window with no `chosen`, the page is told instead, as `tell(told)` tells it |
+| `role` | One of the things a window does itself, below. It has the platform's own title and key unless it is given others |
+| `items` | A menu inside the menu |
+| Nothing | A line between the items around it |
+
+- **A title's `&` stands before the character that opens the item from the keyboard,** on Linux
+  and Windows: `"&File"` opens with Alt+F, and `"&Save"` is chosen with S while its menu is open.
+  macOS has no such characters and shows the title without the mark. An `&` itself is `&&`.
+- **A `key` chooses the item from anywhere in the window:** one character or `F1` to `F12`,
+  after any of `Mod`, `Shift`, `Alt` and `Ctrl`, joined by `+`, as in `Mod+Shift+N`. `Mod` is ⌘ on
+  macOS and Ctrl elsewhere. A key no item has goes to the page.
+- **`off` greys an item out, and `checked` puts a mark beside it.** The program changes either
+  by giving the window its menus again (`set_menus`).
+- **A menu's `role` is `window` or `help`,** where it is the one a platform treats as such: macOS
+  lists the program's windows in its Window menu, and puts a search field in its Help menu.
+
+The roles:
+
+| Role | Does | Key |
+|---|---|---|
+| `undo`, `redo`, `cut`, `copy`, `paste`, `select-all` | Edits the page's field that has the keyboard | Mod+Z, Mod+Shift+Z, Mod+X, Mod+C, Mod+V, Mod+A |
+| `reload` | Loads the page again | Mod+R |
+| `zoom-reset`, `zoom-in`, `zoom-out` | Sets the page's zoom, between a half and three times | Mod+0, Mod++, Mod+- |
+| `full-screen` | Fills the screen with the window, and puts it back | F11; ⌃⌘F on macOS |
+| `minimize`, `maximize` | Puts the window away, and makes it as large as the screen or puts it back | ⌘M and none on macOS; none elsewhere |
+| `close` | Closes the window, as its own close button does | Mod+W |
+| `quit` | Closes every window of the program, each as `close` does | Mod+Q |
+
+The standard menus are Edit (the six edits), View (reload, the zooms and full screen) and Window
+(minimize, maximize and close). A program that gives its own puts `standard_menus()` among them
+where it wants those as well, as the example above does.
+
+A menu that cannot be is a `ValueError` that says what is wrong with it, raised by `open` and
+`set_menus` before anything is shown: a key that is no key, a role that is none, an item with
+both a role and something it tells, an item that is no line and has no title.
+
+## Closing
+
+A window that its user closes (its close button, the `close` role, the `quit` role, the
+platform's own way of closing a window) first asks its `closing`, where it has one: the window
+closes when that returns `True` and stays when it returns `False`. A program that has unsaved
+work answers `False`, asks its user, and calls `close()` itself when they have answered.
+`close()` and `webwindow.quit()` ask nothing.
+
+```jac
+import webwindow;
+import from webwindow { Window }
+
+glob unsaved: bool = True;
+
+def may_close(window: Window) -> bool {
+    if unsaved {
+        window.tell("ask-to-save");
+        return False;
+    }
+    return True;
+}
+
+with entry {
+    Window(url="http://127.0.0.1:8000/", title="Notes", closing=may_close).open();
+    webwindow.run();
+}
+```
+
+## Where a window was
+
+A window with a `name` opens where it was and as large as it was when a window of that name was
+last closed by the same program, maximized if it was, with the zoom its page had. `width` and
+`height` are for the first time. A window with no name opens at `width` by `height` every time.
+`show` names its window `main`.
+
+| Platform | Where it is kept |
+|---|---|
+| macOS | In the program's own defaults, by the name of the program or the bundle it is in. The zoom is one for all the program's windows |
+| Linux | `windows.json` in a directory named for the program under `$XDG_STATE_HOME`, `~/.local/state` where that is not set. A Wayland compositor places windows itself, so there the size and the zoom are kept and the position is not |
+| Windows | `windows.json` in a directory named for the program in the user's local application data: `%LOCALAPPDATA%\<program>\windows.json` |
+
 ## Each platform's window
 
-| Platform | The web view | Where it cannot be shown |
-|---|---|---|
-| macOS | WKWebView in an AppKit window, both part of macOS | `there is no desktop session to show a window in`: the program was started outside a signed-in desktop, over SSH or by a daemon |
-| Linux | WebKitGTK 4.1 in a GTK 3 window, opened as the window opens | `GTK 3 and WebKitGTK 4.1 are not installed`, or `there is no display to show a window on` |
-| Windows | WebView2, the web view of Microsoft Edge, in a window of Windows' own. Its runtime is part of Windows 11 and installed on most Windows 10; the program finds it where it is installed and carries nothing of it | `the WebView2 runtime is not installed`, or `there is no desktop to show a window on` |
-| Every other | None | `neojac has no web view for this platform yet` |
+| Platform | The web view | Its menus | Where it cannot be shown |
+|---|---|---|---|
+| macOS | WKWebView in an AppKit window, both part of macOS | In the menu bar at the top of the screen, those of the window in front, after the app's own menu | `there is no desktop session to show a window in`: the program was started outside a signed-in desktop, over SSH or by a daemon |
+| Linux | WebKitGTK 4.1 in a GTK 3 window, opened as the window opens | In a bar at the top of the window | `GTK 3 and WebKitGTK 4.1 are not installed`, or `there is no display to show a window on` |
+| Windows | WebView2, the web view of Microsoft Edge, in a window of Windows' own. Its runtime is part of Windows 11 and installed on most Windows 10; the program finds it where it is installed and carries nothing of it | In a bar at the top of the window | `the WebView2 runtime is not installed`, or `there is no desktop to show a window on` |
+| Every other | None | None | `neojac has no web view for this platform yet` |
 
-On macOS the program becomes an app while the window is open, with an icon in the Dock and a menu
-bar of its own:
+On macOS the program becomes an app while a window is open, with an icon in the Dock:
 
-| Menu | Holds |
-|---|---|
-| The app's own, named for the program, or for the app bundle it is in | About, Hide, Hide Others, Show All, and Quit (⌘Q) |
-| Edit | Undo, Redo, Cut, Copy, Paste, Select All, with their usual keys, for the page's fields |
-| View | Reload (⌘R); Actual Size (⌘0), Zoom In (⌘+) and Zoom Out (⌘−), which set the page's zoom between a half and three times; Enter Full Screen (⌃⌘F) |
-| Window | Minimize (⌘M), Zoom, Close (⌘W) |
-
-- Quitting the app closes the window, and `show` returns as it does when the window's own close
-  button is used. When the Mac is shutting down or its user signing out, the program ends at once
-  and `show` does not return.
-- The window opens where it was and at the size it had when the same program last closed its
-  window, with the zoom its page was last given.
+- The app's own menu comes first in the menu bar, named for the program or for the app bundle it
+  is in: About, Hide, Hide Others, Show All, and Quit (⌘Q). A `quit` item in a menu of the
+  program's is left out there, since that menu has it.
+- Quitting the app asks each window as closing it does, and closes those that agree. When the
+  Mac is shutting down or its user signing out, the program ends at once and `run` does not
+  return.
 - A link that asks for a new window (`target="_blank"`, `window.open`) opens in the user's
   browser. The page in the window stays.
 - `alert`, `confirm` and `prompt` are the Mac's own dialogs, and a file field opens its file
   chooser.
+
+On Linux and Windows:
+
+- Alt with a menu's character opens that menu, and F10 goes to the menu bar. On Windows Alt
+  alone does too.
+- The `quit` item's title is Quit on Linux and Exit on Windows, unless it is given one.
+- In full screen the menu bar is put away with the window's frame, and the items' keys go on
+  working.
 
 On Windows:
 
