@@ -148,9 +148,9 @@ A plain build compiles a module as the module and what it imports make it, whate
 - small functions of the modules it imports;
 - a function marked `@inline`, which is inlined at every call, in every unit ([Decorators](../language/decorators.md)).
 
-What is the whole program's is kept in a unit of the program's own, which every build of it compiles: the numbers its classes have, the test of whether a value is of a class, and how a virtual call picks its method. A module's unit reads and calls those there.
+What a class is, is compiled with the class, in its module's unit: its name and its ancestors, which a test of whether a value is of a class reads, its members, and the table a call of a method goes through. So a class of the program that derives one of a library's, and overrides its methods, changes none of the library's code. What is left to the whole program is kept in a unit of the program's own, which every build of it compiles: where the fields of its classes lie (the classes of a family with more than one base are laid out as one), the order its modules start in, and its entry.
 
-`--release` compiles the units for this one program. A unit takes in larger functions too, and a function only one other unit calls, which is compiled into that unit and inlined there whatever its size; what the program never uses is dropped before it is compiled; and each unit holds what the program unit says of the classes, so a test of a class is two comparisons with numbers. The program runs faster and the build takes longer: it shares little with another program's build, and an edit to one module recompiles more of the others.
+`--release` compiles the units for this one program. A unit takes in larger functions too, and a function only one other unit calls, which is compiled into that unit and inlined there whatever its size; what the program never uses is dropped before it is compiled, a class's members that no code names and its methods that no call reaches among it; and each unit holds what the program's unit says of where fields lie, so a field is read at a fixed place. The program runs faster and the build takes longer: it shares little with another program's build, and an edit to one module recompiles more of the others.
 
 A plain build also links less:
 
