@@ -61,7 +61,7 @@ graph import {
         graph { CodecError, decode_object, encode_object, fill_object, shape_of },
         jobs { decode, encode },
         plan { decode },
-        remote { CodecError, declares_reports, decode, each_held, each_sent, encode },
+        remote { CodecError, EncodeError, declares_reports, decode, each_held, each_sent, encode },
         routes { CodecError, decode, encode },
     ]
     plan ++> [
