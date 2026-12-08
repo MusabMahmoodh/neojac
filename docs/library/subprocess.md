@@ -179,6 +179,10 @@ as it was given.
 
 ## Platforms
 
+`subprocess` is Linux's, macOS's and Windows'. A `wasm32-wasi` program has no processes, and an
+import of `subprocess` in a build for it is refused where it is written
+([E5277](../reference/diagnostics/e51-2.md#e5277)).
+
 On Windows `Popen` creates the child with `CreateProcess`, building its command line from a
 list with `list2cmdline`, as CPython's does:
 
