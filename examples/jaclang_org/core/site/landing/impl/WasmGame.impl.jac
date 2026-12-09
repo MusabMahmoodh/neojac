@@ -21,7 +21,7 @@ impl WasmGame -> JsxElement {
                         score_el.textContent = str(score);
                     }
                     if hp_el {
-                        hp_el.textContent = str(Math.round(hp));
+                        hp_el.textContent = str(round(hp));
                     }
                     if deaths_el {
                         deaths_el.textContent = str(deaths);

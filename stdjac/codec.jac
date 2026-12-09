@@ -28,6 +28,8 @@ obj EncodeError(Exception) {
 
 def encode[T](v: T) -> any;
 def encode_sent[T](v: T) -> any;
+def object_given(v: any) -> any;
+def list_given(v: any) -> any;
 def decode[T](v: any) -> T;
 def decode_sent[T](v: any) -> T;
 def decode_bytes[T](v: any) -> T;

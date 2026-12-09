@@ -820,6 +820,12 @@ Run a child process with [subprocess](subprocess.md)'s calls and `to_thread`.
 The package does not build for WASI, where `ssl`, whose contexts the loop names, is not
 available ([Platform limits](stdlib.md#platform-limits)).
 
+A JavaScript host (a node, a browser or a hermes space) runs on its own event loop, and has
+three of the package's names for it: `sleep(delay, result=None)`, `create_task(coro)`, whose
+task is awaited for what the coroutine gives, and `gather(*aws, return_exceptions=False)`.
+Every other name, `run` and a task's methods among them, is E1540 there
+([Hosts](../apps/hosts.md#node)).
+
 ## CPython's asyncio
 
 `importlib.import_module("asyncio")` is CPython's `asyncio`, in a program that embeds CPython.

@@ -49,7 +49,9 @@ A coroutine is run by something that drives it. Two ways to run one from synchro
 - `asyncio.run(main())`, with the standard library's `asyncio`, a native module
   ([asyncio](../library/asyncio.md), `neojac docs asyncio`). Its event loop runs each coroutine
   that `asyncio.gather` and `asyncio.create_task` give it as a task, and the tasks take turns
-  at their `await`s.
+  at their `await`s. On a JavaScript host the loop is the host's own, which is always running:
+  `asyncio.sleep`, `asyncio.create_task` and `asyncio.gather` are there, `asyncio.run` is not
+  (E1540), and a module's code awaits directly ([below](#module-code-that-awaits)).
 - Driving it by hand: `c.send(None)` runs it to its next pause or to its end, which raises
   `StopIteration` holding the result as `.value`.
 
@@ -568,7 +570,8 @@ def early {
 ## Differences from Python
 
 - `asyncio` is a native module, with its event loop written in Jac
-  ([asyncio](../library/asyncio.md)). CPython's `asyncio`, which runs Jac coroutines too, is
+  ([asyncio](../library/asyncio.md)). A JavaScript host has its `sleep`, `create_task` and
+  `gather`, on the host's own loop ([Hosts](../apps/hosts.md#node)). CPython's `asyncio`, which runs Jac coroutines too, is
   `importlib.import_module("asyncio")` ([Python values](../interop/python-values.md)).
 - An async generator and a coroutine declare their types: `-> AsyncIterator[T]`, `-> R`.
 - A coroutine that is made and dropped is a compile error, not a runtime warning.

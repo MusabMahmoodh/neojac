@@ -303,6 +303,11 @@ never coerced:
 
 A node encodes with its id as `__jid`, and decodes as a copy that has that id.
 
+`decode` takes what JavaScript gives as it takes what `json.loads` gives: a plain object for a
+dict and an array for a list, so `decode[Player](await r.json())` makes the typed object of a
+`fetch` in a page, and of an npm package's result on any host
+([JavaScript in a browser space](browser-js.md#what-the-browser-gives)).
+
 An object of a class that derives from the type it is encoded as is encoded with that class's
 fields and its name, and decoded as that class
 ([Crossings](crossings.md#what-crosses-and-in-what-form)):

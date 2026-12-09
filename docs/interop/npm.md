@@ -235,18 +235,26 @@ A primitive is the Jac value it is:
 | a string | `str`; `ValueError` for one holding a lone surrogate |
 
 A `JsObject` fits wherever a Jac type is wanted, and becomes a Jac value as it arrives there,
-copied: an array a `list` of what its items become, a plain object (whose prototype is
-`Object.prototype` or `null`) or a `Map` a `dict`, a `Uint8Array` (a `Buffer` among them)
+copied, on every host: an array a `list` of what its items become, a plain object (whose prototype
+is `Object.prototype` or `null`) or a `Map` a `dict`, a `Uint8Array` (a `Buffer` among them)
 `bytes`. Any other object is a `TypeError` where another type is wanted. A cycle the copy reaches
 is one value, reached again.
+
+**A typed object is made of JavaScript's data by `decode`**, of `stdjac`:
+`p = decode[Player](await r.json());` gives an object of the class, each field checked and
+converted by its type, and raises `CodecError` naming the field that does not fit
+(`.score: expected an int, got 'high'`). A plain object is not an object of a class, so
+`p: Player = v` of one is a `TypeError`, as it is of a dict. `encode(p)` is the way back: a dict
+of the object's fields. [JavaScript in a browser space](../apps/browser-js.md#what-the-browser-gives)
+has the page's side of it.
 
 On a JavaScript host an array JavaScript gives Jac is JavaScript's own, and crosses back as
 itself, not as a copy: what a JavaScript function returns, a property or an item read of a
 JavaScript object, a method's result, what a promise resolves to, and an argument JavaScript calls
-a Jac function's face with. Jac holds it as an `any` or a `list` with no copy, and JavaScript
-given it again gets the same array (`===`), so a `WeakSet` or a `Map` keyed by it finds it. An
-array a Jac list makes is a new one each time it crosses; `js_array(items)` of `js` makes
-JavaScript's own array of Jac's items, which crosses as itself.
+a Jac function's face with. Held as an `any` it is that array, and JavaScript given it again gets
+the same array (`===`), so a `WeakSet` or a `Map` keyed by it finds it; declared a `list`, it is
+copied as above. An array a Jac list makes is a new one each time it crosses; `js_array(items)` of
+`js` makes JavaScript's own array of Jac's items, which crosses as itself.
 
 A `JsObject` equals only itself: `a == b` is whether they are the same JavaScript value, so two
 objects with the same properties are not equal. `copy.copy` of one is that same value.
@@ -263,8 +271,19 @@ objects with the same properties are not equal. `copy.copy` of one is that same 
 | `list`, `tuple` | a new array of what its items become |
 | `dict` | a new plain object when its keys are all strs (each an own data property, `__proto__` among them), else a new `Map` |
 | a function or lambda | the function itself, as JavaScript calls it (below) |
-| any other Jac object | a JavaScript object wrapping it |
+| any other Jac object | a JavaScript object wrapping it; on a JavaScript host the object itself, its fields its properties |
 | a `JsObject` | what it holds |
+
+The table holds wherever a Jac value is handed to JavaScript, on every host: as an argument of a
+JavaScript function, as what a Jac function JavaScript calls returns, and as what is stored on a
+JavaScript object, by an attribute (`window.state = {"score": 3};`), an item (`o["d"] = d;`) or
+`js_set_item`. What is handed over is a copy: a change to the dict afterwards is not seen in the
+object JavaScript holds. Between Jac and Jac nothing crosses, so a component's props keep their
+Jac types ([Components](../apps/components.md)).
+
+An array that is JavaScript's own (one JavaScript gave, or `js_array` made) is such an object:
+held as an `any`, what is put into it is handed over likewise, by JavaScript's `push`, by
+`append`, `insert` and `extend`, and by an item set (`xs[0] = d;`).
 
 A Jac function or object stays one JavaScript value for as long as JavaScript holds it, and comes
 back to Jac as itself: `ee.off("x", cb)` removes the listener `ee.on("x", cb)` added.

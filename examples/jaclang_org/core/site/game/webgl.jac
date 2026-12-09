@@ -1,3 +1,5 @@
+import math;
+
 obj:pub WebGLHost {
     has canvas: HTMLCanvasElement,
         gl: any = None,

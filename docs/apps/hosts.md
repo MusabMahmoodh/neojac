@@ -505,17 +505,20 @@ standard `none`, refuses JSX (E5178).
 A node space may call another space's stream, and reads it with `async for`
 ([Crossings](crossings.md#calling-a-stream)).
 
-A node space has its own small standard library: `sys`, `copy`, and parts of `io` and `struct`.
-What else a native program imports by Python's names (`json`, `math`, `os`, `os.path`, `re`,
-`time`, `random`, `datetime`, `collections`, `itertools`, `hashlib`, `base64`, `binascii`, ...)
-is defined by the native runtime, and each use of it is E1540 (`'match' of re needs the native
-runtime's own definitions, which a node space does not provide`). Use Node's modules
-(`node:path`, `node:os`, `node:crypto`) or npm packages there instead.
+A node space has its own small standard library, as a browser and a hermes space have: `sys`,
+`copy`, `math`, and parts of `asyncio`, `io` and `struct`. What else a native program imports by
+Python's names (`json`, `os`, `os.path`, `re`, `time`, `random`, `datetime`, `collections`,
+`itertools`, `hashlib`, `base64`, `binascii`, ...) is defined by the native runtime, and each use
+of it is E1540 (`'match' of re needs the native runtime's own definitions, which a node space
+does not provide`). Use Node's modules (`node:path`, `node:os`, `node:crypto`) or npm packages
+there instead, and in a page the browser's own ([JavaScript in a browser space](browser-js.md)).
 
-| Module | Works in a node space | Refused (E1540) |
+| Module | Works on a JavaScript host | Refused (E1540) |
 |---|---|---|
 | `sys` | `sys.platform`, `sys.argv`, ... | |
 | `copy` | `copy`, `deepcopy` | |
+| `math`, `math.integer` | The constants and every function but those refused, with native code's results and errors ([math](../library/math.md)) | `erf`, `erfc`, `fma`, `prod`, `sumprod`; `cmath` |
+| `asyncio` | `sleep`, `create_task`, `gather` (`return_exceptions=`), on the host's own event loop. A task is awaited for what its coroutine gives | `run`, a task's methods (`cancel`, `done`, `result`) and everything else: a module's code awaits directly ([Async](../language/async.md#module-code-that-awaits)) |
 | `struct` | `pack`, `unpack`, `calcsize` | `unpack_from`, `pack_into`, `iter_unpack`, `Struct` |
 | `io` | `StringIO`, `BytesIO`; a class deriving from `io.TextIOBase` that defines `write` | A method such a class inherits (`writelines`) |
 
@@ -821,6 +824,7 @@ defect.
 | `node`, `browser`, `hermes` | A dict whose keys change under a loop over it, its size the same, is walked as JavaScript walks a `Map`: on, past a removed key and through an added one, where native code raises `dictionary keys changed during iteration` for a key removed from the middle. A change of size raises `dictionary changed size during iteration`, as on every host |
 | `node`, `browser`, `hermes` | A whole float held in an `any` is an int: `a: any = 2.0` prints `2`, `-0.0` prints `0`, and `[1, "two", 3.0]` of anys prints `[1, 'two', 3]`. A `float`-typed value prints as natively (`2.0`) |
 | `node`, `browser`, `hermes` | An `int` is a JavaScript number ([Numbers](../language/numbers.md)) |
+| `node`, `browser`, `hermes` | What `math` asks the C library for natively (`sin`, `exp`, `log`, `pow` and the like) is JavaScript's own there, and a result may differ from native code's in its last digit. `sqrt`, the functions of a float's bits (`frexp`, `nextafter`, `ulp`), `fsum`, `hypot` and the integer functions give the same |
 | `node`, `browser`, `hermes` | A `str` is JavaScript's UTF-16 text, which cannot hold a surrogate pair apart: a str literal that holds one, `"\ud83d\udc4d"`, two code points natively and on cpython as in Python, is refused (E5221), and two surrogates joined as the program runs (`chr(0xd83d) + chr(0xdc4d)`) are the one character they stand for, `"\U0001f44d"`, of length 1 ([Strings](../language/strings.md#str)). A lone surrogate is held as on every host: its `repr` escapes it (`'\ud83d'`), and encoding it raises `UnicodeEncodeError` but under `surrogatepass`. `neojac port` refuses a Python literal that holds a surrogate pair in a module of these hosts (E4005), and writes a lone one with its escape |
 | `browser`, `hermes` | A `File` holds what the page has, and is sent when a call carries it: `File(source)` takes a `Blob` or bytes, and `read()` is awaited ([Files](files.md#in-a-page)) |
 | Every host but native and wasm | Owners, borrows and memory regions are checked, then erased: values are freed by the host's own collector, `region_of` gives `None`, and on a JavaScript host `__del__` never runs ([Memory](../language/memory.md), [Memory regions](../language/memory-regions.md)) |
@@ -830,7 +834,7 @@ defect.
 | Code | Cause |
 |---|---|
 | E1226 | A host that is not one of the six |
-| E1540 | In a cpython, node, browser or hermes space: a use of C, a C function, record or global ([C libraries](../interop/c-libraries.md)). In a node space: a standard-library module or function only the native runtime defines. In a hermes space: anything that needs a graph. In a browser, hermes or node space: a stdjac name, built in or imported, whose module needs the native runtime (`stdjac.remote`, `stdjac.graph`, `stdjac.plan`, and the modules of the server's words: `stdjac.auth`, `stdjac.jobs`, `stdjac.limits`, `stdjac.routes`, `stdjac.schedule`, `stdjac.static_files`) |
+| E1540 | In a cpython, node, browser or hermes space: a use of C, a C function, record or global ([C libraries](../interop/c-libraries.md)). In a node, browser or hermes space: a standard-library module or function only the native runtime defines (`'erf' of math`, `'run' of asyncio`). In a hermes space: anything that needs a graph. In a browser, hermes or node space: a stdjac name, built in or imported, whose module needs the native runtime (`stdjac.remote`, `stdjac.graph`, `stdjac.plan`, and the modules of the server's words: `stdjac.auth`, `stdjac.jobs`, `stdjac.limits`, `stdjac.routes`, `stdjac.schedule`, `stdjac.static_files`) |
 | E1210 | A browser, hermes or node space calls an untagged function or walker of another space |
 | E1220, E1221 | Text or a lowercase tag React Native does not show |
 | E5178 | JSX in a space whose `ui` plugin has no `[ui.jsx]` table |

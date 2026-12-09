@@ -69,6 +69,30 @@ impl encode_sent[T](v: T) -> any {
     }
 }
 
+impl object_given(v: any) -> any {
+    if isinstance(v, dict) {
+        return v;
+    }
+    try {
+        taken: dict[str, any] = v;
+        return taken;
+    } except TypeError {
+        raise CodecError(detail=f"expected an object, got {v!r}");
+    }
+}
+
+impl list_given(v: any) -> any {
+    if isinstance(v, list) {
+        return v;
+    }
+    try {
+        taken: list[any] = v;
+        return taken;
+    } except TypeError {
+        raise CodecError(detail=f"expected a list, got {v!r}");
+    }
+}
+
 impl decode[T](v: any) -> T {
     comptime if sendable(T) {
         return decode_sent[T](v);
@@ -331,9 +355,7 @@ impl encode_array[T](v: T) -> list[any] {
 }
 
 impl decode_complex(v: any) -> complex {
-    if not isinstance(v, list) {
-        raise CodecError(detail=f"expected a list, got {v!r}");
-    }
+    v = list_given(v);
     items: list[any] = v;
     if len(items) != 2 {
         raise CodecError(detail=f"expected 2 items, got {len(items)}");
@@ -352,9 +374,7 @@ impl decode_complex(v: any) -> complex {
 impl decode_array[T](v: any) -> T {
     comptime E = type_args(T)[0];
     out = restore(T);
-    if not isinstance(v, list) {
-        raise CodecError(detail=f"expected a list, got {v!r}");
-    }
+    v = list_given(v);
     items: list[any] = v;
     if len(items) != len(out) {
         raise CodecError(detail=f"expected {len(out)} items, got {len(items)}");
@@ -371,9 +391,7 @@ impl decode_array[T](v: any) -> T {
 
 impl decode_items[T](v: any) -> T {
     comptime E = type_args(T)[0];
-    if not isinstance(v, list) {
-        raise CodecError(detail=f"expected a list, got {v!r}");
-    }
+    v = list_given(v);
     items: list[any] = v;
     comptime if kind(T) == Kind.LIST {
         out: T = [];
@@ -399,9 +417,7 @@ impl decode_items[T](v: any) -> T {
 }
 
 impl decode_tuple[T](v: any) -> T {
-    if not isinstance(v, list) {
-        raise CodecError(detail=f"expected a list, got {v!r}");
-    }
+    v = list_given(v);
     items: list[any] = v;
     parts: list[any] = [];
     comptime if variadic(T) {
@@ -495,9 +511,7 @@ impl decode_dict[T](v: any) -> T {
     comptime V = type_args(T)[1];
     d: T = {};
     comptime if kind(K) == Kind.STR {
-        if not isinstance(v, dict) {
-            raise CodecError(detail=f"expected an object, got {v!r}");
-        }
+        v = object_given(v);
         src: dict[any, any] = v;
         for (key, x) in src.items() {
             if not isinstance(key, str) {
@@ -536,9 +550,7 @@ impl decode_object[T](v: any) -> T {
     if v is None {
         return None;
     }
-    if not isinstance(v, dict) {
-        raise CodecError(detail=f"expected an object, got {v!r}");
-    }
+    v = object_given(v);
     src: dict[str, any] = v;
     comptime if len(subclasses(T)) > 0 {
         comptime for A in subclasses(T) {
@@ -590,9 +602,7 @@ impl decode_fields[T](src: dict[str, any]) -> T {
 }
 
 impl decode_struct[T](v: any) -> T {
-    if not isinstance(v, dict) {
-        raise CodecError(detail=f"expected an object, got {v!r}");
-    }
+    v = object_given(v);
     src: dict[str, any] = v;
     o = restore(T);
     comptime for f in fields(T) {

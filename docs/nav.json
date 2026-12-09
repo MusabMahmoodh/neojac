@@ -609,6 +609,10 @@
           "page": "apps/components-forms.md"
         },
         {
+          "title": "JavaScript in a browser space",
+          "page": "apps/browser-js.md"
+        },
+        {
           "title": "UI plugins and bundlers",
           "page": "apps/ui-bindings.md"
         },
