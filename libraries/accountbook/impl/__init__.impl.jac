@@ -11,6 +11,27 @@ impl AccountsAuth.postinit {
 }
 
 impl AccountsAuth.open(host: dyn AuthHost) {
+    try {
+        re.compile(self.username);
+    } except re.error as e {
+        raise ValueError(f"the setting username is not a regular expression: {e}");
+    }
+    if re.fullmatch(self.username, "") is not None {
+        raise ValueError("the setting username matches an empty name");
+    }
+    if self.username_rule.strip() == "" {
+        raise ValueError("the setting username_rule is empty");
+    }
+    for (name, n) in [
+        ("login_per_user", self.login_per_user),
+        ("login_per_client", self.login_per_client),
+        ("register_per_client", self.register_per_client),
+        ("limit_seconds", self.limit_seconds),
+    ] {
+        if n < 1 {
+            raise ValueError(f"the setting {name} is {n}, and it is at least 1");
+        }
+    }
     self.host = host;
     self.data_dir = host.data_dir();
     self.windowed = host.windowed();
@@ -297,23 +318,23 @@ impl AccountsAuth.answer(action: str, given: dict[str, str], client: str) -> Ses
         return s;
     }
     if action == "login" {
-        retry = self.tried("login", "client " + client, LOGIN_PER_CLIENT, LIMIT_SECONDS);
+        retry = self.tried("login", "client " + client, self.login_per_client, self.limit_seconds);
         if retry == 0 {
             retry = self.tried(
                 "login",
                 "user " + client + " " + name.strip().lower(),
-                LOGIN_PER_USER,
-                LIMIT_SECONDS,
+                self.login_per_user,
+                self.limit_seconds,
             );
         }
     } elif action == "register" and self.registration {
-        retry = self.tried("register", client, REGISTER_PER_CLIENT, LIMIT_SECONDS);
+        retry = self.tried("register", client, self.register_per_client, self.limit_seconds);
     } elif action == "register" {
         raise Rejected(detail=CLOSED);
     } elif action == "github" and self.github_offered() {
-        retry = self.tried("github", client, LOGIN_PER_CLIENT, LIMIT_SECONDS);
+        retry = self.tried("github", client, self.login_per_client, self.limit_seconds);
     } elif action == "google" and self.google_offered() {
-        retry = self.tried("google", client, LOGIN_PER_CLIENT, LIMIT_SECONDS);
+        retry = self.tried("google", client, self.login_per_client, self.limit_seconds);
     } else {
         raise Rejected(detail=f"no way of signing in is '{action}'");
     }
@@ -406,11 +427,8 @@ impl AccountsAuth.end(credential: str) {
 
 impl AccountsAuth.register(username: str, email: str, password: str) -> Session {
     u = username.strip().lower();
-    if re.fullmatch(USERNAME, u) is None {
-        raise Rejected(
-            detail="a username is 3 to 32 letters, digits, '.', '_' or '-', starting with a letter "
-                "or a digit",
-        );
+    if u == "" or "@" in u or ":" in u or re.fullmatch(self.username, u) is None {
+        raise Rejected(detail=self.username_rule);
     }
     e = email.strip().lower();
     if e == "" and self.needs_address() {
