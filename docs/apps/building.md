@@ -186,6 +186,7 @@ holds, as its app needs:
 |---|---|
 | `<app>` | The program |
 | `libgeom.dylib`, `libhalf.so` | Each shared library the program loads from beside itself: a C module built `shared`, and a library of the project's own that an import names (built with `neojac cc`) |
+| `libneojac-python.so`, `libneojac-node.so` | CPython and Node, each the one library neojac carries of it, for an app that uses Python or npm (`.dylib` on macOS) |
 | `lib/python315.zip` | CPython's standard library, compressed |
 | `lib/python3.15/site-packages/` | The project's Python packages |
 | `eco/web/package.json`, `eco/web/node_modules/` | The packages of an npm tree its code requires (here the tree `eco/web`), with their production dependencies, where the tree is in the project |
@@ -194,7 +195,8 @@ holds, as its app needs:
 
 On Windows the program is `<app>.exe` and its libraries are `.dll` files, and CPython's home is
 laid out as CPython lays one out there: `python315.zip` and `python315.dll` beside the program, and
-the project's Python packages in `Lib/site-packages/`.
+the project's Python packages in `Lib/site-packages/`. There the two libraries are
+`neojac-python.dll` and `libnode.dll`.
 
 The launcher of a node or cpython space's `dist/<app>/` is a shell script on Linux and macOS. On
 Windows it is a program, `<app>.exe`, that

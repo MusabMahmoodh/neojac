@@ -190,10 +190,13 @@ built by a neojac whose LLVM has no NVPTX target: such a program's kernels run
 on the processor alone.
 
 The PTX is `.version 6.0`, `.target sm_50`. Each kernel the program launches is
-two entries: `neojac_kernel_<n>` for a kernel it runs with `run`, or
-`neojac_grid_<n>` for a [grid kernel](grid-kernels.md), which takes tensors of
-any strides, and its twin `neojac_kernel_<n>_dense` (`neojac_grid_<n>_dense`),
-for tensors that are all contiguous. A helper marked `@noinline` is a `.func`
+two entries, named for the kernel (the name its function has in the program,
+its module's with its own, every character that is no letter or digit written
+as `_` and the two hexadecimal digits of its code):
+`neojac_kernel_<name>` for a kernel it runs with `run`, or
+`neojac_grid_<name>` for a [grid kernel](grid-kernels.md), which takes tensors
+of any strides, and its twin `neojac_kernel_<name>_dense`
+(`neojac_grid_<name>_dense`), for tensors that are all contiguous. A helper marked `@noinline` is a `.func`
 that the entries reach by `call.uni`.
 
 ```jac
