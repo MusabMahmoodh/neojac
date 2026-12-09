@@ -57,14 +57,14 @@ True 2
 
 | Module | What it has | Platforms |
 |---|---|---|
-| `signal` | `signal`, `getsignal`, `raise_signal`, `strsignal`, `valid_signals`, `alarm`, `pause`, `setitimer`, `getitimer`, `siginterrupt`, `pthread_sigmask`, `pthread_kill`, `sigpending`, `sigwait`, `sigwaitinfo`, `sigtimedwait`, `pidfd_send_signal`, `set_wakeup_fd`, the `Signals`, `Handlers` and `Sigmasks` enums and the target's signal numbers | All; Windows has CPython's few signals and functions there ([below](#signals-on-windows)) |
+| `signal` | `signal`, `getsignal`, `raise_signal`, `strsignal`, `valid_signals`, `alarm`, `pause`, `setitimer`, `getitimer`, `siginterrupt`, `pthread_sigmask`, `pthread_kill`, `sigpending`, `sigwait`, `sigwaitinfo`, `sigtimedwait`, `pidfd_send_signal`, `set_wakeup_fd`, the `Signals`, `Handlers` and `Sigmasks` enums and the target's signal numbers | Linux, macOS, Windows; Windows has CPython's few signals and functions there ([below](#signals-on-windows)). Importing it for WASI is E5277 |
 | `errno` | The target's error numbers and `errorcode` | All |
-| `pwd`, `grp` | `getpwnam`, `getpwuid`, `getpwall`, `struct_passwd`; `getgrnam`, `getgrgid`, `getgrall`, `struct_group` | Linux, macOS |
-| `resource` | `getrlimit`, `setrlimit`, `prlimit`, `getrusage`, `struct_rusage`, `getpagesize`, the `RLIMIT_*` and `RUSAGE_*` constants, `error` | Linux, macOS |
+| `pwd`, `grp` | `getpwnam`, `getpwuid`, `getpwall`, `struct_passwd`; `getgrnam`, `getgrgid`, `getgrall`, `struct_group` | Linux, macOS. Importing it for Windows or WASI is E5277 |
+| `resource` | `getrlimit`, `setrlimit`, `prlimit`, `getrusage`, `struct_rusage`, `getpagesize`, the `RLIMIT_*` and `RUSAGE_*` constants, `error` | Linux, macOS. Importing it for Windows or WASI is E5277 |
 | `fcntl` | `fcntl`, `ioctl`, `flock`, `lockf` and the target's `F_*`, `LOCK_*` and `FD_*` constants | Linux, macOS; on Windows and WASI each call raises `RuntimeError` and the constants are 0 |
 | `termios`, `tty` | `tcgetattr`, `tcsetattr`, `tcsendbreak`, `tcdrain`, `tcflush`, `tcflow`, `tcgetwinsize`, `tcsetwinsize` and the constants; `tty`'s `setraw`, `setcbreak`, `cfmakeraw`, `cfmakecbreak` | Linux, macOS; on Windows and WASI each call raises `RuntimeError` and the constants are 0 |
 | `pty` | `openpty`, `fork`, `spawn` | Linux, macOS |
-| `syslog` | `openlog`, `syslog`, `closelog`, `setlogmask`, `LOG_MASK`, `LOG_UPTO` and the priorities and facilities | Linux, macOS |
+| `syslog` | `openlog`, `syslog`, `closelog`, `setlogmask`, `LOG_MASK`, `LOG_UPTO` and the priorities and facilities | Linux, macOS. Importing it for Windows or WASI is E5277 |
 
 ```jac
 import fcntl;
