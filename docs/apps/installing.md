@@ -1,6 +1,6 @@
 ---
 description: What neojac build makes of a desktop app for its platform to install - a Debian package on Linux, a setup program on Windows, a disk image on macOS - the keys that name the app, its icon at every size, how each is signed, and what installing and removing it does.
-keywords: installing an app, setup program, setup.exe, app bundle, Info.plist, icon, icns, ico, hicolor, apps.name, apps.identifier, apps.version, apps.publisher, apps.icon, signing an app, Authenticode, Jsign, AppUserModelID
+keywords: installing an app, app setup program, app setup.exe, app bundle, Info.plist, icon, icns, ico, hicolor, apps.name, apps.identifier, apps.version, apps.publisher, apps.icon, signing an app, Authenticode, Jsign, AppUserModelID
 ---
 # Installing a desktop app
 

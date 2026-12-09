@@ -134,7 +134,8 @@ TypeError: the value given as Self is not a Square
 - **`self` may be written as the first parameter** to say how the method
   takes its receiver, for example `def joined(self: &Builder) -> str` for a
   method that only borrows it. See [Ownership](ownership.md). Callers still
-  write `b.joined()`.
+  write `b.joined()`. A class deriving it overrides the method with the same
+  receiver, said or not ([Inheritance](inheritance.md)).
 
 ```jac
 obj Counter {

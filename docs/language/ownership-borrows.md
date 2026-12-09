@@ -54,16 +54,22 @@ moves.
   two iterators through its `&mut` range, and both live.
 - **A shared borrow only reads.** Through `&x`, a `self: &T` receiver or
   the element a shared `flow for` lends, assigning a field is E1320 and
-  calling a method that changes the object is E1318. A method changes its
-  object when it assigns the object's fields, changes a builtin container
-  the object holds (`append`, `pop`, `clear`, ...), or calls a method that
-  does.
+  calling a method that may change the object is E1318. A method called on
+  an object may be any class's override of it, so what it may do to the
+  object is what its declaration says: one whose receiver is written
+  `self: &T` only reads it, and its body is held to that; one that does
+  not say so may change it. A method of a struct, and one called through
+  its class (`Counter.get(c)`), is the one method, and is judged by its
+  body: it changes its object when it assigns the object's fields, changes
+  a builtin container the object holds (`append`, `pop`, `clear`, ...), or
+  calls a method that does.
 - **What a borrow reads through stays put.** While `cur = &head.next` is
   live, writing or `del` of the field `next` is E1321: on `head`, on an
   alias of it, or on any other object of its type, which may be `head`.
   A call that may write that field is E1322. What a function writes is
   found from its body and the functions it calls; a call through a
-  `Callable` may write anything, and a builtin method that removes items
+  `Callable` may write anything, as may a call of a method on an object,
+  which may be an override of it, and a builtin method that removes items
   (`pop`) writes them.
 - **Borrows split by field**: while `&p.name` is held, `p.score` may be
   written.

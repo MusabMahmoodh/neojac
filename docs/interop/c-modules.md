@@ -205,12 +205,13 @@ ldflags = ["-Wl,--gc-sections"]    # options for the linker of what it is linked
 archives = ["lib/libfoo.a"]        # static libraries linked with its code
 whole_archives = ["lib/libapi.a"]  # static libraries linked whole
 also_in = ["vendor.engine"]        # C modules whose archives hold this code already (below)
-crates = ["{lib}/node/crates"]     # Rust crates outside the project its code links (below)
+crates = ["../engine/crate"]       # Rust crates outside the project its code links (below)
 inline = true                      # compiled to bitcode, inlined with the Jac (below)
 export = true                      # the program exports its symbols (below)
 shared = "counter"                 # built into a shared library beside the program (below)
 vendored = true                    # another project's code, kept in this one (below)
 interpreter = true                 # an interpreter's C API: an extension module links none of it (below)
+host = "neojac-python"             # its code is in a library neojac carries (below)
 
 [files."counter.c"]                # flags for one source, besides the module's:
 defines = ["COUNTER_FAST"]         # include, defines and cflags
@@ -287,8 +288,8 @@ frameworks = ["CoreFoundation"]    # macOS frameworks its code calls
 - `crates` names Rust crates the module's code links, by their directories, each holding a
   `Cargo.toml`: each is built in the program's one Rust link, against its one standard library,
   and wired whole into the C module, as `crate ++> cmod` does. It is for a crate the project's
-  `archwire.jac` cannot name, outside the project (the toolchain's own: Node's crate is
-  `{lib}/node/crates`); the project's own crate there is E5132, since its wire is the one way.
+  `archwire.jac` cannot name, outside the project; the project's own crate there is E5132, since
+  its wire is the one way.
 - `vendored = true` says the module is another project's code kept in this repository (a
   library's amalgamation, a dependency's sources): it is built as it is, and
   [`neojac port`](../toolchain/port.md#in-a-project) reads none of it (a path into it is E4011).
@@ -311,6 +312,17 @@ frameworks = ["CoreFoundation"]    # macOS frameworks its code calls
   frameworks, and takes those functions from the interpreter that loads it (on macOS it is linked
   as a bundle whose undefined symbols the loader resolves, as a C extension is). neojac's CPython
   says it of itself.
+- `host = "<library>"` says the module's code is in a library neojac carries: `neojac-python`,
+  CPython with what Jac code reaches it through, or `neojac-node`, the same of Node. neojac loads
+  that library as its own interpreter, and a program using the module links it and has it beside
+  the program (`libneojac-python.so`, `.dylib` on macOS; on Windows `neojac-python.dll` and
+  `libnode.dll`), compiling none of the module's sources and linking none of its archives,
+  libraries, frameworks and crates: those say what the library is made of, by the build of
+  neojac's release, and a release carries the library and not the archives, so the sources,
+  archives and crates such a table names need not be there. A program that is an extension module compiles what a module of
+  `neojac-python` lists into itself, since the interpreter that loads it may be any CPython. The
+  key is the runtime's own; another name is E5132. In a build for `wasm32-wasi` and in a bare
+  program such a module is E5090.
 - A key the manifest does not know is E5132.
 
 ### Shared, exported and whole
@@ -338,9 +350,7 @@ frameworks = ["CoreFoundation"]    # macOS frameworks its code calls
 - **`also_in`** names, by their dotted names, the C modules that already hold this module's
   code: a library another module links whole that was built with these same sources. In a
   program with one of them the sources are not compiled, and the functions the headers declare
-  are that module's; the code is in the program once either way. The runtime's expat is such a
-  module: the interpreter a program using Python links has expat built in, under the same
-  names.
+  are that module's; the code is in the program once either way.
 
 ## Inline modules
 
@@ -1791,7 +1801,7 @@ freestanding C, compiled into it:
   `wasm32-wasi` (a [wasm space](../apps/hosts.md#wasm)) a module's C is compiled into the
   WebAssembly module and its archives are linked into it; what they leave undefined the page
   that hosts the module gives, by name. Two things of a module are refused there (E5090): C++,
-  since no C++ runtime is built for the target, and `shared` or `prebuilt_shared`, since a
+  since no C++ runtime is built for the target, and `shared`, `prebuilt_shared` or `host`, since a
   WebAssembly module loads no library.
 - `neojac build --c-archive` writes a program's C modules as one static library for another build
   system to link; see [Building programs](../toolchain/build.md) (`neojac docs build`).
@@ -1818,7 +1828,7 @@ freestanding C, compiled into it:
 | E1237 | C data a Jac module gives C of a type C cannot read |
 | E1637 | A C++ value whose destructor runs code, taken from a managed place into an `own` binding |
 | E1639 | What is given for a C++ pointer to a function is no def of exactly its signature, given by its name: a lambda, a bound method, another signature |
-| E5090 | In a build for `wasm32-wasi`: a C++ module, or a C module's `shared` or `prebuilt_shared` library. In a bare program: those, a module that links libraries, archives or crates, and a call of a function that takes C's `...` |
+| E5090 | In a build for `wasm32-wasi`: a C++ module, or a C module's `shared`, `prebuilt_shared` or `host` library. In a bare program: those, a module that links libraries, archives or crates, and a call of a function that takes C's `...` |
 | E5276 | In a bare program: a C file that calls what no file of the program defines |
 
 `neojac docs E5133` prints any of these with its message.

@@ -736,12 +736,14 @@ neojac npm ls
 neojac npx tsc --version
 ```
 
-- Node is built from source by neojac, and neojac carries it once, as the libraries a Jac program
-  that imports from npm links: its own C++ and libuv compiled by neojac, V8, ICU with every
-  locale's data, and the OpenSSL, zlib, Zstandard, SQLite and libffi the toolchain also gives
-  CPython. neojac runs it as a part of itself, in its own process: the first time Node is needed,
-  it links those libraries into a shared library in its cache, says `building this neojac's Node`,
-  and loads it ([The build cache](../toolchain/cache.md#what-neojac-writes-out-of-itself)). Its
+- Node is built from source by neojac, and neojac carries it once, as one shared library
+  (`libneojac-node.so`, `libneojac-node.dylib` on macOS, `libnode.dll` on Windows): its own C++
+  and libuv compiled by neojac, V8, ICU with every locale's data, and the OpenSSL, zlib,
+  Zstandard, SQLite and libffi the toolchain also gives CPython, which the library keeps to
+  itself. The release's build links it, so nothing is linked on your machine. neojac runs it as
+  a part of itself, in its own process, and a Jac program that imports from npm links the same
+  library and has a copy beside it
+  ([The build cache](../toolchain/cache.md#what-neojac-writes-out-of-itself)). Its
   built-in modules are all there, `node:worker_threads`,
   `node:zlib`'s Brotli and `node:sqlite`'s sessions among them, and so is `Temporal` (dates,
   durations, time zones' rules and other calendars).
@@ -812,8 +814,8 @@ addons look for:
   its import library, which an addon built with `neojac cc` links (`-lnode`).
 - The program that loaded the addon, which on Node is `node.exe`: where the addons that node-gyp
   and Rust's napi build with Microsoft's tools look. `neojac` exports every name Node exports,
-  each forwarded to `libnode.dll`. A program that imports from npm links Node and exports its
-  API itself.
+  each forwarded to `libnode.dll`, and so does a program that imports from npm, which has
+  `libnode.dll` beside it.
 
 So a package's prebuilt Node-API addon loads there as on Node: rollup's, which vite bundles with,
 is one. What does not load or build there yet:
@@ -821,12 +823,11 @@ is one. What does not load or build there yet:
 - An addon of V8's C++ API that Microsoft's compiler built. neojac's Node is built by Clang with
   mingw-w64 and exports its C++ names as that ABI spells them, which are not the names such an
   addon imports.
-- An addon that imports `libnode.dll`, in a program that imports from npm: the program holds Node
-  itself and loads no library of that name. `neojac node` loads it.
 - A project's own addon, the C module's above: `neojac build` does not link it with Node's import
   library yet.
 
-A program that imports JavaScript links Node, so it is large: over 100 MB.
+A program that imports JavaScript has Node's library beside it, which is large: over 100 MB. The
+program itself is a few megabytes, and every program built into one directory shares the library.
 
 ## What is rejected
 

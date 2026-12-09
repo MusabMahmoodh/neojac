@@ -577,7 +577,7 @@ module as Python source.
 
 An app that runs a cpython space alone is `dist/<app>/`: the launcher `dist/<app>/<app>`, and
 beside it `dist/<app>/@app/`, which holds the code (`@app/py/`, `@app/__main__.py`), CPython
-(`@app/python3.15`) and its home (the standard library compressed in `@app/lib/python315.zip`,
+(`@app/python3.15`, with the library it is, `libneojac-python`, beside it) and its home (the standard library compressed in `@app/lib/python315.zip`,
 the project's packages in `@app/lib/python3.15/site-packages`). On Windows the home is laid out as
 CPython's is there: `@app/python315.zip`, and the packages in `@app/Lib/site-packages`.
 

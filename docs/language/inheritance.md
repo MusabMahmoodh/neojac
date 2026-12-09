@@ -149,9 +149,12 @@ through the base leaves them out, and they take their defaults. What it
 returns may be narrower: a subclass of the base method's result, or fewer
 members of its union. Anything else is E2199, at the override: a call
 through the base passes what the base method declares, so an override that
-takes another type would be handed a value it does not expect. A method
-with type parameters of its own keeps the same number of them in an
-override (E2195). A constructor's `init` and `postinit` are each class's
+takes another type would be handed a value it does not expect. An override
+takes its receiver as the method it replaces declares it (`self: &T`,
+`self: &mut T`): it need not say so again, its body is held to it, and
+saying otherwise is E2199. The same holds for a result declared `own`.
+A method with type parameters of its own keeps the same number of them in
+an override (E2195). A constructor's `init` and `postinit` are each class's
 own, with whatever parameters it needs.
 
 A call that leaves a parameter out takes the default of the method that
