@@ -318,7 +318,8 @@ frameworks = ["CoreFoundation"]    # macOS frameworks its code calls
   the program (`libneojac-python.so`, `.dylib` on macOS; on Windows `neojac-python.dll` and
   `libnode.dll`), compiling none of the module's sources and linking none of its archives,
   libraries, frameworks and crates: those say what the library is made of, by the build of
-  neojac's release. A program that is an extension module compiles what a module of
+  neojac's release, and a release carries the library and not the archives, so the sources,
+  archives and crates such a table names need not be there. A program that is an extension module compiles what a module of
   `neojac-python` lists into itself, since the interpreter that loads it may be any CPython. The
   key is the runtime's own; another name is E5132. In a build for `wasm32-wasi` and in a bare
   program such a module is E5090.
