@@ -463,6 +463,7 @@ The plugin that carries out one of the language's abstractions, and the plugins 
 | `<abstraction>.plugin` | string | the plugin the place the program is built for provides ([provides](#provides-a-places-own)); on this machine, with no `--place`, the abstraction's standard plugin (`sqlite` for `store`, `accounts` for `auth`, `http` for `transport`, `anthropic` for `llm`, `process_jobs`, `loop_schedule`, `memory_limits`, `local_files`, `smtp` for `mail`; for `ui` the one of the space's host, and for `bundler` the one its `ui` plugin names) | The plugin a program uses, wherever it is built, unless `JAC_<ABSTRACTION>` names another where it runs. For `ui` and `bundler`, the plugin a space is built with, which nothing where it runs changes |
 | `<abstraction>.<plugin>` | table | | Lists the plugin `<plugin>`, which is then compiled into the program, and holds its settings: each key a field of the plugin's class. For `ui` and `bundler`, only the table of the plugin the space is built with, holding the settings that plugin's own `jac.toml` lists |
 | `<abstraction>.<setting>` | a setting's type | the setting's default | A setting of the abstraction itself, which whichever plugin the program runs with is given: a field of the class its `settings` names (`[auth] registration = false`). Only `auth` has settings of its own ([Plugins](../apps/plugins.md#an-abstractions-settings)) |
+| `llm.models.<Class>` | table | the class is answered by the project's plugin | Binds a class of the program that derives from `LLM` to a plugin of its own: `plugin`, a string, names it, and every other key is a setting of that plugin, a field of its class. `JAC_LLM_<CLASS>_<FIELD>` overrides one where the program runs ([By and sem](../language/by-and-sem.md#more-than-one-model)) |
 | `spaces.<space>.<abstraction>` | table | the project's | The same table for one space, for an abstraction a space has one of: `store`, `ui` and `bundler` |
 
 ```toml
@@ -476,6 +477,10 @@ file = "notes.json"
 model = "claude-sonnet-5-5"
 timeout = 30
 
+[llm.models.Reviewer]
+plugin = "openai"
+model = "gpt-5"
+
 [auth]
 local_users = true
 ```
@@ -487,7 +492,7 @@ A setting, of the abstraction's or of a plugin's, is overridden where the progra
 | E2214 | `plugin`, or a plugin's table, names a plugin there is none of |
 | E2215 | The plugin fills another abstraction |
 | E1050, E1052, E1053 | A setting left out that has no default, a key that is no setting, a value of another type |
-| E5158 | A key of the table that is neither `plugin`, a plugin's table nor a setting of the abstraction; a setting of the abstraction written in a plugin's table (`[auth.accounts] registration`). For `ui` and `bundler`: a string where the table is (`ui = "preact"`), the table of a plugin the space is not built with, or a setting its plugin does not list |
+| E5158 | A key of the table that is neither `plugin`, a plugin's table nor a setting of the abstraction; a setting of the abstraction written in a plugin's table (`[auth.accounts] registration`). For `llm.models`: a value that is no table of tables, a table with no `plugin`, or one named for no class of the program that derives from `LLM`, for a class with type parameters, or for a name two such classes have. For `ui` and `bundler`: a string where the table is (`ui = "preact"`), the table of a plugin the space is not built with, or a setting its plugin does not list |
 
 ## [spaces.\<space\>]
 

@@ -81,6 +81,10 @@ standard = "sqlite"
 - **`standard`** is the plugin a project has until it names another, in the abstraction's own
   directory. `ui` names one for each host (`[abstraction.standard]`), and `bundler` none: a
   space's is the one its `ui` plugin names.
+- **`[abstraction.classes]`**, which `llm` alone has, says that a project may bind more plugins of
+  the abstraction than the one, each to a class of the program: `key` is where the project writes
+  their tables (`models`, so `[llm.models.<Class>]`), and `base` the name stdjac gives the class
+  each of those classes derives from (`LLM`). See [A class's plugin](#a-classs-plugin).
 
 **The contract is what a plugin and the program meet at.** `store.contract` holds `Store` and
 every type that crosses it (`Row`, `Writing`, `StoreConflict`). A plugin imports it, the program
@@ -89,7 +93,7 @@ above the plugin imports it, and it imports nothing of either
 
 **Each interface has a version,** a number that goes up when the interface changes so that a
 plugin written for it would not survive. Every interface is at 1 in this neojac but
-`transport`'s, `files`' and `llm`'s, which are at 2, and `auth`'s, which is at 4: since its version 4 an
+`transport`'s and `files`', which are at 2, `llm`'s, which is at 3, and `auth`'s, which is at 4: since its version 4 an
 `auth` plugin's class derives from `AuthSettings`. A plugin says
 the version it was written for (`interface_ver`, [below](#writing-a-plugin)), and one written for
 another is refused before anything is asked of it (E2230): the message is that the interface
@@ -201,6 +205,8 @@ registration = false
   it has settings.
 - **Every other key of `[<abstraction>]` is a setting of the abstraction,** which whichever plugin
   the program runs with is given ([Settings](#settings)): `registration` above.
+- **`[llm.models.<Class>]`** binds a class of the program to a plugin of its own
+  ([A class's plugin](#a-classs-plugin)).
 - **`[spaces.<space>.<abstraction>]`** binds one space's, for an abstraction a space has one of.
   The spaces one program runs share one `store`, so they are bound alike (E5090 otherwise).
 - **`ui` and `bundler` have one plugin for a space,** the one `plugin` names, and only its table:
@@ -209,6 +215,39 @@ registration = false
   ([UI plugins and bundlers](ui-bindings.md#choosing-a-spaces-plugins)).
 
 Nothing else changes: no module, and no line of `archwire.jac`.
+
+### A class's plugin
+
+`llm` is the one abstraction a program may have more plugins of than the one its project binds:
+a program asks a small model for one thing and a strong one for another. Each is a class of the
+program that derives from stdjac's `LLM`, and a table named for the class binds it
+([By and sem](../language/by-and-sem.md#more-than-one-model)):
+
+```toml
+[llm]
+plugin = "openai"
+
+[llm.models.Reviewer]
+plugin = "anthropic"
+model = "claude-sonnet-5-5"
+timeout = 30
+```
+
+- **The table names its plugin,** `plugin = "<name>"`, and its other keys are that plugin's
+  settings, held to the plugin's fields as a plugin's own table is (E1050, E1052, E1053). A table
+  with no `plugin` is E5158.
+- **The class has a plugin of its own,** made the first time it is asked, from the table and the
+  plugin's defaults. It takes nothing from `[llm.<plugin>]`, and two classes that name one plugin
+  have one each.
+- **The plugin is compiled into the program,** and one `[packages]` declares is used by being
+  named here. It is not listed: `JAC_LLM` picks among the plugins `[llm]` lists, for the project.
+- **`JAC_LLM_<CLASS>_<FIELD>`** overrides a setting of the class's plugin where the program runs:
+  `JAC_LLM_REVIEWER_MODEL`.
+- **A class with no table, and `llm()`, are answered by the project's plugin.** A class that
+  derives from a class with a table is answered by that table's plugin.
+- **The table is named for one class:** a name that no class deriving from `LLM` has, that two
+  have, or that a class with type parameters has, is E5158 at the table. A class that derives from
+  two classes with tables, neither deriving from the other, is E2366 until it has its own.
 
 ## Picking a plugin where the program runs
 
@@ -651,8 +690,9 @@ def greeter -> dyn Greeter {
 | E2233 | A plugin, or a library a plugin declares, imports a module of stdjac or the contract of an abstraction it does not fill |
 | E1050, E1052, E1053 | A setting left out, a key that is no setting, a value of another type. E1053 too for a plugin's class that does not derive from its abstraction's settings |
 | E1281 | The plugin's class does not conform to the abstraction's interface |
-| E5158 | An abstraction's table holds something other than `plugin`, plugins' tables and the abstraction's own settings; a plugin's table holds a setting of the abstraction; `[packages]` an entry that is no source; or a place's `[provides]` a key that is no abstraction picked as a program starts, or the place a table other than its plugins'. For `ui` and `bundler`: the table of a plugin the space is not built with, a setting the plugin does not list, or a form `jac.toml` had before (`ui = "preact"`, `bundler_config`) |
+| E5158 | An abstraction's table holds something other than `plugin`, plugins' tables and the abstraction's own settings; a plugin's table holds a setting of the abstraction; a class's table (`[llm.models.<Class>]`) names no plugin, or is named for no class it can bind; `[packages]` an entry that is no source; or a place's `[provides]` a key that is no abstraction picked as a program starts, or the place a table other than its plugins'. For `ui` and `bundler`: the table of a plugin the space is not built with, a setting the plugin does not list, or a form `jac.toml` had before (`ui = "preact"`, `bundler_config`) |
 | E1214 | A `ui` plugin that does not run on the space's host |
+| E2366 | A class derives from two classes `jac.toml` binds to a plugin each, neither of which derives from the other |
 | E5090 | Spaces that run in one program are bound to different plugins for an abstraction a space has one of; or a plugin is bound for one crossing (`[crossings.<a>.<b>.transport]`), which neojac does not build yet: every crossing of a project is carried by the plugin its `[transport]` binds |
 
 ## Differences from Python and from the reference design

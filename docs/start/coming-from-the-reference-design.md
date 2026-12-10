@@ -278,6 +278,10 @@ is the language's, with a standard plugin behind it:
   function may be `by`, its return type is required and must have a JSON schema, and the reply is
   decoded and checked as that type. Any class conforming to the `By` interface, imported from
   `stdjac`, may answer a `by` function. See `neojac docs by`.
+- **byllm's `Model(model_name=...)` values are classes here.** A program that asks several
+  models declares a class for each, deriving from `LLM` (`obj Router(LLM) {}`,
+  `def pick(...) -> str by Router();`), and `jac.toml` says which plugin and model answer each,
+  in `[llm.models.Router]`. A model chosen as the program runs is `by Router(model=picked)`.
 - **What byllm's `by llm(...)` does besides** has its form here. A tool may be a method of one of
   the function's parameters (`tools=[r.read_file]`), and a class, a method and a method's
   parameter take a `sem`. A function declared `-> Iterator[ByEvent]` is answered as the model

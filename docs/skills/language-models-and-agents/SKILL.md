@@ -135,6 +135,12 @@ with entry {
    - The model is `JAC_LLM_MODEL` where the program runs, else `model` under `[llm.anthropic]` in
      the project's `jac.toml`, else the plugin's default. `address` there, or `JAC_LLM_ADDRESS`,
      sends the requests to a gateway in place of Anthropic's API.
+   - A program that asks more than one model declares a class for each, deriving from `LLM`
+     (imported from `stdjac`): `obj Fast(LLM) {}`, and `def route(request: str) -> str by Fast();`.
+     `jac.toml` binds the class by its name, `[llm.models.Fast]` with `plugin = "openai"` and that
+     plugin's settings (`model`, `address`), and `JAC_LLM_FAST_MODEL` overrides one where the
+     program runs. A class with no table is answered as `llm()` is. A model the user picks as the
+     program runs is passed as data: `by Fast(model=picked)`. See `neojac docs by`.
 
 ```sh
 neojac check agent.jac                                  # prints nothing

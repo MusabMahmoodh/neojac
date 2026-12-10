@@ -13,7 +13,14 @@ kind = "abstraction"
 # another: it is in this directory.
 [abstraction]
 interface = "llm.contract.Model"
-interface_ver = 2
+interface_ver = 3
 per = "project"
 picked = "start"
 standard = "anthropic"
+
+# A project may bind more plugins of it than the one, each to a class of the
+# program. `key` is where it writes their tables, `[llm.models.<Class>]`, and
+# `base` the name stdjac gives the class each of those classes derives from.
+[abstraction.classes]
+key = "models"
+base = "LLM"

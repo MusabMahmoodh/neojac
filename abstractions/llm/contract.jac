@@ -45,7 +45,8 @@ obj ModelRequest {
         max_tokens: int = 4000,
         effort: Effort = Effort.DEFAULT,
         answer_now: bool = False,
-        live: bool = False;
+        live: bool = False,
+        model: str = "";
 }
 
 enum Stop {

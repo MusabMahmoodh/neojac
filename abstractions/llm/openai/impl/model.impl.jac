@@ -313,6 +313,7 @@ impl OpenAI.read_events(r: any) -> Iterator[ByEvent] {
 }
 
 impl OpenAI.ask(request: ModelRequest) -> Iterator[ByEvent] {
+    asked = request.model or self.model;
     system = request.system;
     wrapped = strict_result(request.result_schema) if request.result_schema is not None else None;
     if wrapped is None and not request.live {
@@ -323,7 +324,7 @@ impl OpenAI.ask(request: ModelRequest) -> Iterator[ByEvent] {
         messages.extend(api_messages(m, self.pdf_part));
     }
     body: dict[str, any] = {
-        "model": self.model,
+        "model": asked,
         "messages": messages,
         "max_completion_tokens": request.max_tokens,
     };
@@ -386,8 +387,8 @@ impl OpenAI.ask(request: ModelRequest) -> Iterator[ByEvent] {
         }
     }
     stop = stop_of(str(choice.get("finish_reason", "") or ""), bool(message.get("refusal", None)));
-    used = usage_of(reply, self.model);
-    used.cost = cost_of(used, self.rates, self.model);
+    used = usage_of(reply, asked);
+    used.cost = cost_of(used, self.rates, asked);
     yield ByEvent(kind=ByEventKind.DONE, value=ModelReply(message=said, stop=stop, usage=used));
 }
 

@@ -27,6 +27,37 @@ impl bound(abstraction: str, offers: Callable[[], Offers] | None = None) -> any 
     return made;
 }
 
+impl bound_as[T](
+    abstraction: str, x: T, offers: Callable[[], Offers] | None = None
+) -> tuple[str, any] {
+    if offers is None {
+        return ("", bound(abstraction, offers));
+    }
+    if abstraction not in _tabled {
+        _tabled[abstraction] = offers().tabled;
+    }
+    tabled = _tabled[abstraction];
+    table = "";
+    fewest = -1;
+    comptime for S in subclasses(T) {
+        if S.__name__ in tabled and issubclass(type(x), S) {
+            comptime below = len(subclasses(S));
+            if fewest < 0 or below < fewest {
+                fewest = below;
+                table = S.__name__;
+            }
+        }
+    }
+    if table == "" {
+        return ("", bound(abstraction, offers));
+    }
+    key = abstraction + "." + table;
+    if key not in _made {
+        _made[key] = tabled[table]();
+    }
+    return (table, _made[key]);
+}
+
 impl plugin(abstraction: str, offers: Callable[[], Offers] | None = None) -> any {
     return bound(abstraction, offers);
 }
