@@ -57,7 +57,7 @@ impl _frame_tick(sh: Shim, session: int, ts: float) {
             return;
         }
         if sh.on_tick is not None {
-            fps = int(Math.round(1.0 / sh.dt)) if sh.dt > 0.0 else 0;
+            fps = round(1.0 / sh.dt) if sh.dt > 0.0 else 0;
             score = await get_score(game);
             if sh.stopped or session != sh.session {
                 return;

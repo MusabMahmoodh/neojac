@@ -37,6 +37,7 @@ element ::=
     | ability
     | global_vars
     | comptime_element
+    | asm_template
     | impl_def
     | sem_def
     | module_code
@@ -51,7 +52,7 @@ graph_layers ::= "graph" "layers" "{" layer_decl* "}"
 
 type_alias ::= "type" access_tag (KEYWORD | NAME) ("[" type_params "]")? (":=" | "=") pipe ";"
 
-import_stmt ::= "comptime"? ("include" | "import" "type"?) ("from" from_path import_items? | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
+import_stmt ::= "comptime"? ("include" | "import" "type"?) ("from" from_path import_items | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
 
 archetype ::= decorators "async"? ("union" | "struct" | "class" | "walker" | "edge" | "obj" | "node") access_tag NAME ("as" NAME)? ("[" type_params "]")? ("(" inherit_list ")")? (":" pipe "-->" pipe)? where_clause? ("{" archetype_member* "}" | ";")
 
@@ -59,13 +60,13 @@ enum_decl ::= decorators "enum" access_tag NAME (":" atomic_chain | "(" atomic_c
 
 test_decl ::= decorators "test" STRING* block
 
-docstring_target ::= STRING (test_decl | enum_decl | type_alias | global_vars | comptime_element | impl_def | module_code | default_element | decorated)
+docstring_target ::= STRING (test_decl | enum_decl | type_alias | global_vars | comptime_element | asm_template | impl_def | module_code | default_element | decorated)
 
 default_element ::= "default" (global_vars | decorated)
 
 ability ::= decorators "comptime"? "override"? "class"? "static"? "async"? ("def" | "can") access_tag (NAME | "init" | "postinit")? ("[" type_params "]")? (event_sig | func_signature) where_clause? (block | ("by" expression | "abst")? ";")
 
-global_vars ::= "glob" access_tag global_var ("," global_var)* ";"
+global_vars ::= decorators "glob" access_tag global_var ("," global_var)* ";"
 
 comptime_element ::=
     comptime_decls
@@ -74,13 +75,15 @@ comptime_element ::=
     | assert_stmt
     | comptime_global
 
-impl_def ::= decorators "impl" impl_target_name ("." impl_target_name)* ("[" type_params "]")? (func_signature | "(" (atomic_chain ("," atomic_chain)*)? ")" | event_sig)? ("{" ((NAME (":" pipe)? ("=" expression)? ",")* "}" | block_rest) | "by" expression ";")
+asm_template ::= "asm" access_tag NAME "(" (NAME ("," NAME)*)? ")" asm_block
+
+impl_def ::= decorators "impl" impl_target_name ("." impl_target_name)* ("[" type_params "]")? (func_signature | "(" (atomic_chain ("," atomic_chain)*)? ")" | event_sig)? ("asm" NAME asm_block | "{" ((NAME (":" pipe)? ("=" expression)? ",")* "}" | block_rest) | "by" expression ";")
 
 sem_def ::= "sem" impl_target_name ("." impl_target_name)* "=" STRING+ ";"
 
 module_code ::= "with" ("entry" | "exit")? (":" NAME)? block
 
-decorated ::= test_decl | ability | enum_decl | impl_def | archetype
+decorated ::= global_vars | test_decl | ability | enum_decl | impl_def | archetype
 
 async_element ::= ability | archetype
 
@@ -135,6 +138,8 @@ comptime_decls ::= "comptime" "if" expression decls_block ("elif" expression dec
 assert_stmt ::= "comptime"? "assert" expression ("," expression)? ";"
 
 comptime_global ::= "comptime" access_tag global_var ("," global_var)* ";"
+
+asm_block ::= "{" asm_stmt* "}"
 
 impl_target_name ::=
     NAME
@@ -243,6 +248,13 @@ ownership_prefix ::= ("own" | "lin" | "imm" | "&" "mut"?)?
 
 decls_block ::= "{" element* "}"
 
+asm_stmt ::=
+    NAME ":"
+    | asm_if
+    | asm_for
+    | asm_use
+    | any_word ("." any_word)* (asm_operand ("," asm_operand)*)? ";"
+
 stmts ::= stmt*
 
 any_word ::= NAME | KEYWORD
@@ -321,6 +333,14 @@ param ::= "comptime"? ("*" | "**")? ("self" | NAME) (":" ownership_prefix pipe)?
 
 walrus ::= by_expr (":=" by_expr)?
 
+asm_if ::= "comptime" "if" expression asm_block (asm_elif | asm_else)?
+
+asm_for ::= "comptime" "for" atomic_chain "in" expression asm_block
+
+asm_use ::= NAME "(" (asm_operand ("," asm_operand)*)? ")" ";"
+
+asm_operand ::= ("int" | "float" | "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "i128" | "u128" | "f16" | "f32" | "f64" | "simd" "[" ("int" | "float" | "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "i128" | "u128" | "f16" | "f32" | "f64") "," INT "]")? ("[" expression (("+=" | "-=") expression)? "]" | expression)
+
 logical_and ::= logical_not ("and" logical_not)*
 
 compr_clause ::= "async"? "for" atomic_chain "in" pipe ("if" walrus)*
@@ -362,6 +382,10 @@ dict_entry ::= ("**" | expression ":") expression
 cast ::= bitwise_or ("as" cast_type)*
 
 by_expr ::= pipe ("by" by_expr)?
+
+asm_elif ::= "elif" expression asm_block (asm_elif | asm_else)?
+
+asm_else ::= "else" asm_block
 
 logical_not ::= "not" logical_not | compare
 

@@ -6,9 +6,9 @@ grammar: decorators, decorated
 # Decorators
 
 A decorator is a compile-time call on the declaration it precedes, and
-nothing else. `@d` before a function, a method, a nested `def` or an
-archetype calls the `comptime` function `d` while the program compiles,
-giving it the declaration. What `d` records is a fact of the declaration
+nothing else. `@d` before a function, a method, a nested `def`, an
+archetype or a `glob` calls the `comptime` function `d` while the program
+compiles, giving it the declaration. What `d` records is a fact of the declaration
 (inline it, align it, keep it cold); what the declaration computes is what
 it would compute undecorated. A decorator never wraps or replaces a
 function.
@@ -46,7 +46,7 @@ with entry {
 ```ebnf
 decorators ::= ("@" atomic_chain)*
 
-decorated ::= test_decl | ability | enum_decl | impl_def | archetype
+decorated ::= global_vars | test_decl | ability | enum_decl | impl_def | archetype
 ```
 
 A decorator is `@` and a name, optionally called with arguments
@@ -56,7 +56,8 @@ A decorator is `@` and a name, optionally called with arguments
 
 - **It is a call of a `comptime` function.** `@d(a, b)` before a declaration
   calls `d(decl, a, b)` as the program compiles: first the declaration (a
-  function as a `Callable`, an archetype as a type), then the decorator's
+  function as a `Callable`, an archetype as a type, each global a `glob`
+  declares in its turn), then the decorator's
   own arguments. Those arguments are compile-time values (see
   [Compile-time evaluation](compile-time.md)), positional only.
 - **A declaration's decorators run top to bottom**, before any body is
@@ -75,17 +76,17 @@ A decorator is `@` and a name, optionally called with arguments
 
 `jaclang.comptime` provides these. Each is of a function with a body, a
 method among them, but `packed`, which is of a [struct](structs.md), and
-`align`, which is of either.
+`align`, which is of either and of a global.
 
 | Decorator | Fact |
 |---|---|
 | `@inline` | The function is inlined at every call, whatever its size, in every module that calls it: in a plain build as in a `--release` one. A function on a cycle of calls (one that calls itself, directly or through others) cannot be: E1493. |
 | `@noinline` | Every call of it stays a call, in a [kernel](../accel/kernels.md)'s code too. |
 | `@cold` | It runs rarely: a slow path kept out of line (it is `noinline` too), so the fast path that calls it stays small. |
-| `@align(n)` | Its code starts at a multiple of `n` bytes, `n` a power of two up to 4096 (E1495). Of a struct, see below. |
+| `@align(n)` | Its code starts at a multiple of `n` bytes, `n` a power of two up to 4096 (E1495). Of a struct and of a global, see below. |
 | `@packed`, `@packed(n)` | Of a struct: its fields are laid out with no padding, or each at most `n`-aligned. See below. |
 | `@fast_math(*flags)` | Its float operations may be computed as LLVM's fast-math flags allow. See below. |
-| `@reads` | Calls of it may run at the same time as one another: it changes nothing but what it makes. The compiler holds it to that in the program's own code (E1643), and a tool made of it is one a model's round runs with its other reads. See [By and sem](by-and-sem.md#tools-that-only-read-reads). `only_reads(f)` asks whether `f` was declared so. |
+| `@reads` | Calls of it may run at the same time as one another: it changes nothing but what it makes. The compiler holds it to that in the program's own code (E1643), and every override of a method declared so; a [parallel loop](flow-for.md) calls such a method on an object it shares; and a tool made of it is one a model's round runs with its other reads. See [By and sem](by-and-sem.md#tools-that-only-read-reads). `only_reads(f)` asks whether `f` was declared so. |
 
 ### align of a struct
 
@@ -129,6 +130,30 @@ with entry {
 
 `Vec3`'s fields are 12 bytes; aligned to 16, each element of the list takes
 16. `Tagged` puts its `Vec3` at offset 16, after the `u8` and its padding.
+
+### align of a global
+
+`@align(n)` before a `glob` holds each global it declares at a multiple of `n` bytes: what an
+aligned load of a vector, a page or a cache line asks of the data it reads. The global is one
+held in place, an `array`, a struct or a 64-bit number, and `n` is no less than its type aligns
+to (E1561). It is the one fact a global takes (E1492 for another, and for a global that is a
+reference: a `list`, a `str`, an `obj`).
+
+```jac
+import from jaclang.comptime { align }
+
+@align(64)
+glob lanes: array[f32, _] = [0.25, 0.5, 0.75, 1.0] * 4,
+     count: int = 16;
+
+with entry {
+    print(int(addressof(lanes)) % 64, int(addressof(count)) % 64, lanes[5]);
+}
+```
+
+```output
+0 0 0.5
+```
 
 ### packed
 
@@ -443,12 +468,12 @@ with entry {
 | E1490 | The decorator is not a `comptime` function (a run-time wrapper, a C function). Call a wrapper instead. |
 | E5174 | Outside a `cpython` space, the decorator is a Python callable (`@dataclass`). |
 | E1491 | A fact is recorded outside a decorator's evaluation, or on a declaration other than the one the decorator was given. |
-| E1492 | A fact is applied to a declaration it is not of: a class (but `align` or `packed` of a struct), a C function, a `comptime` function, an abstract method; `packed` of anything but a struct. |
+| E1492 | A fact is applied to a declaration it is not of: a class (but `align` or `packed` of a struct), a C function, a `comptime` function, an abstract method; `packed` of anything but a struct; any fact but `align` of a global, and `align` of a global that is not held in place. |
 | E1493 | `@inline` of a function on a cycle of calls. |
 | E1494 | Two facts that disagree (`@inline` and `@cold`, two different `@align`s or `@packed`s). |
 | E1495 | An alignment that is not a power of two up to 4096, `@packed(n)`'s among them. |
 | E1496 | A decorator before an `impl` or a `test`. Write it before the declaration the `impl` is of. |
-| E1561 | `@align(n)` of a struct with `n` less than its fields' alignment. |
+| E1561 | `@align(n)` of a struct with `n` less than its fields' alignment, or of a global with `n` less than its type's. |
 | E1572 | `fast_math` given a name that is not one of its flags. |
 | E1643 | A `@reads` function that assigns a name outside itself, changes an object it did not make, or changes a graph. |
 | E0033 | A decorator's argument is not known at compile time (a `glob`). |

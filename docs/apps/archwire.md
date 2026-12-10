@@ -71,11 +71,12 @@ A space's name appears in URLs (`/__jac/call/<space>/...`), in environment varia
 
 ### Hosts
 
-The host is one of six words. Any other is E1226.
+The host is one of seven words. Any other is E1226.
 
 | Host | The space's code becomes | Runs in |
 |---|---|---|
 | `native` | Machine code, through LLVM | The app's own process |
+| `bare` | Machine code, with no runtime and no C library | By itself, started by the system or a machine's firmware |
 | `browser` | ES modules, bundled | A browser tab, or a desktop app's window |
 | `wasm` | A WebAssembly module | A page of a browser space |
 | `node` | ES modules | Node: its own process, or embedded in a native app's |
@@ -212,8 +213,12 @@ An `entry` decides what the program does when it starts:
 
 - **A native, node or cpython space with an `entry`** makes its app a program that runs: the
   entry module's `with entry` block is its main code, and the program ends when that code does.
-- **An app whose spaces have no `entry`** serves: its program listens for calls of its spaces'
-  functions and walkers ([Serving a space](server.md)).
+  A native or cpython one serves when that code calls `serve()`, and a native one shows its page
+  in a window when it calls `show()` ([An app's program](hosts.md#an-apps-program)).
+- **An app whose spaces have no `entry`** has the entry its declaration implies: it serves, its
+  program listening for calls of its spaces' functions and walkers ([Serving a space](server.md)),
+  or, when it runs a browser space, shows it in a window
+  ([Desktop apps](hosts.md#desktop-apps)).
 - **A hermes space's `entry`** is the module whose `app` function is the phone app's root
   component.
 - **A browser space's `entry`** is optional. It is where the space's style sheets are imported, and
@@ -280,10 +285,10 @@ What an app is follows from the hosts of the spaces it runs:
 
 | The app runs | It builds to |
 |---|---|
-| Native spaces, with or without served pages | One native program, `dist/<app>-<platform>`, or a directory of that name when it carries pages, CPython or Node |
+| Native spaces, with or without served pages | One native program, `dist/<app>-<platform>`, its pages inside it, or a directory of that name when it carries CPython, Node or packages beside it |
 | Native spaces and one `cpython` and/or one `node` space | The same, with CPython or Node embedded and those spaces run in its process |
 | One `node` or one `cpython` space alone | `dist/<app>/`: a launcher, and in `@app/` the space's modules and the interpreter |
-| A `browser` space | A desktop app: the space in a window of its own ([Hosts](hosts.md)) |
+| A `browser` space | A desktop app: the space in a window of its own ([Hosts](hosts.md)), one program with the page inside it |
 | One `hermes` space | `dist/<app>/`: the phone app's Hermes bundles |
 
 Rules an app must keep:
@@ -399,9 +404,9 @@ Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'sel
   ([Pages](pages.md)). An app with no browser space of its own serves them too.
 - **They are built into the depending project, and travel inside its program.** The space is
   compiled to JavaScript under the project's `.jac/build/<app>/@held/<library>.<space>/`, never
-  in the library's directory (stdjac is in a read-only install), and its files are compiled into
-  the program that loads the library: an app that was one file stays one file
-  ([Building an app](building.md#what-the-artifact-holds)).
+  in the library's directory (stdjac is in a read-only install), and its files are linked into
+  the program that loads the library, as the project's own pages are: an app that was one file
+  stays one file ([Building an app](building.md#what-the-artifact-holds)).
 - **The library names its space's `ui` plugin**, one neojac ships, by `[spaces.<space>.ui]
   plugin`; any other binding in a library's `jac.toml` is still E2221. A library's space has no
   bundler and imports no npm package (E5272): what it imports is its own modules and the runtime.

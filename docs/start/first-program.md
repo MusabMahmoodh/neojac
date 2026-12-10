@@ -191,6 +191,6 @@ It prints the code's entry: the message as the compiler words it, what the code 
 
 ## Where to go next
 
-- [Projects](../toolchain/projects.md) (`neojac docs toolchain/projects`): more than one file, `jac.toml`, where neojac puts what it makes.
+- [Projects](../toolchain/projects.md) (`neojac docs toolchain/projects`): more than one file, `neojac create`, which makes a project, `jac.toml`, where neojac puts what it makes.
 - [test](../toolchain/test.md) (`neojac docs toolchain/test`): `test` blocks and `neojac test`.
 - [fmt](../toolchain/fmt.md) (`neojac docs toolchain/fmt`): the one layout Jac source is written in.

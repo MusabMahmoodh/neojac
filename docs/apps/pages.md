@@ -197,20 +197,22 @@ one script, `/@jac/entry`, which is the space's compiled routes and entry:
 </html>
 ```
 
-The app serves the bundle. A request for a path that is not a file of the bundle, `/user/amy`,
+The app's program carries the bundle inside it and serves it from there
+([Building apps](building.md#what-the-artifact-holds)). A request for a path that is not a file of the bundle, `/user/amy`,
 gets `index.html`, even with a dot in it (`/user/a.b`, `/docs/v0.39`), when it matches one of
 the space's routes, and the router picks the page in the browser. One that matches none (`/nope`)
 is 404, with `index.html` as its body, so the page can still say what is not there. A space with
 no file routes, whose routes the compiler does not know, answers every such path with
 `index.html`. A path that names a missing file of a kind it serves (`/x.js`, `/logo.png`) is 404,
-and one that leads out of the bundle's directory, by `..` or a symbolic link, is 403. Only
+and one that leads out of the bundle, by `..`, is 403. Only
 the files under the bundle's own `assets/` are served as cached for a year, since the bundler
 names them by their content; `index.html` is sent with `Cache-Control: no-cache`, so a browser
 asks for the document of a new build. Every file is sent with `X-Content-Type-Options: nosniff`,
 and with the headers `jac.toml` gives the space, `[spaces.<space>.headers]`: its
 Content-Security-Policy, frame denial and referrer policy
-([jac.toml](../reference/jac-toml.md#a-spaces-headers)). `static_file`, from `stdjac`, is this, for
-a program that serves files itself ([The server's words](stdjac-server.md#static_file)).
+([jac.toml](../reference/jac-toml.md#a-spaces-headers)). `static_file`, from `stdjac`, answers the
+same way from a directory on the disk, for a program that serves files of its own choosing
+([The server's words](stdjac-server.md#static_file)).
 
 ### A space with no bundler
 

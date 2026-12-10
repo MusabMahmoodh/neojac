@@ -809,13 +809,13 @@ impl json_values(v: any) -> any {
         out: dict[str, any] = {};
         for (k, x) in d.items() {
             if not isinstance(k, str) {
-                raise CodecError(detail=f"a report's dict key {k!r} isn't a str");
+                raise EncodeError(detail=f"a report's dict key {k!r} isn't a str");
             }
             out[k] = json_values(x);
         }
         return out;
     }
-    raise CodecError(
+    raise EncodeError(
         detail=f"a report of a {type(v).__name__} has no JSON form: what a walker reports over a "
             f"crossing is JSON's values",
     );
@@ -901,6 +901,7 @@ impl events_of(e: Endpoint, items: Iterator[any], f: Flight) -> Iterator[bytes] 
         forever {
             got: list[any] = [];
             undone = stream_resumed(f);
+            went = False;
             try {
                 if undone is not None {
                     items.close();
@@ -913,8 +914,13 @@ impl events_of(e: Endpoint, items: Iterator[any], f: Flight) -> Iterator[bytes] 
                         stream_kept(f);
                     }
                 }
+                went = True;
             } finally {
-                stream_paused(f);
+                if went {
+                    stream_paused(f);
+                } else {
+                    stream_failed(f);
+                }
             }
             if undone is not None {
                 raise undone;

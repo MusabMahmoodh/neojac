@@ -102,7 +102,17 @@ Two spellings are reported because the language has a direct form for them
 The functions are imported from `jaclang.comptime`:
 
 ```jac
-import from jaclang.comptime { fields, params, kind, type_args, members, bits, signed, Kind }
+import from jaclang.comptime {
+    fields,
+    params,
+    kind,
+    type_args,
+    members,
+    subclasses,
+    bits,
+    signed,
+    Kind,
+}
 
 enum Color {
     RED,
@@ -112,6 +122,10 @@ enum Color {
 obj Author {
     has name: str,
         verified: bool = False;
+}
+
+obj Guest(Author) {
+    has until: int = 0;
 }
 
 obj Post {
@@ -153,6 +167,14 @@ def zero_of[T] -> str {
     }
 }
 
+def family[T] -> str {
+    names: list[str] = [T.__name__];
+    comptime for s in subclasses(T) {
+        names.append(s.__name__);
+    }
+    return " ".join(names);
+}
+
 with entry {
     comptime for f in fields(Post) {
         print(f.name, kind(f.type).name, f.has_default, repr(f.doc));
@@ -165,6 +187,7 @@ with entry {
     }
     print(describe[Author](), "|", same[int, int](), same[int, str](), zero_of[str]());
     print([m.name for m in members(Color)], bits(u8), bits(f32), signed(u16), signed(float));
+    print(family[Author](), "|", family[Post]());
 }
 ```
 
@@ -179,6 +202,7 @@ type arg STR
 type arg LIST
 name: str, verified: bool | True False ''
 ['RED', 'GREEN'] 8 32 False True
+Author Guest | Post
 ```
 
 | Function | Gives |
@@ -189,12 +213,14 @@ name: str, verified: bool | True False ''
 | `kind(T)` | What a type is: a member of the enum `Kind` |
 | `type_args(T)` | The types a type is made of: a list's, set's or array's item type, a dict's key and value types, a tuple's item types, a union's members |
 | `members(E)` | An enum's members, in order |
+| `subclasses(T)` | The classes of the program that derive from the class `T`, each as a type: its subclasses, theirs, and so on, without `T` itself, without a class that has type parameters and without one that is C's or Python's. What code written for a declared type is specialized with for the classes a value of it may be, as stdjac's codec is ([Crossings](../apps/crossings.md#what-crosses-and-in-what-form)) |
+| `T.__name__` | A class's name, as a str, where `T` is a type known as the program compiles: a type parameter, or a type from `fields`, `type_args` or `subclasses` |
 | `bits(T)`, `signed(T)` | A number type's width in bits (8 for `u8`, 64 for `int` and `float`, 32 for `f32`), and whether it holds negative values; see [Compile-time values](compile-time-values.md) |
 | `sizeof(T)` | The bytes a value of `T` takes as C lays it out, for the target being built: a number, a `bool`, a `ptr`, a C record, a struct of those or an `array` of them (E1636 for any other type); see [Compile-time values](compile-time-values.md#bits-signed-and-sizeof) |
 | `sendable(T)` | Whether a value of `T` may be sent to another thread or space; see [Crossing](../accel/crossing.md) |
 | `only_reads(f)` | Whether the function `f` was declared [`@reads`](decorators.md#the-facts): calls of it may run at the same time as one another. It is read where a function's body is checked, once every decorator has run |
 | `nullable(T)` | Whether `None` is a value of `T`, as the checker has it where `None` is given for a `T`: a str, bytes, a list, a set, a dict and a class (whose types `\| None` adds nothing to), a union one of whose members is `None` or one of those, and `None`'s own type. Never an int, a float, a bool, an enum's, a struct's or a tuple's |
-| `holds(T, U)` | Whether a value of `T` may hold a value of `U`: `T` is `U`, or one of `T`'s fields, items, keys, values or members may hold one. What a walk over a value's parts is written with, so that it is no code for a type that holds nothing it looks for |
+| `holds(T, U)` | Whether a value of `T` may hold a value of `U`: `T` is `U`, or one of `T`'s fields, items, keys, values or members may hold one, or a class that derives from `T` may. What a walk over a value's parts is written with, so that it is no code for a type that holds nothing it looks for |
 | `target()` | What the build targets: its `os`, `arch` and `device`; see [Compile-time values](compile-time-values.md) |
 
 `Kind`'s members are `INT`, `FLOAT`, `STR`, `BOOL`, `BYTES`, `NONE`, `ANY`,

@@ -134,7 +134,8 @@ TypeError: the value given as Self is not a Square
 - **`self` may be written as the first parameter** to say how the method
   takes its receiver, for example `def joined(self: &Builder) -> str` for a
   method that only borrows it. See [Ownership](ownership.md). Callers still
-  write `b.joined()`.
+  write `b.joined()`. A class deriving it overrides the method with the same
+  receiver, said or not ([Inheritance](inheritance.md)).
 
 ```jac
 obj Counter {
@@ -216,8 +217,14 @@ type the variable holding it has.
 obj Counter {
     has n: int = 0;
 
+    static has step: int = 10;
+
     class def made(n: int) -> Counter {
         return cls(n=n);
+    }
+
+    class def after(n: int) -> Counter {
+        return cls.made(n + cls.step);
     }
 }
 
@@ -226,12 +233,19 @@ obj Score(Counter) {}
 with entry {
     held: Counter = Score(n=5);
     print(Counter.made(1), Score.made(2), held.made(8));
+    print(Counter.after(1), Score.after(2));
 }
 ```
 
 ```output
 Counter(n=1) Score(n=2) Score(n=8)
+Counter(n=11) Score(n=12)
 ```
+
+`cls` names the class wherever the class's own name would: `cls.made(...)` calls its method,
+and `cls.step` reads a static field through it. A static field is assigned through the class
+that declares it ([Fields](fields.md#static-fields)), so assigning one through `cls` is E1640 in
+a class that inherits the method.
 
 A static method whose parameters are all positional, with no default, is
 a function as a value: `Temp.from_f` is the function itself, as a module

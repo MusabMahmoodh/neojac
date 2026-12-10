@@ -516,11 +516,11 @@ impl Projectile.step {
     self.life -= TICK_DT;
 }
 
-impl EnemyPool.size -> int {
+impl EnemyPool.size(self: &EnemyPool) -> int {
     return len(self.items);
 }
 
-impl ProjectilePool.size -> int {
+impl ProjectilePool.size(self: &ProjectilePool) -> int {
     return len(self.items);
 }
 
@@ -528,7 +528,7 @@ impl ProjectilePool.remove(i: int) {
     remove_at(&mut self.items, i);
 }
 
-impl SparkPool.size -> int {
+impl SparkPool.size(self: &SparkPool) -> int {
     return len(self.items);
 }
 

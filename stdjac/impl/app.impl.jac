@@ -19,7 +19,7 @@ impl app_route(r: Request) -> Response {
         } except ValueError as e {
             return json_fail(400, "rejected", str(e));
         }
-        if p.window is not None {
+        if len(_again) > 0 {
             _relaunch.append(True);
         }
     }
@@ -31,7 +31,7 @@ impl shown_path(path: str) -> str {
     return path if rel.startswith(os.pardir) else rel;
 }
 
-impl claim_address(window: bool) -> Claim {
+impl claim_address(window: bool, at: str) -> tuple[Claim, str] {
     p = plan();
     told = env_name(p.app, "LISTEN");
     address: str = os.environ.get(DEV_LISTEN, "");
@@ -41,6 +41,8 @@ impl claim_address(window: bool) -> Claim {
             "for another.";
     } elif address != "" {
         elsewhere = f"To listen elsewhere, run `neojac dev {p.app}` with another --listen.";
+    } elif at != "" and not window {
+        address = at;
     } elif not window {
         address = os.environ.get(told, "");
         if address == "" {
@@ -52,7 +54,7 @@ impl claim_address(window: bool) -> Claim {
         address = "127.0.0.1:" + (address.rpartition(":")[2] if address != "" else "0");
     }
     try {
-        return transport().claim(address);
+        return (transport().claim(address), address);
     } except CannotListen as e {
         said = f"{p.app} can't listen on {address}: {e.reason}.";
         raise CannotStart(why=said if elsewhere == "" else f"{said} {elsewhere}");
@@ -68,21 +70,23 @@ impl open_data(callers: bool) {
             wrong.append(e);
         }
     }
-    store: dyn Store = bound("store");
-    try {
-        graph_open(store, StoreCodec(), host());
-    } except DataError as e {
-        if e.path == "" {
-            e.path = store.kept_as();
-        }
-        wrong.append(e);
-    }
-    try {
-        open_files();
-    } except DataError as e {
-        wrong.append(e);
-    }
     p = plan();
+    if not p.has_entry {
+        store: dyn Store = bound("store");
+        try {
+            graph_open(store, StoreCodec(), host());
+        } except DataError as e {
+            if e.path == "" {
+                e.path = store.kept_as();
+            }
+            wrong.append(e);
+        }
+        try {
+            open_files();
+        } except DataError as e {
+            wrong.append(e);
+        }
+    }
     for done in upgrades_made() {
         sys.stderr.write(f"{p.app}: {done}\n");
     }
@@ -295,15 +299,7 @@ impl dispatch(r: Request, caller: str, trusted: bool) -> Response {
         rest = r.path
             if g.base == "/"
             else r.path[len(g.base):] if len(r.path) > len(g.base) else "/";
-        if g.held {
-            return held_file(g.space, rest, g.headers, g.routes);
-        }
-        return static_file(
-            os.path.join(os.path.dirname(sys.executable), "pages", g.space),
-            rest,
-            g.headers,
-            g.routes,
-        );
+        return carried_file(g.space, rest, g.headers, g.routes);
     }
     return Response(status=404, ctype="text/plain", body=b"not found");
 }
@@ -353,38 +349,73 @@ impl start {
         store_in_turn(ThreadTurns());
         return;
     }
+    told = os.environ.pop(SERVES_WINDOW, "");
     if opened("jobs", lambda -> bool { return ran_job(); }) {
         sys.exit(0);
     }
+    if told != "" {
+        serve_window(told);
+    }
     if p.has_entry {
-        ready();
+        readied();
         return;
     }
-    win = p.window;
-    if win is not None {
-        w: Window = win;
-        window_host().run_asked(w.title, w.width, w.height, w.min_width, w.min_height);
+    if p.window is not None {
+        window_host().show("");
+        return;
     }
+    serve();
+}
+
+impl serve(at: str = "", listening: Callable[[str], None] | None = None) {
+    served(False, at, listening, None);
+}
+
+impl served(
+    window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
+) {
+    try {
+        serving(window, at, listening, again);
+    } except CannotStart as e {
+        sys.stderr.write(e.why + "\n");
+        sys.exit(1);
+    }
+}
+
+impl serving(
+    window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
+) {
+    p = plan();
+    if p.app == "" {
+        raise RuntimeError(
+            "serve() serves an app's endpoints and pages, and this program is no app's: `neojac "
+            "build <app>` builds an app's program",
+        );
+    }
+    if len(_serving) > 0 {
+        raise RuntimeError(f"{p.app} serves already: its program serves once");
+    }
+    _serving.append(True);
     refuse_unserved();
-    claim = claim_address(win is not None);
-    work = ready();
+    (claim, address) = claim_address(window, at);
+    work = readied();
     ticks: list[Tick] = [];
-    if win is not None {
-        wh = window_host();
+    if again is not None {
+        _again.append(again);
         ticks.append(
             Tick(
-                name="window",
+                name="arrangement",
                 every=0.5,
                 run=lambda {
-                    wh.watch();
                     if len(_relaunch) > 0 {
-                        wh.relaunch();
+                        _again[0]();
                     }
                 },
             ),
         );
     }
-    if win is None or len(p.spaces) > 0 {
+    if not window or len(p.spaces) > 0 {
+        set_aside(data_dir());
         open_data(True);
     }
     store_in_turn(ThreadTurns());
@@ -396,11 +427,52 @@ impl start {
         },
     );
     stopped_as_asked();
-    if win is not None {
-        transport().listen(claim, handle, ticks, window_host().open);
-    } else {
+    host = address.rpartition(":")[0];
+    if listening is None {
         transport().listen(claim, handle, ticks, None);
+        return;
     }
+    told: Callable[[str], None] = listening;
+    transport().listen(claim, handle, ticks, lambda (port: int) { told(f"{host}:{port}"); });
+}
+
+impl serve_window(told: str) {
+    (port, _mark, token) = told.partition(":");
+    link: any = None;
+    try {
+        link = socket.create_connection(("127.0.0.1", int(port)), 10.0);
+        link.sendall((token + "\n").encode("utf-8"));
+        link.settimeout(None);
+    } except OSError {
+        sys.exit(0);
+    } except ValueError {
+        sys.exit(0);
+    }
+    held: any = link;
+    threading.Thread(target=lambda { starter_gone(held); }, daemon=True).start();
+    served(
+        True,
+        "",
+        lambda (at: str) { told_window(held, "at " + at); },
+        lambda {
+            told_window(held, "again");
+            sys.exit(0);
+        },
+    );
+    sys.exit(0);
+}
+
+impl told_window(link: any, said: str) {
+    try {
+        link.sendall((said + "\n").encode("utf-8"));
+    } except OSError {}
+}
+
+impl starter_gone(link: any) {
+    try {
+        while len(link.recv(4096)) > 0 {}
+    } except OSError {}
+    transport().on_loop(lambda { sys.exit(0); });
 }
 
 impl stopped_as_asked {
@@ -414,10 +486,19 @@ impl stopped_as_asked {
 
 impl ready -> list[Scheduled] {
     p = plan();
-    set_aside(data_dir());
+    if len(p.hosted) > 0 {
+        set_aside(data_dir());
+    }
     work = scheduled() if len(p.spaces) > 0 else [];
     for h in p.hosted {
         work = work + space_host(h.host).start(h.space, space_code(h.space), p.spaces, in_process);
     }
     return work;
+}
+
+impl readied -> list[Scheduled] {
+    if len(_work) == 0 {
+        _work.append(ready());
+    }
+    return _work[0];
 }

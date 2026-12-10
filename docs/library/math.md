@@ -70,6 +70,20 @@ As CPython's: a domain error is `ValueError` (`math.log(0.0)` raises `expected a
 got 0.0`), a result too large is `OverflowError` (`math.exp(1000.0)` raises `math range error`),
 and `factorial(-1)` raises `ValueError: factorial() not defined for negative values`.
 
+## On a JavaScript host
+
+A node, a browser and a hermes space have `math` and `math.integer`: the constants and every
+function above but `erf`, `erfc`, `fma`, `prod` and `sumprod`, each of which is E1540 where it
+is used, as all of `cmath` is ([Hosts](../apps/hosts.md#node)). The results, the exceptions and their
+messages are the ones above, with two differences that are the host's:
+
+- **An `int` there is exact to 2**53 - 1** ([Numbers](../language/numbers.md)), so an integer
+  result overflows sooner: `math.factorial(19)` raises `OverflowError`, where natively
+  `factorial(20)` is the last that fits.
+- **What the C library works out natively is JavaScript's own there** (`sin`, `exp`, `log`,
+  `pow` and the like), and may differ from it in the last digit. `sqrt`, `fsum`, `hypot`,
+  `dist`, the functions of a float's bits and the integer functions give the same.
+
 ## Differences from CPython
 
 - **Integers are 64-bit.** An integer result past the range raises `OverflowError`:

@@ -242,19 +242,26 @@ iteration's own places (see [What crosses into a place](../accel/crossing.md),
 - what the body made itself.
 
 It may read anywhere in the lists lent `&` around it, read plain data, strs,
-tuples, enum members and `imm` bindings, call functions and methods (methods of
-shared objects that change nothing included), and make and drop strs, lists,
-dicts and objects of its own. Such a body fans out across the threads under
+tuples, enum members and `imm` bindings, call functions and methods, and make
+and drop strs, lists, dicts and objects of its own. A method called on an object
+the body made is that class's own, and is judged by its body. One called on any
+other object may be a deriving class's override of it, so it is one declared
+[`@reads`](decorators.md#the-facts), which every override of it is held to, or
+a method of a class that conforms to `Shared`; any other the program declares
+is E1332. A method the standard library declares is judged by its body, and
+those of the classes the program derives from its class. Such a body fans out across the threads under
 every memory profile:
 
 ```jac
 import from atomics { Atomic }
+import from jaclang.comptime { reads }
 
 obj Rect {
     has w: int = 0,
         h: int = 0;
 
-    def area -> int {
+    @reads
+    def area(self: &Rect) -> int {
         return self.w * self.h;
     }
 }
@@ -439,6 +446,7 @@ def collected(xs: &list[int]) -> list[int] {
 | `E1308` | the body reads outer state that is neither shared nor `imm`, or writes a place not its iteration's own |
 | `E1313` | `break`, `return` or `yield` leaves the body; an `else`; a step not a constant; a list not lent; a chunk bound to more than one name |
 | `E1330` | `&mut` over a list of scalars |
+| `E1332` | the body calls a method that may be overridden, on an object it did not make, and the method is neither `@reads` nor of a class that conforms to `Shared` |
 | `E1541` | a class conforming to `Shared` has a method that writes its fields or needs what the threads lack |
 
 ## Differences from Python

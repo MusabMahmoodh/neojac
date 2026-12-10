@@ -1,6 +1,6 @@
 ---
-description: What a compile-time value may be and compute (ints of any size, floats, strs, collections, structs of plain data), what the evaluator runs, how a value is read where code runs, and target(), bits(), signed() and sizeof() from jaclang.comptime.
-keywords: compile-time value, target, vector_bits, bits, signed, sizeof
+description: What a compile-time value may be and compute (ints of any size, floats, strs, bytes, collections, structs of plain data), what the evaluator runs, how a value is read where code runs, and target(), bits(), signed(), sizeof(), offsetof() and embed() from jaclang.comptime.
+keywords: compile-time value, target, vector_bits, bits, signed, sizeof, offsetof, embed
 ---
 # Compile-time values
 
@@ -17,6 +17,7 @@ a compile-time value becomes part of the running program.
 | `float` | `1 / 3`, `0.5`, `float(7)` |
 | `bool` | `True`, `1 == 1.0` |
 | `str` | `"neo" + "jac"` |
+| `bytes` | `b"\x7fELF"`, `b"\x00" * 16`, `embed("logo.bin")` |
 | `None` | `None` |
 | An enum member | `Color.GREEN` |
 | A struct of plain data | `Layout(rows=3, scale=0.25)` |
@@ -89,8 +90,8 @@ limited to what the compiler evaluates:
 | Evaluated | Not evaluated (E0108) |
 |---|---|
 | Arithmetic, comparison, `and`, `or`, `not`, bitwise operators on ints, and a conditional expression (`a if c else b`, its condition a `bool`) | A comprehension |
-| `+` of strs, lists and tuples; `*` of a str by an int | An f-string |
-| Indexing (`xs[0]`, `xs[-1]`, `d["k"]`, `s[0]`) | A slice (`xs[1:]`) |
+| `+` of strs, bytes, lists and tuples; `*` of a str, bytes, a list or a tuple by an int | An f-string |
+| Indexing (`xs[0]`, `xs[-1]`, `d["k"]`, `s[0]`, and `b[0]`, an int) | A slice (`xs[1:]`) |
 | `in` and `not in` on a list, tuple, set or dict, and of a str in a str | A chained comparison (`a < b < c`) |
 | `len`, `min`, `max`, `abs`, `round`, `int`, `float` | `str()`, `sum()`, `sorted()`, `divmod()` |
 | `list(...)`, `tuple(...)`, `range(...)` | Methods of strs and lists (`.upper()`, `.append()`) |
@@ -192,10 +193,10 @@ compile-time record with these fields.
 
 | Field | Value |
 |---|---|
-| `os` | `"darwin"`, `"linux"`, `"windows"` or `"wasi"` |
+| `os` | `"darwin"`, `"linux"`, `"windows"`, `"wasi"` or `"uefi"` |
 | `arch` | `"aarch64"`, `"x86_64"` or `"wasm32"` |
 | `device` | `"cpu"` |
-| `cpu` | The processor `--cpu` names (`"x86-64-v3"`, the machine's own for `native`), `""` for the platform's baseline |
+| `cpu` | The processor `--cpu` names (`"x86-64-v3"`, the machine's own for `native`), or the one jac.toml's [`[cpu]`](../reference/jac-toml.md#cpu) names for the architecture; `""` for the platform's baseline |
 | `vector_bits` | The widest vector that processor computes with in one register: 128 on the aarch64 and x86-64 baselines, 256 with AVX2 (`x86-64-v3`), 512 with AVX-512 (`x86-64-v4`), 0 on `wasm32` |
 
 A `comptime if` on it compiles only the branch it picks, so the other
@@ -297,6 +298,68 @@ with entry {
 
 The other compile-time helpers of `jaclang.comptime`, which read a type's
 fields and members, are on [Reflection](reflection.md).
+
+## offsetof()
+
+`offsetof(T, "field")`, from `jaclang.comptime`, is how many bytes into a value of `T` the
+field starts, as C's `offsetof` is: `T` a [struct](structs.md) or a C record, the field named
+by a compile-time `str`. It is a compile-time int, so an array's length and an
+[asm body](impl.md#asm-bodies)'s operand take it, where a field is read at its place in
+memory.
+
+```jac
+import from jaclang.comptime { offsetof, sizeof }
+
+struct Step {
+    has code: u16 = 0,
+        gain: f32 = 0.0,
+        next: u64 = 0;
+}
+
+comptime GAIN_AT: int = offsetof(Step, "gain");
+
+with entry {
+    print(offsetof(Step, "code"), GAIN_AT, offsetof(Step, "next"), sizeof(Step));
+}
+```
+
+```output
+0 4 8 16
+```
+
+A type that has no fields C lays out is an error (E1243), a field the type has not is E1030,
+and a bit-field, which starts at no byte, is E0108.
+
+## embed()
+
+`embed(path)`, from `jaclang.comptime`, is a file's bytes as the program is built: a
+compile-time `bytes`. The path is a compile-time `str`, read from the directory of the source
+file that names it. The file is an input of the build, as a source file is: a build after it
+changed is a new build.
+
+What a program does with the bytes is what it does with any compile-time bytes. Most often they
+are a global array's value, which puts them in the program's image with no code run to make
+them ([Arrays](../accel/arrays.md#data-in-the-image)). This program, saved as
+`main.jac`, holds its own source:
+
+```jac
+import from jaclang.comptime { embed }
+
+comptime SOURCE = embed("main.jac");
+comptime FIRST: int = SOURCE[0];
+
+glob text: array[u8, _] = embed("main.jac");
+
+with entry {
+    print(FIRST, text[0], text[1], text[2], len(text) == len(SOURCE));
+}
+```
+
+```output
+105 105 109 112 True
+```
+
+A file that cannot be read is an error (E0108, with the reason).
 
 ## What is rejected
 

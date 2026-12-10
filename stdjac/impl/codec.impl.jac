@@ -2,6 +2,10 @@ impl CodecError.__str__ -> str {
     return f"{self.path}: {self.detail}" if self.path != "" else self.detail;
 }
 
+impl EncodeError.__str__ -> str {
+    return self.detail;
+}
+
 impl encode[T](v: T) -> any {
     comptime if sendable(T) {
         return encode_sent[T](v);
@@ -62,6 +66,30 @@ impl encode_sent[T](v: T) -> any {
     } else {
         comptime assert False, "the codec has no JSON form for this type";
         raise CodecError(detail="no JSON form");
+    }
+}
+
+impl object_given(v: any) -> any {
+    if isinstance(v, dict) {
+        return v;
+    }
+    try {
+        taken: dict[str, any] = v;
+        return taken;
+    } except TypeError {
+        raise CodecError(detail=f"expected an object, got {v!r}");
+    }
+}
+
+impl list_given(v: any) -> any {
+    if isinstance(v, list) {
+        return v;
+    }
+    try {
+        taken: list[any] = v;
+        return taken;
+    } except TypeError {
+        raise CodecError(detail=f"expected a list, got {v!r}");
     }
 }
 
@@ -274,15 +302,38 @@ impl encode_object[T](v: T) -> any {
     if v is None {
         return None;
     }
-    if type(v) is not T {
-        raise CodecError(
-            detail=f"expected exactly the class its type names, got a {type(v).__name__}"
-        );
+    if type(v) is T {
+        return encode_fields[T](v);
     }
+    comptime for S in subclasses(T) {
+        if type(v) is S {
+            comptime if coded(S, []) {
+                return encode_as[S](v);
+            } else {
+                raise EncodeError(
+                    detail=f"a {S.__name__}, held as the {T.__name__} it derives from, is not "
+                        f"sendable",
+                );
+            }
+        }
+    }
+    raise EncodeError(
+        detail=f"a {type(v).__name__}, held as a {T.__name__}, is of no class the program declares"
+    );
+}
+
+impl encode_fields[T](v: T) -> dict[str, any] {
     d: dict[str, any] = {};
     comptime for f in fields(T) {
         d[f.name] = encode[f.type](get_field(v, f.name));
     }
+    return d;
+}
+
+impl encode_as[S](v: any) -> dict[str, any] {
+    held: S = v;
+    d = encode_fields[S](held);
+    d["__jac"] = S.__name__;
     return d;
 }
 
@@ -304,9 +355,7 @@ impl encode_array[T](v: T) -> list[any] {
 }
 
 impl decode_complex(v: any) -> complex {
-    if not isinstance(v, list) {
-        raise CodecError(detail=f"expected a list, got {v!r}");
-    }
+    v = list_given(v);
     items: list[any] = v;
     if len(items) != 2 {
         raise CodecError(detail=f"expected 2 items, got {len(items)}");
@@ -325,9 +374,7 @@ impl decode_complex(v: any) -> complex {
 impl decode_array[T](v: any) -> T {
     comptime E = type_args(T)[0];
     out = restore(T);
-    if not isinstance(v, list) {
-        raise CodecError(detail=f"expected a list, got {v!r}");
-    }
+    v = list_given(v);
     items: list[any] = v;
     if len(items) != len(out) {
         raise CodecError(detail=f"expected {len(out)} items, got {len(items)}");
@@ -344,9 +391,7 @@ impl decode_array[T](v: any) -> T {
 
 impl decode_items[T](v: any) -> T {
     comptime E = type_args(T)[0];
-    if not isinstance(v, list) {
-        raise CodecError(detail=f"expected a list, got {v!r}");
-    }
+    v = list_given(v);
     items: list[any] = v;
     comptime if kind(T) == Kind.LIST {
         out: T = [];
@@ -372,9 +417,7 @@ impl decode_items[T](v: any) -> T {
 }
 
 impl decode_tuple[T](v: any) -> T {
-    if not isinstance(v, list) {
-        raise CodecError(detail=f"expected a list, got {v!r}");
-    }
+    v = list_given(v);
     items: list[any] = v;
     parts: list[any] = [];
     comptime if variadic(T) {
@@ -412,14 +455,63 @@ impl variadic(t: any) -> bool {
     return t == tuple[e, ...];
 }
 
+impl among(t: any, seen: list[any]) -> bool {
+    for s in seen {
+        if s == t {
+            return True;
+        }
+    }
+    return False;
+}
+
+impl coded(t: any, seen: list[any]) -> bool {
+    if not sendable(t) {
+        return False;
+    }
+    k = kind(t);
+    if k == Kind.UNION {
+        args = type_args(t);
+        if len(args) != 2 or (kind(args[0]) != Kind.NONE and kind(args[1]) != Kind.NONE) {
+            return False;
+        }
+        return coded(args[0], seen) and coded(args[1], seen);
+    }
+    if k == Kind.LIST or k == Kind.SET or k == Kind.TUPLE or k == Kind.DICT or k == Kind.ARRAY {
+        for a in type_args(t) {
+            if not coded(a, seen) {
+                return False;
+            }
+        }
+        return True;
+    }
+    if k == Kind.OBJ or k == Kind.WALKER or k == Kind.NODE or k == Kind.EDGE or k == Kind.STRUCT {
+        if among(t, seen) {
+            return True;
+        }
+        for f in fields(t) {
+            if not coded(f.type, seen + [t]) {
+                return False;
+            }
+        }
+        return True;
+    }
+    return k == Kind.INT
+        or k == Kind.FLOAT
+        or k == Kind.STR
+        or k == Kind.BOOL
+        or k == Kind.NONE
+        or k == Kind.ENUM
+        or k == Kind.BYTES
+        or k == Kind.BYTEARRAY
+        or k == Kind.COMPLEX;
+}
+
 impl decode_dict[T](v: any) -> T {
     comptime K = type_args(T)[0];
     comptime V = type_args(T)[1];
     d: T = {};
     comptime if kind(K) == Kind.STR {
-        if not isinstance(v, dict) {
-            raise CodecError(detail=f"expected an object, got {v!r}");
-        }
+        v = object_given(v);
         src: dict[any, any] = v;
         for (key, x) in src.items() {
             if not isinstance(key, str) {
@@ -458,10 +550,33 @@ impl decode_object[T](v: any) -> T {
     if v is None {
         return None;
     }
-    if not isinstance(v, dict) {
-        raise CodecError(detail=f"expected an object, got {v!r}");
-    }
+    v = object_given(v);
     src: dict[str, any] = v;
+    comptime if len(subclasses(T)) > 0 {
+        comptime for A in subclasses(T) {
+            comptime for B in subclasses(T) {
+                comptime assert A == B
+                    or A.__name__
+                        != B.__name__, "two classes of one name derive from a class whose values "
+                    "cross: an object is sent with its class's name, which must name one class "
+                    "among those that derive from its type";
+            }
+        }
+        named: any = src.get("__jac", None);
+        if isinstance(named, str) {
+            comptime for S in subclasses(T) {
+                comptime if coded(S, []) {
+                    if named == S.__name__ {
+                        return decode_fields[S](src);
+                    }
+                }
+            }
+        }
+    }
+    return decode_fields[T](src);
+}
+
+impl decode_fields[T](src: dict[str, any]) -> T {
     o = restore(T);
     comptime for f in fields(T) {
         comptime if f.has_default {
@@ -487,9 +602,7 @@ impl decode_object[T](v: any) -> T {
 }
 
 impl decode_struct[T](v: any) -> T {
-    if not isinstance(v, dict) {
-        raise CodecError(detail=f"expected an object, got {v!r}");
-    }
+    v = object_given(v);
     src: dict[str, any] = v;
     o = restore(T);
     comptime for f in fields(T) {
@@ -605,11 +718,27 @@ impl each_held[T, F](v: T, found: Callable[[F], None]) {
             if v is None {
                 return;
             }
+            comptime if len(subclasses(T)) > 0 {
+                if type(v) is not T {
+                    comptime for S in subclasses(T) {
+                        if type(v) is S {
+                            held_as[S, F](v, found);
+                            return;
+                        }
+                    }
+                    return;
+                }
+            }
             comptime for f in fields(T) {
                 each_held[f.type, F](get_field(v, f.name), found);
             }
         }
     }
+}
+
+impl held_as[S, F](v: any, found: Callable[[F], None]) {
+    held: S = v;
+    each_held[S, F](held, found);
 }
 
 impl each_sent[T, F](v: T, sent: any, found: Callable[[F, dict[str, any]], None]) {
@@ -698,12 +827,29 @@ impl each_sent[T, F](v: T, sent: any, found: Callable[[F, dict[str, any]], None]
                 }
             }
         } else {
-            if v is not None and isinstance(sent, dict) {
-                fields_sent: dict[str, any] = sent;
-                comptime for f in fields(T) {
-                    each_sent[f.type, F](get_field(v, f.name), fields_sent[f.name], found);
+            if v is None or not isinstance(sent, dict) {
+                return;
+            }
+            comptime if len(subclasses(T)) > 0 {
+                if type(v) is not T {
+                    comptime for S in subclasses(T) {
+                        if type(v) is S {
+                            sent_as[S, F](v, sent, found);
+                            return;
+                        }
+                    }
+                    return;
                 }
+            }
+            fields_sent: dict[str, any] = sent;
+            comptime for f in fields(T) {
+                each_sent[f.type, F](get_field(v, f.name), fields_sent[f.name], found);
             }
         }
     }
+}
+
+impl sent_as[S, F](v: any, sent: any, found: Callable[[F, dict[str, any]], None]) {
+    held: S = v;
+    each_sent[S, F](held, sent, found);
 }
