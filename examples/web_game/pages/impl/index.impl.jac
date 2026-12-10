@@ -64,7 +64,7 @@ impl page -> JsxPage {
                 w.advance(held["ArrowLeft"], held["ArrowRight"], dt);
                 if w.over {
                     beep(audio, 220.0);
-                    js_promise(finish(w.score));
+                    asyncio.create_task(finish(w.score));
                 }
             }
             draw(ctx, w);
@@ -78,8 +78,7 @@ impl page -> JsxPage {
                 "blocks": [b.x for b in world.current.blocks],
             };
         };
-        api: list[tuple[str, any]] = [("start", restart), ("state", state)];
-        js_set_item(window, "game", Object.fromEntries(api));
+        window.game = {"start": restart, "state": state};
         stop.current = new(AbortController);
         window.addEventListener(
             "keydown", lambda (e: any) { key(e, True); }, {"signal": stop.current.signal}
@@ -111,7 +110,7 @@ impl page -> JsxPage {
 impl seed_from_url -> int {
     s: any = new(URLSearchParams, window.location.search).get("seed");
     if s is None or s is JsNull or not new(RegExp, "^[0-9]{1,9}$").test(s) {
-        return Math.floor(Math.random() * 1000000.0);
+        return int(Math.random() * 1000000.0);
     }
     return parseInt(s);
 }

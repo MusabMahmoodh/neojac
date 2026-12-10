@@ -22,7 +22,7 @@ does not carry it) is these steps as one app of about 300 lines. Copy it and ren
 ## Before you start
 
 ```sh
-neojac docs apps/browser-js    # JavaScript from Jac: objects, window, promises, js_promise, frames
+neojac docs apps/browser-js    # the browser from Jac: window, math, asyncio, frames, JsNull
 neojac docs apps/pages         # pages, sign_in, @jac/runtime
 neojac docs component          # has, effects, Ref
 neojac docs apps/data          # root, root.shared, allroots()
@@ -32,9 +32,10 @@ neojac docs apps/data          # root, root.shared, allroots()
   characters, art and levels.
 - **The `dom` ui plugin needs no npm package.** `[spaces.site.ui] plugin = "dom"` in `jac.toml`,
   and the page is checked and built with nothing installed.
-- **JavaScript's names are there by name** in a browser space: `window`, `document`, `Math`,
-  `requestAnimationFrame`, `AudioContext`, `URLSearchParams`. The standard library's `math` is
-  not (E1540): use `Math.floor`, `Math.random`.
+- **The browser is a library the page calls.** Its names are there by name in a browser space:
+  `window`, `document`, `requestAnimationFrame`, `AudioContext`, `URLSearchParams`. The module's
+  own values, numbers and waiting stay Jac's: `math.floor`, `asyncio.sleep`,
+  `asyncio.create_task`, and a dict handed to the browser is a plain object there.
 
 ## Steps
 
@@ -112,7 +113,7 @@ async can with entry {
         if not w.over {
             w.advance(held["ArrowLeft"], held["ArrowRight"], dt);
             if w.over {
-                js_promise(finish(w.score));
+                asyncio.create_task(finish(w.score));
             }
         }
         draw(ctx, w);
@@ -183,23 +184,24 @@ the text is tested first.
 impl seed_from_url -> int {
     s: any = new(URLSearchParams, window.location.search).get("seed");
     if s is None or s is JsNull or not new(RegExp, "^[0-9]{1,9}$").test(s) {
-        return Math.floor(Math.random() * 1000000.0);
+        return int(Math.random() * 1000000.0);
     }
     return parseInt(s);
 }
 ```
 
-Give a test an object of functions on `window`. A dict set as a property stays a Jac dict that
-JavaScript sees as `{}`: make the object with `Object.fromEntries`, and return dicts from its
-functions, which cross as plain objects.
+`random` is the native runtime's (E1540 in a browser space), so the seed comes from the browser's
+`Math.random()`. A seed in the URL makes a run repeatable, which the tests use.
+
+Give a test an object of functions on `window`. A dict handed to the browser is a plain object
+there, as an argument, a return or a property set on `window`.
 
 <!-- example: not checked: one module of a project -->
 ```jac
 state = lambda -> dict[str, any] {
     return {"score": world[0].score, "over": world[0].over};
 };
-api: list[tuple[str, any]] = [("start", restart), ("state", state)];
-js_set_item(window, "game", Object.fromEntries(api));
+window.game = {"start": restart, "state": state};
 ```
 
 A Playwright test then waits for `window.game`, presses keys with `page.keyboard`, and reads
@@ -211,7 +213,7 @@ asking who is signed in, not an error of the game.
 `sign_in()` from `@jac/runtime` shows the sign-in form of the app's `auth` plugin (`accounts`,
 which needs no setting) and gives whether the player signed in; `signed_in_as()` gives their
 name, or `""`. A crossing is awaited, so it runs in an `async def` of the page. The frame callback
-awaits nothing: it hands the coroutine to JavaScript with `js_promise`.
+awaits nothing, so it starts the coroutine with `asyncio.create_task`, as a native program would.
 
 <!-- example: not checked: one module of a project -->
 ```jac
@@ -229,7 +231,7 @@ async def finish(score: int) {
 }
 ```
 
-and in the frame, as the game ends: `js_promise(finish(w.score));`. `RemoteRejected` is a session
+and in the frame, as the game ends: `asyncio.create_task(finish(w.score));`. `RemoteRejected` is a session
 that has ended: the page signs out. A player who signs in after a game ends has its score sent
 then: `enter` calls `finish(last)` once `sign_in()` gives `True`.
 
@@ -292,10 +294,9 @@ curl http://127.0.0.1:8080/healthz       # ok
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| E1540 `'floor' of math needs the native runtime's own definitions` | `math` in a browser space | `Math.floor(x)` |
-| E1278 | An `async def`'s coroutine dropped in a callback | `js_promise(f(x));` |
-| A callback typed `any` never runs | Its coroutine is dropped and nothing reports it | Type it `Callable[[int], Coroutine[any, any, None]]`, or `js_promise(...)` |
-| `window.game.state()` gives `{}` | A dict set as a property of a JavaScript object | `Object.fromEntries(pairs)`, or a function that returns the dict |
+| E1540 on `random` or `time` | The native runtime's modules in a browser space | The browser's own: `Math.random()`, `Date.now()`, `performance.now()` |
+| E1278 | An `async def`'s coroutine dropped in a callback | `asyncio.create_task(f(x));` |
+| A callback typed `any` never runs | Its coroutine is dropped and nothing reports it | Type it `Callable[[int], Coroutine[any, any, None]]` |
 | The page never renders, a 404 for `@jac/lib/jsx.js` | A `Ref(...)` made as a local in an effect | A `has` field of type `Ref[any]` |
 | E1182 | A type an endpoint returns is not wired to the page | Add it to the wire: `svc ++> pages.index { Row, board }` |
 | E1210 | The page calls an untagged server function | Tag it `:pub` or `:prot` |
