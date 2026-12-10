@@ -137,6 +137,8 @@ Neojac [<folder>]...
   folder that is to become one, which the chooser can make. Dismissing the chooser ends the app.
 - **A folder it is given is opened,** each in a window: a folder opened with Neojac from a file
   manager, and one dropped on the app's icon.
+- **A folder dropped on one of its windows is opened,** in a window of its own, and the project
+  the window shows stays. A file that is dropped opens the folder it is in.
 - **One Neojac runs for a user.** A second start, and `neojac code --window`, find the one that
   is running, hand it what they were asked to open and end; the one that is running opens a
   window for it, or brings forward the window that shows it. A start with nothing to open
@@ -232,8 +234,13 @@ is, and the projects it opened last. A neojac built from source tells nothing.
   by default is left as it is. The app's uninstaller removes it
   ([Install](../start/install.md#the-app-on-windows)). A folder dropped on `Neojac.exe` is
   opened.
-- **On macOS** a folder is opened from the app's File menu; the Finder's Open With, a folder
-  dropped on the app's icon and the Dock's menu are not there yet.
+- **On Windows its recent projects are in its jump list,** under Recent: the menu of its button
+  in the taskbar, and of its entry in Start. One you take out of the list stays out, and where
+  you have turned recently opened items off Windows shows none.
+- **On macOS the app says it opens folders,** as one of the apps that can and never as the one
+  that does by default: the Finder offers Neojac under Open With for a folder, and a folder
+  dropped on the app's icon in the Dock is opened. Its recent projects are in the menu of its
+  icon in the Dock, and under Recent Items in the Apple menu.
 
 ### What the app keeps
 
