@@ -36,7 +36,51 @@ neojac fmt .
 
 A project is built by its apps: its `archwire.jac` declares the app `shop`, whose space starts at `main`, and a module of the project is not built by its path ([build](build.md#a-module-of-a-project)).
 
-A project is kept in a git repository, which neojac's own commands read: `neojac git init` at the root makes one, with the git neojac carries, and every command warns of a project that is in none ([git](git.md#every-project-is-a-repository)).
+A project is kept in a git repository, which neojac's own commands read: [`neojac create`](#making-a-project-neojac-create) makes the project one, `neojac git init` at the root makes one of a project that is in none, with the git neojac carries, and every command warns of a project that is in none ([git](git.md#every-project-is-a-repository)).
+
+## Making a project: neojac create
+
+```sh
+neojac create shelf        # the project shelf, in ./shelf
+cd shelf
+neojac run shelf
+```
+
+```text
+wrote jac.toml, archwire.jac, main.jac and .gitignore in shelf
+made it a git repository, with its first commit: 3f2a1bc Start shelf
+`neojac run shelf` runs it, from shelf
+```
+
+`neojac create <directory>` makes the project the directory is named for, and makes the directory if it is not there. `neojac create` alone makes the project of the directory it is run in. It is always the same project, the smallest that builds and runs:
+
+| File | What it holds |
+|---|---|
+| `jac.toml` | `[project]` with the project's name |
+| `archwire.jac` | One layer that holds `main`, one native space whose entry is `main`, and the app that runs it. The three have the project's name |
+| `main.jac` | A `with entry` that prints a line |
+| `.gitignore` | `.jac/` and `dist/`, which neojac writes ([below](#what-neojac-writes)). One that is there keeps its lines, and gains these |
+
+The app is built and run by the project's name (`neojac run shelf`), so the name is letters, digits and `_`, and begins with no digit: `my-shelf` is refused.
+
+**The project is a git repository from the start.** A directory in no repository is made one, on the branch `init.defaultBranch` names (`main` where nothing does), and the files are its first commit, `Start shelf`. A commit says who made it:
+
+- Where git has a name and an email for you (`user.name` and `user.email`, or git's own environment variables), the commit is by them.
+- Where it has none and `create` is run on a terminal, it asks for them, and keeps what you answer in git's settings for your account (`neojac git config --global --list` prints them). They are asked for once on a machine: every later commit, by neojac or by any git, finds them.
+- Where it has none and there is no terminal to ask at (a script, an agent), it makes nothing and says the two commands that set them:
+
+```text
+neojac: create: a project's first commit says who made it, and git has no name and email for you on this machine. Set them, and run it again:
+
+  neojac git config --global user.name "<your name>"
+  neojac git config --global user.email "<your email>"
+```
+
+**In a repository that is there already** (a directory of a monorepo, a repository cloned empty), it writes the files, makes no second repository and no commit, and names the repository that has them to commit.
+
+**It makes a project where there is none.** A directory that has a `jac.toml` is a project already, and one that holds source files (Jac, Python, JavaScript or TypeScript, Rust, C or C++) is refused too, with nothing written: [`neojac absorb`](packages.md#taking-in-a-repository-neojac-absorb) takes a repository into a project by its manifests. What stands in the directory that is no source (a README, a license) is left as it is, and is in the first commit.
+
+**The page of [`neojac code`](code.md#what-it-opens) makes one the same way,** from New project under the project's name: the same files, the same repository and first commit, and the same refusals, asked for in a dialog that also asks for the name and the email git lacks.
 
 ## The project's root
 

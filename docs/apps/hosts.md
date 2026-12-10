@@ -1,5 +1,5 @@
 ---
-description: What each host runs, reaches and refuses - native, browser, wasm, node, cpython and hermes spaces, desktop apps in a window with their arrangements and local users, and phone apps - and the artifact each makes.
+description: What each host runs, reaches and refuses - native, bare, browser, wasm, node, cpython and hermes spaces, desktop apps in a window with their arrangements and local users, and phone apps - and the artifact each makes.
 keywords: host, hosts, native space, wasm, wasm space, node space, cpython space, hermes space, desktop app, phone app, apps.window, @jac/mobui, @jac/wasm_host, JAC_<SPACE>_CODE, local users, local user
 ---
 # Hosts
@@ -7,11 +7,12 @@ keywords: host, hosts, native space, wasm, wasm space, node space, cpython space
 A space's host, written after its name in the archwire (`space api: native { ... }`), says what
 its code is compiled to and where it runs ([the archwire](archwire.md), `neojac docs graph spaces`).
 The language is the same on every host; what a host provides around it, and what it cannot run
-yet, differs. A host is one of six words; any other is E1226.
+yet, differs. A host is one of seven words; any other is E1226.
 
 | Host | Compiled to | Runs | Its `ui` plugin |
 |---|---|---|---|
 | `native` | Machine code, through LLVM | The app's own process | It has none |
+| `bare` | Machine code, through LLVM, with no runtime and no C library | By itself: a static Linux executable, or a UEFI application a machine's firmware starts | It has none |
 | `browser` | ES modules, bundled | A browser tab, or a desktop app's window | `react`, unless `jac.toml` names another |
 | `wasm` | A WebAssembly module | Inside a page of a browser space | It has none |
 | `node` | ES modules | Node: its own process, or a native app's | `none` |
@@ -27,9 +28,85 @@ A native space is compiled as any neojac program is. It reaches C libraries, Pyt
 through CPython embedded in the program, and npm packages through Node embedded in the program
 (see the interop pages: `neojac docs search interop`).
 
-An app whose native spaces have no `entry` serves them ([Serving a space](server.md)); one whose
-space has an `entry` is a program that runs that module's `with entry` code and ends. Several
-native spaces in one app are one program, and the calls between them are ordinary calls.
+An app's program is its native space's `entry`: that module's `with entry` code runs, and the
+program ends when it does. Serving the app and showing it in a window are things that code does,
+by calling `serve()` and `show()` ([below](#an-apps-program)). An app whose native spaces have no
+`entry` has the entry its declaration implies: it serves them ([Serving a space](server.md)), or,
+when it runs a browser space, shows that space in a window ([Desktop apps](#desktop-apps)).
+Several native spaces in one app are one program, and the calls between them are ordinary calls.
+
+### An app's program
+
+`serve` and `show` are imported from `stdjac`. A program that never calls either is an ordinary
+run of a program: it opens none of the app's data, listens on no address and writes nothing.
+
+`archwire.jac`:
+
+<!-- example: not checked: an archwire is one file of a project -->
+```jac
+graph layers {
+    layer all { *; }
+}
+
+graph spaces {
+    space tool: native { entry tool; svc; }
+    space site: browser { entry web; pages.*; }
+
+    app tool { run tool; serve site; }
+}
+```
+
+`tool.jac`:
+
+<!-- example: not checked: it is one module of an app's program -->
+```jac
+import sys;
+import from stdjac { serve, show }
+
+with entry {
+    asked = sys.argv[1:len(sys.argv)];
+    if asked == ["serve"] {
+        serve("127.0.0.1:0", lambda (at: str) { print(f"open http://{at}/", flush=True); });
+    } elif asked == ["window"] {
+        show();
+    } else {
+        print(count_notes());
+    }
+}
+```
+
+`tool` with no arguments prints and ends; `tool serve` serves the app's endpoints (the `:pub`
+functions of `svc`) and its page, and says where; `tool window` shows the page in a window.
+
+| Call | Does | Returns |
+|---|---|---|
+| `serve(at: str = "", listening: Callable[[str], None] \| None = None)` | Serves the app as an app with no `entry` serves: its spaces' endpoints, its routes, its pages, signing in, its scheduled functions ([Serving a space](server.md)). `at` is where it listens, a host and a port (`127.0.0.1:0` for a free port); with none, the app's own address, `JAC_<APP>_LISTEN`, else `127.0.0.1:8000`. Under `neojac dev`, where `neojac dev` says, whatever `at` is | Never: the program serves until it is stopped. `listening` is called with the address it listens at, its port chosen (`127.0.0.1:52711`), once it listens and before it answers a call |
+| `show(path: str = "")` | Shows the app's page in a window ([Desktop apps](#desktop-apps)), served by a second run of the program, its server, which ends with it. `path` is the page's path from `/`, which may carry a query and a `#fragment`; with none, the page of the browser space the app runs, else of the first it serves | When the window is closed, its server ended |
+
+- **When it cannot.** `serve()` that cannot listen at its address, or cannot open the app's data,
+  says why and ends the program with status 1, as an app with no `entry` does. `show()` where no
+  window can be shown says `this app's window cannot be shown:` with the reason, and ends the
+  program with status 1.
+- **What the program keeps.** A program with an `entry` keeps no graph and no files, whether or
+  not it serves: its graph is its run's, in memory, and each signed-in caller's `root` is a root
+  of their own for as long as the program runs ([An app's data](data.md)). Signing in is the
+  project's `auth` plugin's, which `serve()` opens; the standard `accounts` keeps its accounts in
+  the app's data directory. An app whose graph is kept has no `entry`.
+- **The server is the program again.** `show()` starts the program a second time, with the same
+  arguments, as its window's server; that run does not run the entry's code, so what the code did
+  before `show()` is not the server's. The cpython and node spaces the app runs start in both.
+- **Once.** A program serves once and shows its window once: a second `serve()` or `show()` raises
+  `RuntimeError`, as does either in a program that is no app's.
+- **An app that imports `show` and has no page to show** is E2356.
+- `show` is a native space's; in a cpython space it is E5090, as `serve` and `show` are in a node
+  or wasm space.
+
+## bare
+
+A bare space is a program of its own code and nothing else: no runtime, no C library, no heap. It
+has an `entry`, it is the one space its app runs, and nothing in it is called from another space.
+What it may use, what its entry is given, and how it is built for Linux and for UEFI are on
+[Bare programs](bare.md).
 
 ## browser
 
@@ -428,17 +505,20 @@ standard `none`, refuses JSX (E5178).
 A node space may call another space's stream, and reads it with `async for`
 ([Crossings](crossings.md#calling-a-stream)).
 
-A node space has its own small standard library: `sys`, `copy`, and parts of `io` and `struct`.
-What else a native program imports by Python's names (`json`, `math`, `os`, `os.path`, `re`,
-`time`, `random`, `datetime`, `collections`, `itertools`, `hashlib`, `base64`, `binascii`, ...)
-is defined by the native runtime, and each use of it is E1540 (`'match' of re needs the native
-runtime's own definitions, which a node space does not provide`). Use Node's modules
-(`node:path`, `node:os`, `node:crypto`) or npm packages there instead.
+A node space has its own small standard library, as a browser and a hermes space have: `sys`,
+`copy`, `math`, and parts of `asyncio`, `io` and `struct`. What else a native program imports by
+Python's names (`json`, `os`, `os.path`, `re`, `time`, `random`, `datetime`, `collections`,
+`itertools`, `hashlib`, `base64`, `binascii`, ...) is defined by the native runtime, and each use
+of it is E1540 (`'match' of re needs the native runtime's own definitions, which a node space
+does not provide`). Use Node's modules (`node:path`, `node:os`, `node:crypto`) or npm packages
+there instead, and in a page the browser's own ([JavaScript in a browser space](browser-js.md)).
 
-| Module | Works in a node space | Refused (E1540) |
+| Module | Works on a JavaScript host | Refused (E1540) |
 |---|---|---|
 | `sys` | `sys.platform`, `sys.argv`, ... | |
 | `copy` | `copy`, `deepcopy` | |
+| `math`, `math.integer` | The constants and every function but those refused, with native code's results and errors ([math](../library/math.md)) | `erf`, `erfc`, `fma`, `prod`, `sumprod`; `cmath` |
+| `asyncio` | `sleep`, `create_task`, `gather` (`return_exceptions=`), on the host's own event loop. A task is awaited for what its coroutine gives | `run`, a task's methods (`cancel`, `done`, `result`) and everything else: a module's code awaits directly ([Async](../language/async.md#module-code-that-awaits)) |
 | `struct` | `pack`, `unpack`, `calcsize` | `unpack_from`, `pack_into`, `iter_unpack`, `Struct` |
 | `io` | `StringIO`, `BytesIO`; a class deriving from `io.TextIOBase` that defines `write` | A method such a class inherits (`writelines`) |
 
@@ -500,7 +580,7 @@ module as Python source.
 
 An app that runs a cpython space alone is `dist/<app>/`: the launcher `dist/<app>/<app>`, and
 beside it `dist/<app>/@app/`, which holds the code (`@app/py/`, `@app/__main__.py`), CPython
-(`@app/python3.15`) and its home (the standard library compressed in `@app/lib/python315.zip`,
+(`@app/python3.15`, with the library it is, `libneojac-python`, beside it) and its home (the standard library compressed in `@app/lib/python315.zip`,
 the project's packages in `@app/lib/python3.15/site-packages`). On Windows the home is laid out as
 CPython's is there: `@app/python315.zip`, and the packages in `@app/Lib/site-packages`.
 
@@ -537,8 +617,8 @@ graph spaces {
 - **The node space answers one call at a time.** Node runs on the thread that started it, the
   program's first, which in a serving app is the server's loop. A call of the node space from
   another thread (an endpoint's call has a thread of its own) is made by the loop for it, and the
-  calling thread waits for the answer. In a program with an `entry`, which has no loop, a call of
-  the node space from any thread but the first raises `RuntimeError`.
+  calling thread waits for the answer. In a program with an `entry`, which has no loop until it
+  calls `serve()`, a call of the node space from any thread but the first raises `RuntimeError`.
 - The cpython space keeps its graph in a store of its own, under the app's data directory
   ([An app's data](data.md)). Its scheduled functions run on the app's loop, and its jobs in
   copies of the app's program.
@@ -621,13 +701,22 @@ width = 900
 height = 600
 ```
 
-- The program serves the space's bundle on a loopback port only it knows, and shows it in a
-  window. The pages' calls go through that port to the spaces the app reaches, as a served app
+- Its program is `show()` ([An app's program](#an-apps-program)). The process that was started
+  is the window: the one the Dock and the taskbar hold. Before it shows the window it starts the
+  program again as its server, which serves the space's bundle on a loopback port only the two
+  know. The pages' calls go through that port to the spaces the app reaches, as a served app
   forwards them ([Crossings](crossings.md)). An app that runs no native space signs its user in
   with the first space it reaches.
-- The app ends when its window closes, with status 0. Where the window cannot be shown, the app
-  says why and ends with status 1.
-- Its artifact is `dist/<app>-<platform>/`: the program and `pages/<space>/`.
+- The app ends when its window closes, with status 0, and its server with it. The server ends
+  whenever the window's process does, however it ended, killed included.
+- When the server ends first, the window's process ends too, with status 0 if the server's was 0
+  and 1 otherwise, and says `<app>: its server was stopped by signal <n>` for a server a signal
+  stopped, and `<app>: its server ended with status <n>` for any other status but 1, with which
+  the server has said why itself.
+- Where the window cannot be shown, the app says why and ends with status 1.
+- Its build is what its platform installs: a Debian package, a setup program or a disk image in
+  `dist/`, of its program with its pages inside it ([Installing a desktop app](installing.md)).
+  `neojac run` and `neojac dev` run the program itself.
 
 `[apps.<app>.window]`:
 
@@ -638,9 +727,11 @@ height = 600
 | `min_width`, `min_height` | 640, 480 |
 
 The window is the platform's own web view, shown with the
-[`webwindow`](../library/webwindow.md) module: WKWebView on macOS, WebKitGTK 4.1 on Linux, WebView2 on Windows. On
-macOS the app has its icon in the Dock and its own menu bar while it runs, and quitting it there
-closes the window. Where the window cannot be shown the app says
+[`webwindow`](../library/webwindow.md) module: WKWebView on macOS, WebKitGTK 4.1 on Linux, WebView2 on Windows. It
+has that module's standard menus (Edit, View and Window), in the menu bar on macOS, where the app
+also has its icon in the Dock and quitting it closes the window, and in a bar of its own on Linux
+and Windows. It opens where it was and as large as it was when the app was last closed
+([webwindow](../library/webwindow.md#where-a-window-was)). Where the window cannot be shown the app says
 `this app's window cannot be shown:` with the reason, and ends with status 1:
 
 | Platform | Reasons |
@@ -692,9 +783,10 @@ local_users = true
   ([An app's data](data.md)).
 - A page asks which arrangement it is in with `jacArrangement()`, and chooses one with
   `jacUseArrangement(name)`, from `"@jac/runtime"` ([Pages](pages.md#the-apps-arrangement)).
-- When one is chosen, the window closes and the program starts again in its own place, with the
-  same process id, as that arrangement. The choice is kept in the data directory, so the app
-  starts as it the next time too. The page is signed in to no one after the change.
+- When one is chosen, the window closes and the program starts again in its own place as that
+  arrangement: with the same process id on Linux and macOS, and on Windows, which has no such
+  call, as a new process. The choice is kept in the data directory, so the app starts as it the
+  next time too. The page is signed in to no one after the change.
 
 ### Local users
 
@@ -732,6 +824,7 @@ defect.
 | `node`, `browser`, `hermes` | A dict whose keys change under a loop over it, its size the same, is walked as JavaScript walks a `Map`: on, past a removed key and through an added one, where native code raises `dictionary keys changed during iteration` for a key removed from the middle. A change of size raises `dictionary changed size during iteration`, as on every host |
 | `node`, `browser`, `hermes` | A whole float held in an `any` is an int: `a: any = 2.0` prints `2`, `-0.0` prints `0`, and `[1, "two", 3.0]` of anys prints `[1, 'two', 3]`. A `float`-typed value prints as natively (`2.0`) |
 | `node`, `browser`, `hermes` | An `int` is a JavaScript number ([Numbers](../language/numbers.md)) |
+| `node`, `browser`, `hermes` | What `math` asks the C library for natively (`sin`, `exp`, `log`, `pow` and the like) is JavaScript's own there, and a result may differ from native code's in its last digit. `sqrt`, the functions of a float's bits (`frexp`, `nextafter`, `ulp`), `fsum`, `hypot` and the integer functions give the same |
 | `node`, `browser`, `hermes` | A `str` is JavaScript's UTF-16 text, which cannot hold a surrogate pair apart: a str literal that holds one, `"\ud83d\udc4d"`, two code points natively and on cpython as in Python, is refused (E5221), and two surrogates joined as the program runs (`chr(0xd83d) + chr(0xdc4d)`) are the one character they stand for, `"\U0001f44d"`, of length 1 ([Strings](../language/strings.md#str)). A lone surrogate is held as on every host: its `repr` escapes it (`'\ud83d'`), and encoding it raises `UnicodeEncodeError` but under `surrogatepass`. `neojac port` refuses a Python literal that holds a surrogate pair in a module of these hosts (E4005), and writes a lone one with its escape |
 | `browser`, `hermes` | A `File` holds what the page has, and is sent when a call carries it: `File(source)` takes a `Blob` or bytes, and `read()` is awaited ([Files](files.md#in-a-page)) |
 | Every host but native and wasm | Owners, borrows and memory regions are checked, then erased: values are freed by the host's own collector, `region_of` gives `None`, and on a JavaScript host `__del__` never runs ([Memory](../language/memory.md), [Memory regions](../language/memory-regions.md)) |
@@ -741,8 +834,9 @@ defect.
 | Code | Cause |
 |---|---|
 | E1226 | A host that is not one of the six |
-| E1540 | In a cpython, node, browser or hermes space: a use of C, a C function, record or global ([C libraries](../interop/c-libraries.md)). In a node space: a standard-library module or function only the native runtime defines. In a hermes space: anything that needs a graph. In a browser, hermes or node space: a stdjac name, built in or imported, whose module needs the native runtime (`stdjac.remote`, `stdjac.graph`, `stdjac.plan`, and the modules of the server's words: `stdjac.auth`, `stdjac.jobs`, `stdjac.limits`, `stdjac.routes`, `stdjac.schedule`, `stdjac.static_files`) |
+| E1540 | In a cpython, node, browser or hermes space: a use of C, a C function, record or global ([C libraries](../interop/c-libraries.md)). In a node, browser or hermes space: a standard-library module or function only the native runtime defines (`'erf' of math`, `'run' of asyncio`). In a hermes space: anything that needs a graph. In a browser, hermes or node space: a stdjac name, built in or imported, whose module needs the native runtime (`stdjac.remote`, `stdjac.graph`, `stdjac.plan`, and the modules of the server's words: `stdjac.auth`, `stdjac.jobs`, `stdjac.limits`, `stdjac.routes`, `stdjac.schedule`, `stdjac.static_files`) |
 | E1210 | A browser, hermes or node space calls an untagged function or walker of another space |
 | E1220, E1221 | Text or a lowercase tag React Native does not show |
 | E5178 | JSX in a space whose `ui` plugin has no `[ui.jsx]` table |
-| E5090 | In a node space: `:prot`, a walker endpoint. In a cpython space: an import by path. In a node or wasm space: `File` and `@accepts` ([Files](files.md#by-host)). In an app: a wasm space in `run` beside native spaces, a wasm space naming no module, two cpython or two node spaces in one process, an app that neither runs nor serves a space, an app whose `profiles` hold no arrangement that runs every space the others run |
+| E2356 | An app whose program imports `show` and that serves no page to show |
+| E5090 | In a node space: `:prot`, a walker endpoint. In a cpython space: `show`. In a node or wasm space: `serve` and `show`. In a cpython space: an import by path. In a node or wasm space: `File` and `@accepts` ([Files](files.md#by-host)). In an app: a wasm space in `run` beside native spaces, a wasm space naming no module, two cpython or two node spaces in one process, an app that neither runs nor serves a space, an app whose `profiles` hold no arrangement that runs every space the others run |

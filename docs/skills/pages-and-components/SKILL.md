@@ -251,7 +251,8 @@ Close the browser session and stop the server before you finish.
 - `neojac docs apps/ui-bindings`: a space's `ui` and `bundler` plugins (`[spaces.<space>.ui]`, `[spaces.<space>.bundler.vite]` `config`) and its `base`.
 - `neojac docs host`: wasm spaces a page calls, desktop apps, their arrangements and local users
   (`jacArrangement`, `sign_in`).
-- `neojac docs apps/browser-js`: the browser's globals, a JavaScript object or array from Jac,
-  exporting to `window`, promises, `js_promise` from a callback, a frame loop, `JsNull`.
+- `neojac docs apps/browser-js`: the browser's globals, what a dict becomes where it is handed to
+  JavaScript, exporting to `window`, `math`, promises and `asyncio` (`sleep`, `create_task` from
+  a callback), a frame loop and listeners as an effect, `JsNull`.
 - `neojac docs crossings`: what a page may call, reading a stream with `async for`, and how a
   call fails (`RemoteError`).

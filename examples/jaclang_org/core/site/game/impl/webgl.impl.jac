@@ -172,10 +172,10 @@ impl _m_translate(x: float, y: float, z: float) -> list[float] {
 }
 
 impl _m_rotate(ang: float, x: float, y: float, z: float) -> list[float] {
-    a = ang * 3.141592653589793 / 180.0;
-    c = Math.cos(a);
-    s = Math.sin(a);
-    ln = Math.hypot(x, y, z);
+    a = math.radians(ang);
+    c = math.cos(a);
+    s = math.sin(a);
+    ln = math.hypot(x, y, z);
     if ln == 0.0 {
         ln = 1.0;
     }

@@ -380,8 +380,35 @@ TypeError: held[Tally]() of an address C does not hold
 `addressof(x)` is the address of a C global or of a C record value, as a `ptr[T]`. For a C array
 defined in an import block it points at the first element. For a C record field of an `obj` or a
 struct (`addressof(t.pair)`) it is the field's own address inside the object, good while the object
-lives ([An object found by a record it keeps](#an-object-found-by-a-record-it-keeps)). It takes
-nothing else (E1154). [C libraries](c-libraries.md) shows it with a global.
+lives ([An object found by a record it keeps](#an-object-found-by-a-record-it-keeps)).
+[C libraries](c-libraries.md) shows it with a global.
+
+It is the address of a global of the module too, where the global is held in place: an `array`
+(its first element's, a `ptr` to the item type), a struct, a number or a pointer of 64 bits.
+Such an address is good for as long as the program runs, and what is written through it is
+written to the global. A global that is a reference (a `list`, a `str`, an `obj`) has no such
+address, and neither has a local (E1154).
+
+```jac
+glob tally: int = 40,
+     gains: array[f32, 4] = array[f32, 4](0.5, 1.5, 2.5, 3.5);
+
+with entry {
+    at = addressof(tally);
+    at[0] += 2;
+    g = addressof(gains);
+    g[3] = 9.0;
+    print(tally, g[1], gains[3]);
+}
+```
+
+```output
+42 1.5 9.0
+```
+
+Where it names a global, `addressof(g)` is a compile-time value, as `ptr(f)` of a named function
+is, so a global array of pointers holds them as data
+([Data in the image](../accel/arrays.md#data-in-the-image)).
 
 ## Accesses that say more: `load`, `store`, `vector`
 
@@ -513,7 +540,7 @@ with entry {
 | E1466 | `load` or `store` with no keyword |
 | E1467 | `load` or `store` of a C record or a struct |
 | E1410, E1411 | A vector of something that is no int or float type, or of a length that is not a power of two from 2 to 64 |
-| E1154 | `addressof()` of anything but a C record or a C global |
+| E1154 | `addressof()` of anything but a C record, a C global or a global of the module held in place |
 | E1635 | `hold()` of what is no counted object, or `held[T]` of a `T` that is none: `hold(5)`, `held[Pair](p)` |
 | E1638 | `held[T](f=p)` where `f` is no C record field `T` keeps in place, or `p` no `ptr` to that record: `held[Box](v=bare)` |
 

@@ -103,7 +103,8 @@ them:
 
 ### In a program that keeps no files
 
-A program that is no app's, and an app's program with an `entry`, keep no files. There a `File` is
+A program that is no app's, and an app's program with an `entry`, keep no files, whether or not
+it serves. There a `File` is
 what it is in a page:
 
 <!-- example: not checked: reads a picture beside the program -->

@@ -5,7 +5,7 @@ type JsxPage = JsxElement;
 type JsxLayout = JsxElement;
 
 obj Ref[T] {
-    has current: any = None;
+    has current: T | None = None;
 }
 
 def new(cls: any, *args: any) -> any;

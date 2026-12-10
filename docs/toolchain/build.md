@@ -45,7 +45,7 @@ neojac run hello.rs                       # build it, then run it
 neojac run -- input.txt                   # the Rust package in this directory, with an argument
 ```
 
-`neojac run` builds a program as `build` does, in its project's `.jac/build/` unless `-o` says where, then runs it with what follows `--` and exits with its status. It takes the options of a build for this machine that is then run: `-o`, `--release`, `--cpu`, `--gui`, `--monitor` and `--memory`. One it does not take is named with the command that does: ``it has no option '--lib' (`neojac build` and `neojac check` have it)``.
+`neojac run` builds a program as `build` does, in its project's `.jac/build/` unless `-o` says where, then runs it with what follows `--` and exits with its status. It takes the options of a build for this machine that is then run: `-o`, `--release`, `--cpu`, `--gui`, `--icon`, `--monitor` and `--memory`. One it does not take is named with the command that does: ``it has no option '--lib' (`neojac build` and `neojac check` have it)``.
 
 What is no program is refused: a file of another extension (E5150), a directory with none of the manifests (E5151), a Jac project that declares no app (E5152), a Jac file that is a module of a project (E5153), and a plugin, a library, an abstraction or a contract, which the programs that use it build (E5184). A Python project (`pyproject.toml`), an npm package (`package.json`) and a JavaScript or TypeScript file are recognized and refused until their builds are made (E5090).
 
@@ -96,6 +96,7 @@ The exit status is 0 when the output was built or was up to date, and 1 otherwis
 | `--lib` | Build a C-ABI shared library of the main module's `:pub` functions and globals |
 | `--c-archive` | Write the program's C modules as a static library; the program is not built |
 | `--gui` | Build a Windows program of the GUI subsystem, which starts without a console |
+| `--icon <png>` | Give a Windows program its icon, made from a square PNG of at least 512 pixels a side |
 | `--monitor` | Have a program using Python fire `sys.monitoring`'s events, for profilers and coverage |
 | `--memory <profile>` | The memory profile: `managed`, `rc` or `nogc` |
 | `--emit-ir <file>` | Also write the program's LLVM IR |
@@ -147,14 +148,14 @@ A plain build compiles a module as the module and what it imports make it, whate
 - small functions of the modules it imports;
 - a function marked `@inline`, which is inlined at every call, in every unit ([Decorators](../language/decorators.md)).
 
-What is the whole program's is kept in a unit of the program's own, which every build of it compiles: the numbers its classes have, the test of whether a value is of a class, and how a virtual call picks its method. A module's unit reads and calls those there.
+What a class is, is compiled with the class, in its module's unit: its name and its ancestors, which a test of whether a value is of a class reads, its members, and the table a call of a method goes through. So a class of the program that derives one of a library's, and overrides its methods, changes none of the library's code. What is left to the whole program is kept in a unit of the program's own, which every build of it compiles: where the fields of its classes lie (the classes of a family with more than one base are laid out as one), the order its modules start in, and its entry.
 
-`--release` compiles the units for this one program. A unit takes in larger functions too, and a function only one other unit calls, which is compiled into that unit and inlined there whatever its size; what the program never uses is dropped before it is compiled; and each unit holds what the program unit says of the classes, so a test of a class is two comparisons with numbers. The program runs faster and the build takes longer: it shares little with another program's build, and an edit to one module recompiles more of the others.
+`--release` compiles the units for this one program. A unit takes in larger functions too, and a function only one other unit calls, which is compiled into that unit and inlined there whatever its size; what the program never uses is dropped before it is compiled, a class's members that no code names and its methods that no call reaches among it; and each unit holds what the program's unit says of where fields lie, so a field is read at a fixed place. The program runs faster and the build takes longer: it shares little with another program's build, and an edit to one module recompiles more of the others.
 
 A plain build also links less:
 
 - On Linux, where a library is held both as static archives and as a shared library ([C modules](../interop/c-modules.md)), a plain build links the shared one, and the program then runs with that library where it was when it was built. The LLVM a build of neojac itself links is held so.
-- On Linux and macOS, a program's Rust modules are linked once into one shared library, `libneojac-rust-<hash>.so` (`.dylib` on macOS), kept in the [build cache](cache.md#its-size-and-what-is-deleted). The program runs with the library where it is in the cache, so the program is still the one file `-o` names. It runs on the machine that built it, for as long as the cache holds the library: the next build of the program makes a library that is gone again. Rust is linked into the program as before where such a library could not stand alone: Rust that calls the program's own functions (a Jac function it is given, a C module's), Rust that links an archive the program links too and that is not held as a shared library, and on macOS Rust that links one of the C libraries neojac carries.
+- On Linux and macOS, a program's Rust modules are linked once into one shared library, `libneojac-rust-<hash>.so` (`.dylib` on macOS), kept in the [build cache](cache.md#its-size-and-what-is-deleted). The program runs with the library where it is in the cache, so the program is still the one file `-o` names. It runs on the machine that built it: the cache keeps the library while the program stands where the build wrote it ([cache](cache.md#its-size-and-what-is-deleted)), and a build of a program whose library is gone makes it again. Rust is linked into the program as before where such a library could not stand alone: Rust that calls the program's own functions (a Jac function it is given, a C module's), Rust that links an archive the program links too and that is not held as a shared library, and on macOS Rust that links one of the C libraries neojac carries.
 
 The link then has that much less to read and write on every build. A `--release` build links all of it in, and its program is one file that needs nothing of neojac's to run.
 
@@ -166,7 +167,7 @@ On macOS a `--release` program is also linked without a debug map. A debug map n
 
 ## --target: building for another platform
 
-`--target <platform>` builds for a platform other than the one neojac runs on. Every neojac builds for all six, with no other toolchain or SDK:
+`--target <platform>` builds for a platform other than the one neojac runs on. Every neojac builds for all eight, with no other toolchain or SDK:
 
 | Platform | Program | C library |
 |---|---|---|
@@ -176,6 +177,8 @@ On macOS a `--release` program is also linked without a debug map. A debug map n
 | `linux-x86_64` | ELF, dynamically linked | The same |
 | `windows-x86_64` | PE, console subsystem (`--gui` for GUI) | mingw-w64 on the Universal CRT |
 | `wasm32-wasi` | A WebAssembly module (WASI preview 1) | wasi-libc |
+| `uefi-aarch64` | A PE32+ EFI application, and the disk image that boots it ([Bare programs](../apps/bare.md#a-program-for-uefi)) | None: a program for UEFI is bare |
+| `uefi-x86_64` | The same | None |
 
 ```sh
 neojac build hello.jac -o hello-linux --target linux-x86_64
@@ -219,7 +222,7 @@ neojac node "$(dirname "$(neojac docs --path)")/rt/node/wasi.mjs" hello.wasm
 
 ## --cpu: a newer processor
 
-Without `--cpu`, a program runs on every machine of its platform: neojac compiles for the platform's baseline (SSE2 on x86-64, NEON on arm64). `--cpu <processor>` compiles for more. Loops and kernels then use that processor's vector registers, and the program runs only on processors that have what that one has.
+Without `--cpu`, a program runs on every machine of its platform: neojac compiles for the platform's baseline (SSE2 on x86-64, NEON on arm64), or for the processor the project's jac.toml names for the architecture ([`[cpu]`](../reference/jac-toml.md#cpu)). `--cpu <processor>` compiles for more, for one command. Loops and kernels then use that processor's vector registers, and the program runs only on processors that have what that one has. The program's C modules are compiled for that processor too, and a C function that needs one of its features, as the vendors' intrinsics for AVX2 do, is a function of the program only then ([the vendors' intrinsics](../interop/c-modules.md#the-vendors-intrinsics)). `neojac check --cpu <processor>` checks the program as that build.
 
 | Target architecture | `--cpu` takes |
 |---|---|
@@ -227,7 +230,7 @@ Without `--cpu`, a program runs on every machine of its platform: neojac compile
 | arm64 | `generic` (the baseline), `native` |
 | wasm32 | `generic` |
 
-`native` is the processor of the machine running the build, so it cannot be combined with a `--target` for another platform. A name the target's architecture does not have is an error that lists what it has:
+`native` is the processor of the machine running the build, so it cannot be combined with a `--target` for another platform, and jac.toml's `[cpu]` does not take it. A name the target's architecture does not have is an error that lists what it has:
 
 ```text
 neojac: --cpu x86-64-v3: the processors of macos-aarch64 are native, generic
@@ -296,7 +299,7 @@ neojac build tools/count.jac tools/sort.jac -o tools
   ```
 
 - **What the library loads by what a program does** (`io` where one calls `open`, the codecs where one encodes) is loaded for every program of the executable when one of them needs it.
-- **The programs are one project's, and none uses Python** (E5154): a program using Python carries its interpreter and standard library, and is built alone. `--lib`, `--c-archive` and `--gui` build one program.
+- **The programs are one project's, and none uses Python** (E5154): a program using Python carries its interpreter and standard library, and is built alone. `--lib`, `--c-archive`, `--gui` and `--icon` build one program.
 - **It is built for Linux, macOS and Windows.** A build of several programs for WASI is refused.
 
 ## --lib: a shared library
@@ -406,9 +409,10 @@ Name the output as the platform names libraries (`lib<name>.dylib`, `lib<name>.s
 neojac build main.jac --c-archive -o libadder.a
 ```
 
-## --gui, --monitor, --memory, --emit-ir, --verify-reuse
+## --gui, --icon, --monitor, --memory, --emit-ir, --verify-reuse
 
 - `--gui` builds a Windows program of the GUI subsystem, which starts without a console window. It is refused for any other target, for `--lib`, and for a test runner.
+- `--icon <png>` gives a Windows program its icon, which Explorer, the taskbar and its windows show: a square PNG of at least 512 pixels a side, made into each size Windows shows and linked into the program as a resource, as a desktop app's icon is ([The icon](../apps/installing.md#the-icon)). A file that is no PNG neojac can read is [E2360](../reference/diagnostics/e22-4.md#e2360), one that is not square or is smaller [E2361](../reference/diagnostics/e22-4.md#e2361). The icon is read as the program is built, so a changed icon builds it again. It is refused for any other target, for `--lib` and for a test runner, as `--gui` is, and for an app's program, whose icon is its `[apps.<app>]` `icon` in `jac.toml`.
 - `--monitor` makes a program that uses Python fire the events of Python's `sys.monitoring` from its own Jac functions and module code, which is what Python's profilers and coverage tools listen to. The standard library's functions fire them too, as CPython's Python modules do, but for `_thread`'s, which CPython writes in C and which fire none.
 - `--memory managed|rc|nogc` picks the memory profile. Without it the project's `jac.toml` decides (`[memory] profile`), and `managed` is the default. See [Memory](../language/memory.md) (`neojac docs memory`). A value that is none of the three is an error.
 - `--emit-ir <file>` also writes the whole program's LLVM IR as text, as generated and before optimization. A build with `--emit-ir` always runs, even when the output is up to date, and generates every module's code: it takes none as an earlier build made it, since what the cache holds of a module is its compiled code and not this. The module carries its target's `target datalayout`; a function is named `j.<module>.<function>` (`j.tries.fast`), and a kernel's copy for the processor `k.j.<module>.<function>`. The decorators of [jaclang.comptime](../language/decorators.md) show as LLVM's attributes: `@inline` as `alwaysinline`, `@noinline` as `noinline`, `@cold` as `cold noinline`, and `@align(64)` as `align 64` on what is laid out.
@@ -437,5 +441,6 @@ See [Environment variables](../reference/environment.md).
 | `--cpu native is this machine's processor: not for a build for another platform` | `--cpu native` with `--target` |
 | `a crate's build takes -o and --release, and '--target' is an option of a Jac program's build` | An option other than `-o` and `--release` with a `Cargo.toml`. `neojac cargo build --target <target>` builds a crate for another target ([Rust](../interop/rust.md)) |
 | `--gui builds a Windows program (the GUI subsystem): not a library, a test runner, or for another platform` | `--gui` without `--target windows-x86_64` |
+| `--icon gives a Windows program its icon: not a library's, a test runner's, or a program's for another platform` | `--icon` without `--target windows-x86_64` |
 | `error[E5135]: the C file <path> does not compile` | A C module's source failed; Clang's own errors are above it |
 | `compilation failed`, `link failed` | An internal failure after the program checked: report it |

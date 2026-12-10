@@ -1,5 +1,5 @@
 ---
-description: The any type - what a value of unknown type allows, how it is checked when it reaches a typed place, how containers convert to and from list[any], and what operators and item assignment do through it.
+description: The any type - what a value of unknown type allows, how it is checked when it reaches a typed place, how containers convert to and from list[any], how a function called through it checks its arguments, a function and an iterator taken from it, and what operators and item assignment do through it.
 keywords: any, dynamic value, unboxing
 ---
 # The `any` type
@@ -113,6 +113,75 @@ TypeError: expected ValueError, found int
 
 A `tuple[int, str]` assigns to a `tuple[int, any]` item by item. `v as list[any]` asserts that an
 `any` holds a list and lets typed code walk it: `for (i, w) in enumerate(v as list[any])`.
+
+## Functions and iterators through an `any`
+
+A function held in an `any` is called as a typed one is: its arguments bind to its parameters by
+position and by name, and each is taken as its parameter's type, so one of another type is a
+`TypeError` and a wrong count is Python's own `TypeError`. A class called through an `any` takes
+its fields the same way, and a method read off an `any` its parameters.
+
+- **An `any` given to a `Callable[...]` place** must be something that can be called
+  (`expected function, found int`). It stays the function it is, with its own parameters: called
+  with arguments they do not take, it raises `TypeError`.
+- **An `any` given to an `Iterator[T]` place** must be an iterator
+  (`expected generator, found list`), and each item is taken as a `T` when it is reached.
+
+```jac
+obj Point {
+    has x: int = 0,
+        y: int = 0;
+}
+
+def scaled(n: int, factor: float = 2.0) -> float {
+    return n * factor;
+}
+
+def held(name: str) -> any {
+    return {"scaled": scaled, "Point": Point, "five": 5, "words": iter(["a", "b"])}[name];
+}
+
+with entry {
+    f = held("scaled");
+    print(f(3), f(3, factor=4));
+    try {
+        f("3");
+    } except TypeError as e {
+        print("TypeError:", e);
+    }
+    try {
+        held("Point")(1, y="2");
+    } except TypeError as e {
+        print("TypeError:", e);
+    }
+    g: Callable[[int], float] = f;
+    print(g(5));
+    try {
+        h: Callable[[int], float] = held("five");
+        print(h(1));
+    } except TypeError as e {
+        print("TypeError:", e);
+    }
+    it: Iterator[int] = held("words");
+    try {
+        print(next(it) + 1);
+    } except TypeError as e {
+        print("TypeError:", e);
+    }
+}
+```
+
+```output
+6.0 12.0
+TypeError: expected int, found str
+TypeError: expected int, found str
+10.0
+TypeError: expected function, found int
+TypeError: expected int, found str
+```
+
+In a cpython space a call through an `any` is Python's own call: the count is checked, and the
+arguments' types are not.
 
 ## Operators and item assignment through an `any`
 

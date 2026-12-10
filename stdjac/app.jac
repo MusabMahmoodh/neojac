@@ -2,6 +2,7 @@ import datetime;
 import json;
 import os;
 import signal;
+import socket;
 import sys;
 import threading;
 import urllib.parse;
@@ -10,21 +11,25 @@ import from schedule.contract { Scheduled }
 import from store.contract { Store }
 import from transport.contract { CannotListen, Claim, Request, Response, Tick, json_fail }
 
-glob _relaunch: list[bool] = [];
+glob _relaunch: list[bool] = [],
+     _again: list[Callable[[], None]] = [],
+     _serving: list[bool] = [],
+     _work: list[list[Scheduled]] = [];
 def app_route(r: Request) -> Response;
 def shown_path(path: str) -> str;
 
 glob FRESH: str = "JAC_FRESH";
 
 glob DEV_LISTEN: str = "JAC_DEV_LISTEN",
-     DEV_SERVED: str = "JAC_DEV_SERVED";
+     DEV_SERVED: str = "JAC_DEV_SERVED",
+     SERVES_WINDOW: str = "JAC_SERVES_WINDOW";
 
 obj CannotStart(Exception) {
     has why: str;
 }
 
 glob LISTEN_AT: str = "127.0.0.1:8000";
-def claim_address(window: bool) -> Claim;
+def claim_address(window: bool, at: str) -> tuple[Claim, str];
 def open_data(callers: bool);
 def opened(what: str, opening: Callable[[], bool]) -> bool;
 def set_aside(d: str);
@@ -53,8 +58,30 @@ obj ThreadTurns(Turns) {
 }
 
 def start;
+def:pub serve(at: str = "", listening: Callable[[str], None] | None = None);
+def served(
+    window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
+);
+def serving(
+    window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
+);
+def serve_window(told: str);
+def told_window(link: any, said: str);
+def starter_gone(link: any);
 def stopped_as_asked;
 def ready -> list[Scheduled];
+def readied -> list[Scheduled];
+
+glob _server_host: bool = register_server_host(
+    ServerHost(
+        served=lambda (
+            window: bool,
+            at: str,
+            listening: Callable[[str], None] | None,
+            again: Callable[[], None] | None,
+        ) { served(window, at, listening, again); },
+    ),
+);
 
 with entry {
     try {

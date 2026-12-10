@@ -78,6 +78,7 @@ A parameter, a result and a record field are written in these types. Anything el
 | `ptr[T]` | `T *`; for a parameter, `None` is `NULL` |
 | `ptr[T] \| &T` (parameters only) | `const T *`: a pointer the function only reads through |
 | A C record declared in an import block | That `struct`, by value |
+| `simd[T, N]` (a function's parameters and result) | A vector that fills a register of the target: `__m128`, `__m256i`, `float32x4_t` ([Vectors](#vectors)) |
 | `Callable[[P, ...], R]` | A pointer to a function of that signature; `None` is `NULL` |
 | `None`, or no result type | `void` |
 | `&T`, `&mut T` (parameters only) | `const T *`, `T *`: the address of the caller's variable |
@@ -234,6 +235,39 @@ function defined with `...` ([Porting C](port-c.md)); C cannot call it.
 C's `printf` writes through the C library's own buffer, which Jac's `print` does not share:
 mixing the two can reorder a program's output. Format into a buffer with `snprintf`, as above,
 or use `print`.
+
+### Vectors
+
+A C function that takes or gives a vector is declared with [`simd[T, N]`](../accel/vectors.md),
+the vector of the same lanes: `__m128` and `float32x4_t` are `simd[f32, 4]`, `__m128d` is
+`simd[float, 2]`, `uint8x16_t` is `simd[u8, 16]`, and `__m128i` and `__m256i`, which C types as 64-bit
+lanes whatever an instruction makes of them, are `simd[int, 2]` and `simd[int, 4]`. The vector is
+passed and returned as the platform's C calling convention passes it, in a vector register where
+it has one free.
+
+<!-- example: not checked: a library of the reader's own -->
+```jac
+import from mix {
+    def mix_blend(a: simd[f32, 4], b: simd[f32, 4], t: f32) -> simd[f32, 4];
+    def mix_sum(v: simd[u8, 16]) -> int;
+}
+```
+
+- **A lane is an integer of 8 to 64 bits, an `f32` or a `float`,** and the vector fills a
+  register of the target: 128, 256 or 512 bits on x86-64, 64 or 128 bits on AArch64. Any other
+  vector is no C type (E5090), and none is on `wasm32`.
+- **A 256-bit vector is passed in an AVX register and a 512-bit one in an AVX-512 register.** A
+  program built for a processor without them (the x86-64 baseline has neither) cannot call such
+  a function, and its declaration is E2355. `x86-64-v3` is a processor with AVX2 and `x86-64-v4`
+  one with AVX-512: a project names its processor in jac.toml's
+  [`[cpu]`](../reference/jac-toml.md#cpu), and
+  [`--cpu`](../toolchain/build.md#--cpu-a-newer-processor) names one for a build.
+- **A vector crosses as a function's parameter or result.** It is no field of a C record, no
+  parameter of a callback and no C global (E5090). A `ptr[simd[T, N]]` is a pointer to one, which
+  steps by the vector's size.
+
+The processor vendors' intrinsics (`_mm_add_ps`, `vaddq_f32`) are C functions of vectors, which
+neojac carries as modules of the standard library: see [machine](../library/machine.md).
 
 ## Records
 
@@ -1048,7 +1082,8 @@ with entry {
 
 | Code | Condition |
 |---|---|
-| E5090 | A type C cannot take (a list, a dict, a Jac object), a function with a body, a base or method on a record |
+| E5090 | A type C cannot take (a list, a dict, a Jac object, a vector that fills no register of the target), a function with a body, a base or method on a record |
+| E2355 | A function of 256-bit or 512-bit vectors, in a program built for a processor that has no register of that size |
 | E1150 | A C record contains itself by value |
 | E1151 | An opaque C type is constructed or held by value, or a global of one read as a value |
 | E0181 | A bit-field's width that is not an integer literal |

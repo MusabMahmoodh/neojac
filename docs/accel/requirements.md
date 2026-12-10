@@ -1,5 +1,5 @@
 ---
-description: What a function needs from the place it runs (a space's host, a kernel, a parallel loop's threads), what each place provides, and the E1540 refusal where a place lacks a need.
+description: What a function needs from the place it runs (a space's host, a bare program, a kernel, a parallel loop's threads), what each place provides, and the E1540 refusal where a place lacks a need.
 keywords: requirements, place, where code runs, needs
 ---
 # What code needs from the place it runs
@@ -11,6 +11,7 @@ does not, the compiler refuses the construct that needs it, with `E1540`.
 The places are:
 
 - a native or wasm space
+- a [bare program](../apps/bare.md)
 - a cpython space
 - a node space
 - a browser or hermes space
@@ -56,6 +57,7 @@ makes need.
 | a grid's intrinsics | a thread's place (`thread_idx` and the rest), `barrier()`, `shared`, a warp's operations |
 | changing what another thread reaches | a builtin that writes memory or state another thread reaches, `print(..., file=f)`, C's holds of objects (`hold`, `held`, `held_at`, `release`) |
 | counted references | a value of a reference type: a str, a list, a dict, an `obj`, `None`, an `any`, a function value |
+| machine instructions | a call of a function whose body is an [asm body](../language/impl.md#asm-bodies), or its name as a value |
 
 The diagnostic names a need by the text in the first column. Where one
 construct brings several, it names the first in the table's order: reading a
@@ -77,6 +79,7 @@ Each place provides every need but the ones it lacks.
 | Place | Lacks |
 |---|---|
 | a native or wasm space | a kernel's intrinsics and a grid's intrinsics |
+| a [bare program](../apps/bare.md) | everything except module state, numbers, values held in place, their bits, native memory, the C of its own C modules, the runtime's definitions that need no more than these, and machine instructions |
 | a cpython space | the native runtime's intrinsics; the native runtime's own definitions, except its core's, which are Python's own builtins; C code; native memory; bit intrinsics; values held in place; tensors; launching kernels; a kernel's and a grid's intrinsics |
 | a node space | what a cpython space lacks, and a float's bits, threads and a blocking read of stdin. Of the native runtime's definitions, it has those its own runtime gives |
 | a browser or hermes space | what a node space lacks, and a graph and changing or walking one |
