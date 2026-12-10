@@ -122,7 +122,9 @@ everything but its own file, because Windows PowerShell, which removes that file
 uninstaller ends, could not be started. A setup that fails puts back what
 was there before it. Installing a newer version over the app replaces it, once the app is closed.
 Removing it in Settings, or running the entry's `uninstall.exe --quiet`, removes the folder, the
-shortcut and the entry.
+shortcut and the entry, with every item in a folder's menu in Explorer that starts a program in
+that folder: one an app added for itself under `HKCU\Software\Classes\Directory\shell` or
+`Directory\Background\shell`.
 
 The app's program is windowed: Windows opens no console for it. Its window takes the identifier as
 its AppUserModelID, so the taskbar keeps it with its shortcut.

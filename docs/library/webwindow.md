@@ -1,6 +1,6 @@
 ---
-description: The webwindow module, which shows pages in windows of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - each with the menus the program declares, tells a page what was chosen, keeps where a window was, and asks for a directory with the desktop's chooser.
-keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.Window, webwindow.Menu, webwindow.Item, webwindow.run, webwindow.later, webwindow.quit, webwindow.choose_directory, menu bar, menus, menu item, menu key, keyboard shortcut, mnemonic, several windows, second window, window position, window size, zoom, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
+description: The webwindow module, which shows pages in windows of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - each with the menus the program declares, tells a page what was chosen, keeps where a window was, asks for a directory with the desktop's chooser, hears the files and folders dropped on a window by path, and hears what the system asks the program to open and tells it what the program opened lately.
+keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.Window, webwindow.Menu, webwindow.Item, webwindow.run, webwindow.later, webwindow.quit, webwindow.choose_directory, webwindow.asked_to_open, webwindow.lately, dropped, drag and drop, dropped files, dropped folder, file drop, open with, open event, Dock icon, Dock menu, recent documents, recent items, jump list, menu bar, menus, menu item, menu key, keyboard shortcut, mnemonic, several windows, second window, window position, window size, zoom, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
 ---
 # Windows that show pages
 
@@ -74,11 +74,13 @@ with entry {
 | Name | Meaning |
 |---|---|
 | `webwindow.show(url: str, title: str, width: int, height: int, min_width: int, min_height: int, icon: str = "", titled_by_page: bool = False, identifier: str = "")` | Opens one window, named `main`, with the standard menus, and returns once it is closed: `Window(...).open()` and then `run()` |
-| `webwindow.Window(url: str, title: str, width: int = 1100, height: int = 720, min_width: int = 480, min_height: int = 320, icon: str = "", titled_by_page: bool = False, name: str = "", menus: list[Menu] \| None = None, chosen: Callable[[Window, str], None] \| None = None, closing: Callable[[Window], bool] \| None = None)` | A window that shows the page at `url`: its content is `width` by `height` points and no smaller than `min_width` by `min_height`. Nothing is shown until `open` |
+| `webwindow.Window(url: str, title: str, width: int = 1100, height: int = 720, min_width: int = 480, min_height: int = 320, icon: str = "", titled_by_page: bool = False, name: str = "", menus: list[Menu] \| None = None, chosen: Callable[[Window, str], None] \| None = None, closing: Callable[[Window], bool] \| None = None, dropped: Callable[[Window, list[str]], None] \| None = None)` | A window that shows the page at `url`: its content is `width` by `height` points and no smaller than `min_width` by `min_height`. Nothing is shown until `open` |
 | `webwindow.run()` | Runs the desktop's loop, and returns once the last open window is closed, at once where none is open. Raises `OSError` where a window that was opened could then not show its page |
 | `webwindow.later(does: Callable[[], None])` | Asks the thread that runs the windows to call `does`, soon. It is what every other thread says to a window with |
 | `webwindow.quit()` | Closes every window, asking none of them, so that `run` returns |
 | `webwindow.choose_directory(prompt: str, over: Window \| None = None) -> str \| None` | Asks for a directory with the desktop's own chooser, under the line `prompt`, and gives its path, or `None` when the chooser is dismissed. A directory may be made in the chooser. With `over` the chooser belongs to that window. Raises `OSError` as `open` does |
+| `webwindow.asked_to_open(heard: Callable[[list[str]], None] \| None = None) -> list[str]` | Gives the paths the system started the program to open, and has `heard` called with those it is asked to open while it runs ([What a program is asked to open](#what-a-program-is-asked-to-open)) |
+| `webwindow.lately(opened: list[str])` | Tells the system the paths the program opened lately, the newest first, for it to offer them again ([What a program opened lately](#what-a-program-opened-lately)) |
 | `webwindow.standard_menus() -> list[Menu]` | The menus a window has when it is given none: Edit, View and Window |
 | `webwindow.Menu(title: str, items: list[Item] = [], role: str = "")` | One menu of a window's menu bar |
 | `webwindow.Item(title: str = "", told: str = "", key: str = "", role: str = "", items: list[Item] = [], off: bool = False, checked: bool = False)` | One item of a menu. An `Item()` with nothing is a line between the items around it |
@@ -95,6 +97,7 @@ A `Window`'s methods:
 | `set_menus(menus: list[Menu])` | Gives the window other menus, in place of the ones it has. Raises `ValueError` where they cannot be |
 | `act(role: str)` | Does what an item with that role does |
 | `choose(item: Item)` | Does what choosing `item` from a menu does |
+| `drop(paths: list[str])` | Does what dropping those files and folders on the window does |
 
 - `icon` is the path of an image file, a PNG for one, that stands for the program while its
   window is open: in the Dock on macOS, as the window's icon on Linux, and as the window's icon and
@@ -125,7 +128,8 @@ window.addEventListener("webwindow", (e) => {
 
 `run` is called on the program's main thread, and that thread runs the windows until the last of
 them is closed. `open` and every method of a `Window` are called on it too: before `run`, or from
-what the loop calls (`chosen`, `closing`, and what `later` was given).
+what the loop calls (`chosen`, `closing`, `dropped`, what `asked_to_open` was given, and what
+`later` was given).
 
 The program's other threads run meanwhile: one of them serves the pages the windows show, where
 the program serves them itself. A desktop app serves its page from another process: its window is
@@ -161,8 +165,8 @@ with entry {
 }
 ```
 
-What `chosen`, `closing` or a function given to `later` raises is said on the program's standard
-error, as `webwindow: what was asked for later raised ValueError: ...`, and the loop goes on.
+What `chosen`, `closing`, `dropped`, what `asked_to_open` was given or a function given to `later`
+raises is said on the program's standard error, as `webwindow: what was asked for later raised ValueError: ...`, and the loop goes on.
 
 ## Menus
 
@@ -234,6 +238,104 @@ with entry {
     webwindow.run();
 }
 ```
+
+## What is dropped on a window
+
+A window with a `dropped` hears the files and folders its user drops on it from the desktop (a
+file manager, the Finder, Explorer), by their paths: `dropped(window, paths)`, called at the
+loop's next turn after the drop. Its page is given nothing of that drop. A window with no
+`dropped` leaves what is dropped on it to its page, as a browser does: a page is given a file's
+content and never its path.
+
+```jac
+import os;
+import webwindow;
+import from webwindow { Window }
+
+def dropped(window: Window, paths: list[str]) {
+    folders = [path for path in paths if os.path.isdir(path)];
+    window.tell("folders", folders);
+}
+
+with entry {
+    Window(url="http://127.0.0.1:8000/", title="Notes", dropped=dropped).open();
+    webwindow.run();
+}
+```
+
+`dropped` is given when the window is made. What else is dragged over a window that hears drops:
+
+| Platform | A drag that carries no file |
+|---|---|
+| macOS, Linux | Goes to the page, as in a window that hears no drops: text, a link, what is dragged within the page |
+| Windows | Is taken by nothing when it comes from outside the window: the page is given no drop from outside. What is dragged within the page stays the page's |
+
+The paths are of files on the machine. What a file manager shows of another place (a share it has
+not mounted, a phone) and gives no path for is left out, and a drop of nothing else is not heard.
+
+## What a program is asked to open
+
+A desktop gives a program something to open in one of two ways.
+
+- **Linux and Windows start the program with the paths as its arguments,** each time: a file
+  opened with it, a folder dropped on its icon, an entry of its jump list or an action of its
+  desktop entry. The program reads `sys.argv`, and a program of which one runs at a time hands
+  them to the one that runs.
+- **macOS sends the running app an event,** and never arguments: a file or a folder opened with
+  the app in the Finder, dropped on its icon in the Dock, chosen from its recent items, or named
+  to `open -a`. What the app is started to open comes the same way, while it finishes starting.
+
+`asked_to_open(heard)` is for the second, and safe to call for both. Called on the main thread
+before the program opens its first window, it gives the paths the system started the program to
+open, so that the program knows what to show first. From then on `heard(paths)` is called, on the
+loop's thread, each time the program is asked to open something while it runs.
+
+```jac
+import sys;
+import webwindow;
+import from webwindow { Window }
+
+def shows(path: str) {
+    Window(url=f"http://127.0.0.1:8000/?at={path}", title=path).open();
+}
+
+def asked(paths: list[str]) {
+    for path in paths {
+        shows(path);
+    }
+}
+
+with entry {
+    for path in sys.argv[1:] + webwindow.asked_to_open(asked) {
+        shows(path);
+    }
+    webwindow.run();
+}
+```
+
+| Platform | What `asked_to_open` gives | When `heard` is called |
+|---|---|---|
+| macOS | What the app was started to open: nothing when it was started with nothing, from a terminal, or outside a signed-in desktop | Each time the app is asked to open something while it runs |
+| Linux, Windows | Nothing: what the program is to open is in `sys.argv` | Never |
+
+On macOS the Finder offers an app for a file or a folder, and the Dock lets one be dropped on its
+icon, when the app's bundle says in its `Info.plist` that it opens that kind
+(`CFBundleDocumentTypes`). `open -a` asks any app.
+
+## What a program opened lately
+
+`lately(opened)` tells the system what the program opened lately, the newest first, in place of
+what it said before: the system offers those again, by the program's icon. `lately([])` says it
+opened nothing. It is called on the loop's thread, like every method of a `Window`.
+
+| Platform | Where they are offered | What choosing one does |
+|---|---|---|
+| macOS | The menu of the app's icon in the Dock, and Recent Items in the Apple menu | Asks the app to open it, starting the app where it is not running: `asked_to_open` gives it, or what it was given hears it |
+| Windows | Under Recent in the program's jump list: the menu of its button in the taskbar, and of its entry in Start. Each is named by the last part of its path | Starts the program with the path as its one argument |
+| Linux | Nowhere: a running program has no such list. The actions of a program's desktop entry are that, and they are written by what installs the entry | |
+
+On Windows an entry that the user took out of the jump list is not put back, and where the user
+has turned off recently opened items Windows shows none.
 
 ## Where a window was
 

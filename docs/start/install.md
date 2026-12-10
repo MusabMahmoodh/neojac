@@ -41,8 +41,8 @@ files, holds `Neojac.app`. Open the image and drag the app into Applications.
   ln -s /Applications/Neojac.app/Contents/MacOS/Neojac ~/.local/bin/neojac
   ```
 
-  Started by that name, or with any argument, it is `neojac`. The installer above is not needed
-  beside it, and puts a second neojac in place if it is run.
+  Started by that name it is `neojac`. The installer above is not needed beside it, and puts a
+  second neojac in place if it is run.
 - **It is signed and notarized by Apple.** macOS opens it as any app it knows: the first time, it
   says the app came from the internet and asks whether to open it, once. The app carries its
   notarization with it, so that holds on a Mac that is offline too.
@@ -60,7 +60,9 @@ sudo apt install ./neojac-<version>-linux-x86_64.deb
 ```
 
 - **Neojac is in the desktop's menu.** Opened, it is `neojac code` in a window of its own, on the
-  project it opened last ([code](../toolchain/code.md#neojac-as-an-app)).
+  project it opened last ([code](../toolchain/code.md#neojac-as-an-app)). From its first start
+  the menu's entry is one the app keeps for you, with your recent projects
+  ([code](../toolchain/code.md#the-app-in-the-system)).
 - **It is the command line too,** with no second copy: the package installs the one file as
   `/usr/lib/neojac/Neojac`, which the menu's entry starts, and `/usr/bin/neojac` as a link to it.
   The installer above is not needed beside it, and puts a second neojac in place if it is run.
@@ -72,7 +74,7 @@ sudo apt install ./neojac-<version>-linux-x86_64.deb
 - It is removed as any package is: `sudo apt remove neojac`.
 
 A Linux that does not install Debian packages has the installer, and `neojac code --window` is
-the same window there.
+the same app there: its first start puts Neojac in the desktop's menu.
 
 ## The app on Windows
 
@@ -113,8 +115,8 @@ it is not, with why on its error stream, and with nothing changed; and 2 when it
 not `--quiet` or nothing.
 
 **Removing it.** Uninstall Neojac in Settings > Apps, or run `uninstall.exe` in its folder,
-`--quiet` for no window. It removes the folder, the shortcut, the entry in Settings and the `Path`
-entry it added. A program cannot remove its own file while it runs, so Windows PowerShell removes
+`--quiet` for no window. It removes the folder, the shortcut, the entry in Settings, the `Path`
+entry it added and Open with Neojac from a folder's menu. A program cannot remove its own file while it runs, so Windows PowerShell removes
 `uninstall.exe` once it has ended. It ends with status 0 when Neojac is removed; 1 when nothing was
 removed, with why; and 3 when everything is removed but `uninstall.exe`, because Windows PowerShell
 could not be started to remove it. What neojac kept as it ran is

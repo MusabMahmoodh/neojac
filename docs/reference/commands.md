@@ -264,7 +264,7 @@ neojac code --page <directory>
 | Option | What it does |
 |---|---|
 | `--listen <address \| port>` | Where the page is served, or the port alone (default: 127.0.0.1:8090) |
-| `--window` | Show the page in a window of this machine's desktop, in place of a browser, and end when the window is closed |
+| `--window` | Show the project in a window of the app Neojac, in place of a browser, and end: the app is started where none is running |
 | `--view <view>` | Open on the layers (the default), or on the spaces: the spaces on their hosts, the apps that run and serve them, and the crossings between them |
 | `--profile <profile>` | Open on the spaces as the archwire's profile of that name arranges them |
 | `--diff` | Open with what has changed since this branch left the main branch marked on the picture |
