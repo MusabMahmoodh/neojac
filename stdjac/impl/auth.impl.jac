@@ -25,7 +25,7 @@ impl open_auth {
 }
 
 impl address_checked -> bool {
-    who = current_caller();
+    who = caller();
     if who == "" or len(_auth) == 0 {
         return False;
     }

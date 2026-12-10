@@ -1,6 +1,6 @@
 ---
 description: A browser space's pages - routes from the files under pages/, a page's parameters, the layout and the entry's app, the HTML shell, @jac/runtime, calling the server and reading its streams, signing in, a desktop app's arrangement and local users, the files a page serves, npm packages and style sheets.
-keywords: page, pages, route, routes, layout, JsxPage, JsxLayout, @jac/runtime, Link, Outlet, navigate, sign_in, sign_out, signed_in, signed_in_as, signed_in_name, signed_in_account, sign_in_asks, sign_in_with, finish_sign_in, forgot_password, mail_check, check_address, reset_password, device_sign_in, jacArrangement, jacUseArrangement, unsafe_html, files, font, browser space
+keywords: page, pages, route, routes, layout, JsxPage, JsxLayout, @jac/runtime, reach, Link, Outlet, navigate, sign_in, sign_out, signed_in, signed_in_as, signed_in_name, signed_in_account, sign_in_asks, sign_in_with, finish_sign_in, forgot_password, mail_check, check_address, reset_password, device_sign_in, jacArrangement, jacUseArrangement, unsafe_html, files, font, browser space
 ---
 # Pages
 
@@ -262,15 +262,16 @@ names from it as from any npm package: `import from "@jac/runtime" { Link, navig
 | `sign_in`, `sign_out`, `signed_in`, `signed_in_as`, `signed_in_name`, `signed_in_account` | Signing in, below |
 | `sign_in_asks`, `sign_in_with`, `finish_sign_in`, `forgot_password`, `mail_check`, `check_address`, `reset_password`, `device_sign_in` | A page that draws its own sign-in form or answers a mailed link, [below](#a-pages-own-sign-in) |
 | `jacArrangement`, `jacUseArrangement` | Which arrangement of its app the page is in, and choosing another, [below](#the-apps-arrangement) |
+| `reach` | Where a space's app is, and the token its calls carry, for a page served apart from it, [below](#a-page-served-apart-from-its-app) |
 | `RemoteError` and its subclasses | What a failed crossing raises ([Crossings](crossings.md)) |
 | `__getLocalStorage`, `__setLocalStorage`, `__removeLocalStorage` | `localStorage`, or an in-memory store where there is none |
 
 Under `dom` it has `Link`, `navigate`, `Navigate`, `Outlet` and `unsafe_html` as above (a page's
 route parameters are its `page` function's parameters, and React's hooks are not there), `mount`
 ([UI plugins and bundlers](ui-bindings.md#dom)), and the sign-in, arrangement and storage
-functions and the `RemoteError` classes. Under any other `ui` plugin neojac ships, `@jac/runtime`
-has the sign-in and arrangement functions, the storage functions and the `RemoteError` classes,
-and none of the routing names.
+functions, `reach` and the `RemoteError` classes. Under any other `ui` plugin neojac ships,
+`@jac/runtime` has the sign-in and arrangement functions, `reach`, the storage functions and the
+`RemoteError` classes, and none of the routing names.
 A name it does not have under the space's `ui` plugin is E1145, as a package's is.
 
 ## Calling the server
@@ -292,6 +293,35 @@ what the archwire wires to its modules, and each function or walker it calls mus
 A page can make crossings in an effect (`async can with entry`, as above) or in an event handler.
 A wasm space the app serves is called the same way: its module is loaded into the page, and a call
 of one of its functions is awaited ([Hosts](hosts.md)).
+
+### A page served apart from its app
+
+A page served by one server and calling an app on another (a page that learns its app's address
+and a token for it as it loads, or one copy of a page for many servers) says where the space is,
+and what token its calls carry, with `reach(space, at="", token="")` of `@jac/runtime`. Each call
+of the space after it, as `await greet("jac")`, goes there:
+
+```jac
+import from "@jac/runtime" { reach }
+
+def connect(address: str, granted: str) {
+    reach("api", at=address, token=granted);
+}
+```
+
+- **From then on, every call of `space`'s goes to `at`:** its functions and walkers, its streams,
+  the files sent to it and the addresses of the files it keeps. `at` is an origin, with the path
+  the app is served under if it has one (`https://apps.example/notes`).
+- **Its calls carry `token` as their bearer** (`Authorization: Bearer <token>`), so the app's
+  `auth` plugin takes the caller to be whoever that token is the session of.
+- **`""` leaves either as it was:** the place `[apps.<app>.remote]` gives, else the app that served
+  the page; and the token of the page's own signed-in caller. A later `reach` of the same space
+  changes what it gives and keeps the rest.
+- **The token is that space's alone,** in the page's memory: it is not kept in `localStorage`, it
+  does not replace the session `sign_in()` keeps, which is the page's own app's, and a page loaded
+  again is told it again.
+- **The app at `at` must let the page's origin call it:** its transport's `origins` names it
+  ([Serving a space](server.md#pages-of-other-origins)).
 
 ## Signing in
 

@@ -16,11 +16,12 @@ obj:pub WindowHost {
 
 obj:pub ServerHost {
     has served: Callable[[
-        bool,
-        str,
-        Callable[[str], None] | None,
-        Callable[[], None] | None,
-    ], None];
+            bool,
+            str,
+            Callable[[str], None] | None,
+            Callable[[], None] | None,
+        ], None],
+        serves_window: Callable[[], bool];
 }
 
 glob _window_host: list[WindowHost] = [],

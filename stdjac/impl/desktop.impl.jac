@@ -1,4 +1,4 @@
-impl show(path: str = "") {
+impl show(path: str = "", args: list[str] | None = None) {
     p = plan();
     win = p.window;
     if p.app == "" {
@@ -18,11 +18,15 @@ impl show(path: str = "") {
         raise ValueError(f"show() takes the path of a page, from /, and was given '{path}'");
     }
     _shown.append(True);
+    if server_host().serves_window() {
+        server_host().served(True, "", None, None);
+        return;
+    }
     if os.environ.get(DEV_FRAMED, "") != "" {
         server_host().served(True, "", None, again_here);
         return;
     }
-    server = started(p.app);
+    server = started(p.app, args if args is not None else sys.argv[1:len(sys.argv)]);
     dev = os.environ.get(DEV_PAGE, "");
     url = dev.rstrip("/") + page if dev != "" else f"http://{server.at}{page}";
     threading.Thread(target=lambda { server.watch(); }, daemon=True).start();
@@ -34,6 +38,7 @@ impl show(path: str = "") {
             win.height,
             win.min_width,
             win.min_height,
+            titled_by_page=True,
             identifier=win.identifier,
         );
     } except OSError as e {
@@ -44,7 +49,7 @@ impl show(path: str = "") {
     server.end();
 }
 
-impl started(app: str) -> Server {
+impl started(app: str, args: list[str]) -> Server {
     ear = socket.socket(socket.AF_INET, socket.SOCK_STREAM);
     ear.bind(("127.0.0.1", 0));
     ear.listen(4);
@@ -52,7 +57,7 @@ impl started(app: str) -> Server {
     token = os.urandom(16).hex();
     env: dict[str, str] = {k: os.environ[k] for k in os.environ.keys()};
     env[SERVES_WINDOW] = f"{ear.getsockname()[1]}:{token}";
-    child = subprocess.Popen([sys.executable] + sys.argv[1:len(sys.argv)], env=env);
+    child = subprocess.Popen([sys.executable] + args, env=env);
     link = heard(ear, token, child);
     ear.close();
     at = "";

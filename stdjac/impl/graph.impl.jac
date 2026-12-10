@@ -568,7 +568,7 @@ impl enter_caller(user: str, call: int) {
     }
 }
 
-impl current_caller -> str {
+impl caller -> str {
     return rt_caller_name();
 }
 

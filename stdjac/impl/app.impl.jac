@@ -354,13 +354,13 @@ impl start {
         sys.exit(0);
     }
     if told != "" {
-        serve_window(told);
+        _window.append(told);
     }
     if p.has_entry {
         readied();
         return;
     }
-    if p.window is not None {
+    if told == "" and p.window is not None {
         window_host().show("");
         return;
     }
@@ -371,11 +371,24 @@ impl serve(at: str = "", listening: Callable[[str], None] | None = None) {
     served(False, at, listening, None);
 }
 
+impl stop_serving {
+    if len(_serving) == 0 or len(_served) > 0 {
+        raise RuntimeError(
+            "stop_serving() ends the serving serve() began, and this program serves nothing"
+        );
+    }
+    transport().stop();
+}
+
 impl served(
     window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
 ) {
     try {
-        serving(window, at, listening, again);
+        if len(_window) > 0 {
+            serve_window(_window.pop(), listening);
+        } else {
+            serving(window, at, listening, None, again);
+        }
     } except CannotStart as e {
         sys.stderr.write(e.why + "\n");
         sys.exit(1);
@@ -383,7 +396,11 @@ impl served(
 }
 
 impl serving(
-    window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
+    window: bool,
+    at: str,
+    listening: Callable[[str], None] | None,
+    told: Callable[[str], None] | None,
+    again: Callable[[], None] | None,
 ) {
     p = plan();
     if p.app == "" {
@@ -428,15 +445,27 @@ impl serving(
     );
     stopped_as_asked();
     host = address.rpartition(":")[0];
-    if listening is None {
-        transport().listen(claim, handle, ticks, None);
-        return;
-    }
-    told: Callable[[str], None] = listening;
-    transport().listen(claim, handle, ticks, lambda (port: int) { told(f"{host}:{port}"); });
+    transport().listen(
+        claim, handle, ticks, lambda (url: str) { heard_at(url, host, listening, told); }
+    );
+    _served.append(True);
 }
 
-impl serve_window(told: str) {
+impl heard_at(
+    url: str, host: str, listening: Callable[[str], None] | None, told: Callable[[str], None] | None
+) {
+    at = f"{host}:{urllib.parse.urlsplit(url).port}";
+    if listening is None {
+        print(f"listening on {url}", flush=True);
+    } else {
+        listening(at);
+    }
+    if told is not None {
+        told(at);
+    }
+}
+
+impl serve_window(told: str, listening: Callable[[str], None] | None) {
     (port, _mark, token) = told.partition(":");
     link: any = None;
     try {
@@ -450,16 +479,16 @@ impl serve_window(told: str) {
     }
     held: any = link;
     threading.Thread(target=lambda { starter_gone(held); }, daemon=True).start();
-    served(
+    serving(
         True,
         "",
+        listening,
         lambda (at: str) { told_window(held, "at " + at); },
         lambda {
             told_window(held, "again");
             sys.exit(0);
         },
     );
-    sys.exit(0);
 }
 
 impl told_window(link: any, said: str) {

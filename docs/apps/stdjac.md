@@ -51,11 +51,11 @@ Every other name a program uses of stdjac is imported from `stdjac` itself:
 | For | Names | Page |
 |---|---|---|
 | The kept graph | `jobj`, `remove`, `allroots`, `grant`, `AccessLevel`, `commit`, `sweep`, `DataError`, and `StoreConflict`, what a write another's got ahead of raises | [Below](#the-kept-graph), and [An app's data](data.md) |
-| The server | `JobFailed`, `consume_limit`, `address_checked`, `static_file` | [The server's words](stdjac-server.md) |
+| The server | `caller`, who the call being answered is from, and `JobFailed`, `consume_limit`, `address_checked`, `static_file`, `write_pages` | [The server's words](stdjac-server.md) |
 | Files | `FileError`, what a `File` made with a type that is none, or with bytes that are not its type's, raises | [Files](files.md) |
 | Crossings | The exceptions a failed crossing raises (`RemoteError`, `RemoteUnavailable`, `RemoteTimeout`, `RemoteRejected`, `RemoteDecodeError`, `RemoteFailed`), the `Request` a program that answers one itself is given, and the `Response` it answers with ([A path of its own](server.md#the-request-and-a-whole-reply)) | [Below](#crossings), and [Crossings](crossings.md) |
 | The codec | `encode`, `decode`, `CodecError`, `EncodeError`: values to JSON's values and back, by their types, as a crossing sends them | [Below](#the-codec) |
-| An app's program | `serve`, which serves the app, and `show`, which shows its page in a window | [Hosts](hosts.md#an-apps-program) |
+| An app's program | `serve`, which serves the app until `stop_serving` ends it, and `show`, which shows its page in a window, served by a run of the program that runs as any run of it does | [Hosts](hosts.md#an-apps-program) |
 | The plan and the deployment values | `plan`, `keep_arrangement`, `remote_url`, `env_name`, `data_dir` | [Below](#the-plan) |
 | `by` | What `by` calls: the interfaces of what gives a result (`By`), of what answers as it goes (`ByStreams`) and of what chooses a walker's way (`ByChooser`), with `ByCall`, `ByTool`, `Shown`, `ByChoice`, `ByError`, `ByEvent`, `ByEventKind`, `ByEnd`, `ByUsage` | [By and sem](../language/by-and-sem.md) |
 | The language model | What `llm` is made of and given: `LLM`, `Effort`, `Message`, `IterationAction`, `IterationContext`, `on_usage`, `latest_turns` | [By and sem](../language/by-and-sem.md) |
@@ -157,7 +157,8 @@ which conforms to `transport.contract`'s `Transport`. It carries a `Request` and
 | `open(host: dyn Host)` | The first thing asked of it, given the program it runs in ([Plugins](plugins.md#what-a-plugin-imports)). It takes no address yet |
 | `send(address: str, r: Request, seconds: float) -> Response` | `r` carried to the app at `address`, and its reply, its headers by their names in lowercase: one with `events` for a stream. `TimeoutError` for an app that says nothing for `seconds`, `OSError` for one that can't be reached |
 | `claim(address: str) -> Claim` | `address` (`host:port`; port `0`, one the system picks) taken for the program, so that no other program can take it. `CannotListen`, with the reason, where it can't be |
-| `listen(claim: Claim, handle: Callable[[Request], Response], ticks: list[Tick], listening: Callable[[int], None] \| None)` | The requests that come to the address `claim` took answered with `handle`, several at once, until the program ends. A reply's `pieces` are sent each as it is read, and a reply to a `HEAD` sends its head alone. The thread that called it runs each of `ticks` when it is due, and tells `listening` the port it took |
+| `listen(claim: Claim, handle: Callable[[Request], Response], ticks: list[Tick], listening: Callable[[str], None])` | The requests that come to the address `claim` took answered with `handle`, several at once, until `stop` is called. A reply's `pieces` are sent each as it is read, and a reply to a `HEAD` sends its head alone. The thread that called it runs each of `ticks` when it is due, and tells `listening` where it listens, as the URL a caller reaches it at, its port chosen (`http://127.0.0.1:52711/`), before it answers a request. It prints nothing: the program says where it listens. It returns once it has stopped taking requests and has let go of the address and of every connection |
+| `stop()` | `listen` asked to end, from any thread, also before it began: it takes no more requests, lets those being answered finish, for as long as the transport allows (`http`, 10 seconds), and returns |
 | `on_loop(work: Callable[[], None])` | That thread runs `work`, as soon as it turns |
 | `serving() -> bool` | Whether it listens |
 | `serves_paths() -> bool` | Whether a request it carries may ask for any path: a function's own ([`@restspec`](server.md#a-path-of-its-own-restspec)), a page and its files |

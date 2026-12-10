@@ -117,10 +117,10 @@ graph import {
     page_files ++> crossing { File }
     graph ++> [
         app { StoreCodec, Turns, graph_open, held_files, store_in_turn },
-        auth { current_caller },
+        auth { caller },
         remote {
             Flight,
-            current_caller,
+            caller,
             kept_call,
             stream_begun,
             stream_failed,

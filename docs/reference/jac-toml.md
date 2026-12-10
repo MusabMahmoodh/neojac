@@ -517,7 +517,6 @@ Settings of one space of the project's `archwire.jac`, by the space's name. They
 | E5158 | `files` is not a list of strings; one of its paths is not under the project's top, or names nothing there; or the space is neither a browser space nor a wasm space with an entry |
 | E2221 | A library's space names a `bundler`, any other binding, or a `ui` plugin neojac does not ship |
 | E2341 | A library's browser space has no `base` from `/` |
-| E2347 | An app serves a space whose `base` is relative |
 
 ### A library's spaces
 
@@ -598,7 +597,7 @@ Settings of one app of the project's `archwire.jac`, by the app's name, read whe
 | `[apps.<app>]` | `name` (default: the app's name), `identifier` (default `app.jac.<app>`; E1289 where it is no application identifier), `version` (default `"1.0.0"`) | A phone app as its phone shows and installs it: the name under its icon, the identifier Android installs it under (as `dev.example.app`), and its version. See [UI plugins and bundlers](../apps/ui-bindings.md#expo) |
 | `[apps.<app>]` | `name` (default: the app's name), `identifier` (default `app.jac.<app>`, each `_` a `-`; E1289 where it is no application identifier), `version` (default `"1.0.0"`; E2358), `publisher` (default: the name; E2359), `icon` (a square PNG of at least 512 pixels, by its path from the project's root; E2360, E2361) | A desktop app as its platform installs it: the name a desktop shows (E2357), the identifier it is installed under (as `dev.example.desk`), its version, its publisher and its icon. See [Installing a desktop app](../apps/installing.md#what-names-the-app) |
 | `[apps.<app>.remote]` | `<space> = "<URL>"` | Where each space the app reaches but does not run is served. A space the app reaches with no URL here is E1212. A deployment overrides it with `JAC_REMOTE_<SPACE>`. See [Crossings](../apps/crossings.md) |
-| `[apps.<app>.window]` | `title` (default: the app's name), `width` (1280), `height` (860), `min_width` (640), `min_height` (480) | The window of a desktop app (one whose `run` holds a browser space), and of an app whose program calls `show()`, its sizes in pixels |
+| `[apps.<app>.window]` | `title` (default: the app's name; the window's until its page has a title of its own), `width` (1280), `height` (860), `min_width` (640), `min_height` (480) | The window of a desktop app (one whose `run` holds a browser space), and of an app whose program calls `show()`, its sizes in pixels |
 
 ## [android]
 

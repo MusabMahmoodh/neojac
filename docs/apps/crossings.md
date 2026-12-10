@@ -354,7 +354,9 @@ page's own origin. So a page needs no URL and no CORS.
 A desktop app's server serves its page from a loopback port of its own and forwards in the same
 way. A
 phone app's bundle carries the URLs and calls each space directly. Both take them from
-`[apps.<app>.remote]`.
+`[apps.<app>.remote]`. A page that calls an app at another origin than its own, as a phone app's
+does, is let read the replies only where that app's transport lists the page's origin
+([Serving a space](server.md#pages-of-other-origins)).
 
 ## What crosses, and in what form
 
@@ -433,7 +435,7 @@ refused at the import, with E1540
 |---|---|
 | `RemoteUnavailable` | The space has no URL, or nothing answers there; a stream that stopped before its `end` event |
 | `RemoteTimeout` | Nothing from the server for 30 seconds while a native or cpython caller waits for a reply (a call may take longer: the server says every 15 seconds that it is still answering it), or for 60 seconds while it reads a stream |
-| `RemoteRejected` | The request was refused: no key for an untagged endpoint, no session for a `:prot` one, or arguments that do not decode |
+| `RemoteRejected` | The request was refused: no key for an untagged endpoint, no session for a `:prot` one, arguments that do not decode, or the endpoint turned its caller away by raising `RemoteRejected` itself ([Who is calling](server.md#who-is-calling)) |
 | `RemoteDecodeError` | The reply, or a stream's item, is not what the callee's result type says |
 | `RemoteFailed` | The endpoint raised, returned or kept a value that cannot be sent, or does not exist; a stream called on a space the process runs itself |
 
@@ -445,8 +447,10 @@ interim reply each 15 seconds, so a stream or a call times out only when the ser
 to it, has stopped. A call that takes minutes returns when it is done.
 
 An exception an endpoint raises does not cross. The caller gets `RemoteFailed` saying only that the
-endpoint failed; the server prints the exception to its own output. A failure the caller is meant
-to handle is a return value: `def post(text: str) -> Denied | None`.
+endpoint failed; the server prints the exception to its own output. The one exception that crosses
+is `RemoteRejected`, which an endpoint raises to turn its caller away: the caller gets
+`RemoteRejected` with the same `detail` ([Who is calling](server.md#who-is-calling)). Any other
+failure the caller is meant to handle is a return value: `def post(text: str) -> Denied | None`.
 
 ```jac
 import from stdjac { RemoteError, RemoteUnavailable }

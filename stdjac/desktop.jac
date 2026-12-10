@@ -31,8 +31,8 @@ obj Server {
     def end;
 }
 
-def:pub show(path: str = "");
-def started(app: str) -> Server;
+def:pub show(path: str = "", args: list[str] | None = None);
+def started(app: str, args: list[str]) -> Server;
 def heard(ear: any, token: str, child: subprocess.Popen) -> Link | None;
 def ended(app: str, status: int);
 def again_here;

@@ -1,6 +1,6 @@
 ---
-description: The server's words - the built-in decorators that give a function a path of its own, a schedule, a limit or make it a job, what a job's handle offers, and JobFailed, consume_limit, address_checked and static_file, which a program imports from stdjac - with each name's signature; and the contracts a plugin for auth, jobs, schedules, limits or mail conforms to, with what each asks of the program that runs it.
-keywords: restspec, HTTPMethod, schedule, job, Job, JobNote, JobFailed, limit, consume_limit, address_checked, stdjac.jobs, stdjac.schedule, stdjac.limits, stdjac.routes, stdjac.auth, stdjac.mail, stdjac.static_files, auth.contract, jobs.contract, schedule.contract, limits.contract, mail.contract, Auth, AuthHost, SignIn, SignInField, SignInAction, Session, DeviceSignIn, Rejected, bearer_token, Jobs, JobsHost, JobState, Scheduler, Scheduled, Limits, Mailer, MailNotSent, static_file
+description: The server's words - the built-in decorators that give a function a path of its own, a schedule, a limit or make it a job, what a job's handle offers, and JobFailed, consume_limit, address_checked, static_file and write_pages, which a program imports from stdjac - with each name's signature; and the contracts a plugin for auth, jobs, schedules, limits or mail conforms to, with what each asks of the program that runs it.
+keywords: restspec, HTTPMethod, schedule, job, Job, JobNote, JobFailed, limit, consume_limit, caller, address_checked, stdjac.jobs, stdjac.schedule, stdjac.limits, stdjac.routes, stdjac.auth, stdjac.mail, stdjac.static_files, auth.contract, jobs.contract, schedule.contract, limits.contract, mail.contract, Auth, AuthHost, SignIn, SignInField, SignInAction, Session, DeviceSignIn, Rejected, bearer_token, Jobs, JobsHost, JobState, Scheduler, Scheduled, Limits, Mailer, MailNotSent, static_file, write_pages
 ---
 # The server's words
 
@@ -33,10 +33,10 @@ function that carries one. Nothing is registered as a module starts, so no `with
 
 `restspec`, `HTTPMethod`, `schedule`, `limit`, `job`, `JobNote` and `Job` are built in, and a
 name of the program's own with the same spelling is the one the program means. So are `File`
-and `accepts`, which have a page of their own ([Files](files.md)). `consume_limit`,
-`address_checked`, `JobFailed` and `static_file` ([below](#static_file)) are imported from
-`stdjac`: `import from stdjac { JobFailed, consume_limit }`. A built-in word that is imported, or
-one of the four imported from a module of stdjac, is E2234.
+and `accepts`, which have a page of their own ([Files](files.md)). `caller`, `consume_limit`,
+`address_checked`, `JobFailed`, `static_file` ([below](#static_file)) and `write_pages`
+([below](#write_pages)) are imported from `stdjac`: `import from stdjac { JobFailed, consume_limit }`.
+A built-in word that is imported, or one of those imported from a module of stdjac, is E2234.
 
 | Name | Signature | Does |
 |---|---|---|
@@ -45,6 +45,7 @@ one of the four imported from a module of stdjac, is E2234.
 | `schedule` | `@schedule(interval: float)` | A server runs the function, one of no parameters, every `interval` seconds, the first time as it starts |
 | `limit` | `@limit(uses: int, per: float)` | A caller may call the endpoint `uses` times in each `per` seconds |
 | `consume_limit` | `consume_limit(scope: str, actor: str, limit: int, seconds: int) -> int` | Counts a use of `scope` by `actor`: 0 while it is within `limit` uses in `seconds`, else the seconds to wait |
+| `caller` | `caller() -> str` | Who the call being answered is from, as the app's `auth` plugin named them: `""` for a call from no one, and outside a call, as in a scheduled function, a job and the entry's code ([Serving a space](server.md#who-is-calling)). In a native or a cpython space; a module of another host that imports it is E5090 |
 | `address_checked` | `address_checked() -> bool` | Whether the app may take the caller's address to be theirs: checked, vouched for by another service, or an app that checks none ([Serving a space](server.md#checked-addresses-and-new-passwords)) |
 | `job` | `@job` | The function, one of its input and a `JobNote`, runs apart: `flow f(x)` starts it |
 | `JobNote` | `Callable[[str, str], None]` | What a job says how it goes with: `note(phase, text)` |
@@ -191,11 +192,43 @@ with entry {
   is sent with `headers`' `Cache-Control`, and an HTML file it gives none with `no-cache`.
 - `static_file("", path)` raises `ValueError: static_file needs the directory it serves`.
 
+## write_pages
+
+`write_pages(space: str, into: str) -> list[str]` writes the files of the page of `space` that
+the program carries, its document and what the document loads, under the directory `into`, which
+it makes: for a program whose page another program is also to serve, from files. It gives the
+files it wrote, each by its path from `into`.
+
+```jac
+import sys;
+import from stdjac { serve, write_pages }
+
+with entry {
+    if sys.argv[1:] == ["pages"] {
+        write_pages("site", "out/site");
+    } else {
+        serve();
+    }
+}
+```
+
+- The files are the ones the app serves, laid out as it serves them. A document names its files
+  from the space's `base`: the files of a space served at `/admin/` are served there by whatever
+  serves the directory. A space with a relative `base` (`page/`) is written with its document at
+  the top and its other files under that base (`page/__entry.js`), so the directory is served as
+  it stands, at any path
+  ([A page its host puts anywhere](building.md#a-page-its-host-puts-anywhere)).
+- Each file is written whole or not at all, over one that is there. A file that is there and that
+  the page does not have is left.
+- A space the program carries no page of raises
+  `ValueError: this program carries no page of a space '<space>'`: a space the app does not serve,
+  one a `neojac dev` server serves in its place, or no space at all.
+
 ## What else stdjac holds of them
 
 Each abstraction's words, with what connects them to its plugin, are a module of stdjac of its
 own: `stdjac.auth`, `stdjac.jobs`, `stdjac.schedule`, `stdjac.limits` and `stdjac.mail`.
-`@restspec`'s are `stdjac.routes`, and `static_file` is `stdjac.static_files`'. A program names
+`@restspec`'s are `stdjac.routes`, and `static_file` and `write_pages` are `stdjac.static_files`'. A program names
 none of them ([stdjac](stdjac.md#what-a-program-imports)). The rest of what they hold
 (`auth_route`, `route_of`, `scheduled`, and the functions an app's start calls) is what
 `stdjac.app` serves a program with. A program does not import it.

@@ -24,6 +24,10 @@ glob MAX_HEAD: int = 1048576,
      MAX_CONNECTIONS: int = 512,
      REQUEST_SECONDS: float = 60.0,
      LINGER_SECONDS: float = 2.0,
+     FINISH_SECONDS: float = 10.0,
+     PREFLIGHT_SECONDS: int = 7200,
+     METHODS: str = "GET, HEAD, POST, PUT, PATCH, DELETE",
+     SENT_HEADERS: list[str] = ["Authorization", "Content-Type"],
      MAX_CALLS: int = 256,
      IDLE_SECONDS: float = 30.0,
      KEEPALIVE_SECONDS: float = 15.0;
@@ -35,9 +39,15 @@ obj Refused(Exception) {
 
 def parse_request(buf: bytes) -> Request | None;
 def reads_interim(buf: bytes) -> bool;
-def write_response(conn: any, r: Response, head_only: bool = False);
+def write_response(
+    conn: any, r: Response, head_only: bool = False, headers: dict[str, str] | None = None
+);
 def respond(handle: Callable[[Request], Response], req: Request) -> Response;
 def client_of(headers: dict[str, str], peer: str, named: str) -> str;
+def origins_of(listed: str) -> list[str];
+def allowed_origin(req: Request, origins: list[str]) -> str;
+def crossed(headers: dict[str, str], req: Request, origins: list[str]) -> dict[str, str];
+def preflight(req: Request, origins: list[str]) -> Response | None;
 
 obj Sending {
     has conn: any,
@@ -49,16 +59,20 @@ obj Sending {
 obj Calls {
     has answer: Callable[[any, Request, bool], None],
         client_header: str = "",
+        origins: list[str] = [],
         turn: any = threading.Condition(),
         queued: list[int] = [],
         held: dict[int, bytes] = {},
         read: list[int] = [],
         tickets: int = 0,
         threads: int = 0,
-        open: int = 0;
+        open: int = 0,
+        flying: int = 0;
     def take(descriptor: int, request: bytes);
     def settle;
     def answered;
+    def landed;
+    def busy -> bool;
     def work;
 }
 
@@ -71,6 +85,8 @@ def answer_on(
     calls: Calls,
 );
 def keep_alive(sending: dict[int, Sending], now: float);
+def finish(calls: Calls, sending: dict[int, Sending], work: list[Callable[[], None]], woken: any);
+def run_work(work: list[Callable[[], None]]);
 def events_of(r: any) -> Iterator[bytes];
 
 obj Bound(Claim) {
@@ -78,10 +94,13 @@ obj Bound(Claim) {
 }
 
 obj HttpTransport(Transport) {
-    has client_header: str = "";
+    has client_header: str = "",
+        origins: str = "";
 
     has work: list[Callable[[], None]] postinit,
-        wake: list[any] postinit;
+        wake: list[any] postinit,
+        turn: any postinit,
+        ending: any postinit;
 
     def postinit;
     def open(host: dyn Host);
@@ -96,6 +115,7 @@ obj HttpTransport(Transport) {
         claim: Claim,
         handle: Callable[[Request], Response],
         ticks: list[Tick],
-        listening: Callable[[int], None] | None,
+        listening: Callable[[str], None],
     );
+    def stop;
 }

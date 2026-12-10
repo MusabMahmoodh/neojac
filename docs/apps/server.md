@@ -242,6 +242,33 @@ Inside an endpoint, `root` is the caller's own root. With no signed-in caller, r
 and the call fails; `root.shared` is the root for data that belongs to no one caller
 ([An app's data](data.md)).
 
+`caller()`, imported from `stdjac`, is who the call is from, as the app's `auth` plugin named them
+when they signed in: the same name in the endpoint, in a walker it spawns, at a [path of its
+own](#a-path-of-its-own-restspec), in every function it calls, and in a stream from its first item
+to its last, and in a call it makes of a space the app runs in its own process. It is `""` for a
+call that carries no session's token (a `:pub` endpoint called with none, or one of the project's
+own programs calling with the deployment's key alone), and outside a call: in a
+[scheduled function](#scheduled-functions-schedule), and in the entry's code. A space of a native
+or a cpython host has it; another host's module that imports it is E5090.
+
+An endpoint turns a caller away by raising `RemoteRejected`, also imported from `stdjac`, with the
+reason as its `detail`. The call is answered 401, `rejected`, with that reason, and the caller's
+call raises `RemoteRejected` with it, in a page as in a program:
+
+```jac
+import from stdjac { RemoteRejected, caller }
+
+glob authors: dict[str, str] = {};
+
+def:prot remove_post(id: str) -> str {
+    if authors.get(id, "") != caller() {
+        raise RemoteRejected(detail="only the post's author removes it");
+    }
+    del authors[id];
+    return "removed";
+}
+```
+
 ## Calls at once
 
 Each call runs on a thread of its own, from its first line to its reply, a stream's until its last
@@ -969,6 +996,38 @@ Calling `doubled` with `{"args": {"n": 21}}` answers `"running"` until the job h
 
 What runs a job is the project's `jobs` plugin. The standard one, `process_jobs`, runs each in a
 copy of the program.
+
+## Pages of other origins
+
+A page calls the app that serves it at its own origin, and needs nothing more
+([Crossings](crossings.md#a-pages-calls-go-through-its-app)). A page served from another origin (another
+host, another port: a page's own dev server, a phone app's bundle, a site elsewhere) is let read
+the app's replies by its browser only where the app's `http` transport lists that origin, in
+`[transport.http]`:
+
+```toml
+[transport.http]
+origins = "https://notes.example.com, http://localhost:5173"
+```
+
+or `JAC_TRANSPORT_ORIGINS` where the program runs.
+
+- **An origin is `scheme://host[:port]`,** as the browser sends it in `Origin`: no path and no
+  `/` at its end, the port only where it is not the scheme's own. It is compared exactly. The
+  origins are separated by commas or spaces, and `*` among them is every origin.
+- **A reply to a request from a listed origin names it,** in `Access-Control-Allow-Origin`: a
+  call's, a stream's and a file's alike. With the setting, every reply says `Vary: Origin`.
+- **The transport answers a listed origin's preflight itself:** 204, allowing the methods a
+  function's path may have (`GET, HEAD, POST, PUT, PATCH, DELETE`), the headers a page's runtime
+  sends (`Authorization`, `Content-Type`) and any other the browser asks for, for two hours.
+- **A page sends its session in `Authorization`, never in a cookie,** so the app allows no
+  credentials, and a listed origin's page can send nothing that a program calling the app could
+  not.
+- **A request from an origin not listed is answered as any is,** with no header that lets its
+  browser read the reply, which the browser then refuses its page. A program that calls the app
+  sends no origin, and nothing here concerns it.
+- With no setting, as with an empty one, the transport sends none of these headers and answers
+  no preflight.
 
 ## What the server will and will not read
 

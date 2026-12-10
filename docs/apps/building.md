@@ -86,6 +86,7 @@ builds a program, and takes its options:
 | `--cpu`, `--memory`, `--gui`, `--monitor` | As a program's build takes them |
 | `--emit-ir <file>` | Also write the program's LLVM IR. One app's |
 | `--verify-reuse` | Check each module an earlier build made against what its sources make now |
+| `--program` | Build a [desktop app](hosts.md#desktop-apps) as its program, the artifact an app with no window has, and nothing its platform installs. With `-o`, the program is written there |
 
 `neojac run <app>` takes those a program's run takes: `-o`, `--release`, `--cpu`, `--gui`,
 `--monitor` and `--memory`. `--lib` and `--c-archive` make a library of one module, and are no
@@ -173,7 +174,7 @@ where the call needs one and `x-jac-key` where it is the project's own.
 | The app | Its artifact |
 |---|---|
 | Native spaces and the pages they serve | `dist/<app>-<platform>`: one program, with every page it serves inside it |
-| A window: a [desktop app](hosts.md#desktop-apps) | What its platform installs: `dist/<app>-<platform>.deb` on Linux, `dist/<app>-<platform>-setup.exe` on Windows, `dist/<app>-<platform>.dmg` on macOS ([Installing a desktop app](installing.md)). Its program, with every page it shows inside it, is in `.jac/build/<app>/app-<platform>/`, where `neojac run` and `neojac dev` run it |
+| A window: a [desktop app](hosts.md#desktop-apps) | What its platform installs: `dist/<app>-<platform>.deb` on Linux, `dist/<app>-<platform>-setup.exe` on Windows, `dist/<app>-<platform>.dmg` on macOS ([Installing a desktop app](installing.md)). Its program, with every page it shows inside it, is in `.jac/build/<app>/app-<platform>/`, where `neojac run` and `neojac dev` run it. `neojac build <app> --program` writes the program as the artifact, as the rows of an app with no window say, and no installable |
 | Native spaces that run a cpython or node space, or use npm or Python packages, or load shared libraries | `dist/<app>-<platform>/`: the program `<app>` and what it reads, beside it |
 | One node space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its modules, Node and the project's npm packages |
 | One cpython space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its code with the pages it serves, CPython and its home |
@@ -338,7 +339,8 @@ A script or a test that only runs an app, and has built it, can start the built 
 It is `dist/<app>-<platform>` for an app that is one program, the pages it serves inside it, and
 `dist/<app>-<platform>/<app>` for one whose artifact is a directory (an app that runs a cpython or
 node space, uses npm or Python packages, or loads shared libraries).
-A desktop app's `dist/` holds what its platform installs, so it is run with `neojac run`:
+A desktop app's `dist/` holds what its platform installs, so it is run with `neojac run`, or built
+with `--program`, which writes its program there in place of the installable:
 
 ```sh
 neojac build web
@@ -551,9 +553,9 @@ Give a placeholder and set `JAC_REMOTE_<SPACE>` where it runs if the address is 
 ### A page its host puts anywhere
 
 A browser space's `base` is the path an app serves it at, and its document names its files from
-there: `base = "/page/"` writes `<script src="/page/__entry.js">`. A page that no app serves,
-whose files another program serves wherever it wants (one for each release of a tool, say), takes
-a relative `base` instead, with no `/` before it. Its document then names its files relative to
+there: `base = "/page/"` writes `<script src="/page/__entry.js">`. A page whose files another
+program serves wherever it wants (one for each release of a tool, say) takes a relative `base`
+instead, with no `/` before it. Its document then names its files relative to
 its own address:
 
 ```toml
@@ -564,8 +566,12 @@ base = "page/"
 `neojac emit-js code` writes `index.html` with `<script src="page/__entry.js">`. Served at
 `https://tools.example/r/0.5.8/`, the page loads `https://tools.example/r/0.5.8/page/__entry.js`,
 and served at `/`, it loads `/page/__entry.js`. Its modules import each other relative to
-themselves already. An app serves a space at a path from `/`, so an app that serves a space with
-a relative base is refused (E2347), and so is a library's space (E2341).
+themselves already.
+
+An app may serve such a space too, and serves it at `/`: its document there, and its files beside
+it as the base names them (`/page/__entry.js`). So one page is both the app's own and the one a
+host puts elsewhere, built once. A library's space is served at a path from `/`, and one with a
+relative base is refused (E2341).
 
 An app of pages alone (one that runs no space) is built for the path another program serves all of
 it under with `--under <path>`: each page the app serves is served below that path, a space whose

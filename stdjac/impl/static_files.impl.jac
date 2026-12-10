@@ -50,6 +50,29 @@ impl carried_file(
     return page_answer(rel, found, document, path, headers, routes);
 }
 
+impl write_pages(space: str, into: str) -> list[str] {
+    held = space + "/";
+    written: list[str] = [];
+    for name in __app_page_names() {
+        found: bytes | None = __app_page(name) if name.startswith(held) else None;
+        if found is None {
+            continue;
+        }
+        rel = name[len(held):len(name)];
+        at = os.path.join(into, *rel.split("/"));
+        os.makedirs(os.path.dirname(at), exist_ok=True);
+        with open(at + ".new", "wb") as f {
+            f.write(found);
+        }
+        os.replace(at + ".new", at);
+        written.append(rel);
+    }
+    if len(written) == 0 {
+        raise ValueError(f"this program carries no page of a space '{space}'");
+    }
+    return written;
+}
+
 impl page_answer(
     rel: str,
     found: bytes | None,

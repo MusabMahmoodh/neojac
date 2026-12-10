@@ -37,8 +37,9 @@ Several native spaces in one app are one program, and the calls between them are
 
 ### An app's program
 
-`serve` and `show` are imported from `stdjac`. A program that never calls either is an ordinary
-run of a program: it opens none of the app's data, listens on no address and writes nothing.
+`serve`, `stop_serving` and `show` are imported from `stdjac`. A program that never calls
+`serve` or `show` is an ordinary run of a program: it opens none of the app's data, listens on no
+address and writes nothing.
 
 `archwire.jac`:
 
@@ -80,8 +81,9 @@ functions of `svc`) and its page, and says where; `tool window` shows the page i
 
 | Call | Does | Returns |
 |---|---|---|
-| `serve(at: str = "", listening: Callable[[str], None] \| None = None)` | Serves the app as an app with no `entry` serves: its spaces' endpoints, its routes, its pages, signing in, its scheduled functions ([Serving a space](server.md)). `at` is where it listens, a host and a port (`127.0.0.1:0` for a free port); with none, the app's own address, `JAC_<APP>_LISTEN`, else `127.0.0.1:8000`. Under `neojac dev`, where `neojac dev` says, whatever `at` is | Never: the program serves until it is stopped. `listening` is called with the address it listens at, its port chosen (`127.0.0.1:52711`), once it listens and before it answers a call |
-| `show(path: str = "")` | Shows the app's page in a window ([Desktop apps](#desktop-apps)), served by a second run of the program, its server, which ends with it. `path` is the page's path from `/`, which may carry a query and a `#fragment`; with none, the page of the browser space the app runs, else of the first it serves | When the window is closed, its server ended |
+| `serve(at: str = "", listening: Callable[[str], None] \| None = None)` | Serves the app as an app with no `entry` serves: its spaces' endpoints, its routes, its pages, signing in, its scheduled functions ([Serving a space](server.md)). `at` is where it listens, a host and a port (`127.0.0.1:0` for a free port); with none, the app's own address, `JAC_<APP>_LISTEN`, else `127.0.0.1:8000`. Under `neojac dev`, where `neojac dev` says, whatever `at` is. In the run that serves a window, where the window's is, whatever `at` is (below) | Once `stop_serving()` is called and the calls being answered are answered; until then the program serves. `listening` is called with the address it listens at, its port chosen (`127.0.0.1:52711`), once it listens and before it answers a call; with no `listening`, the program prints `listening on http://<address>/` there |
+| `stop_serving()` | Ends the serving: the app stops taking calls, and gives each call it is answering up to 10 seconds to be answered. It may be called from anywhere in the program: an endpoint, a scheduled function, another thread | At once. `RuntimeError` where nothing serves |
+| `show(path: str = "", args: list[str] \| None = None)` | Shows the app's page in a window ([Desktop apps](#desktop-apps)), served by a second run of the program, its server, with `args` for its arguments, else the window's own. `path` is the page's path from `/`, which may carry a query and a `#fragment`; with none, the page of the browser space the app runs, else of the first it serves | When the window is closed, its server ended |
 
 - **When it cannot.** `serve()` that cannot listen at its address, or cannot open the app's data,
   says why and ends the program with status 1, as an app with no `entry` does. `show()` where no
@@ -92,14 +94,24 @@ functions of `svc`) and its page, and says where; `tool window` shows the page i
   of their own for as long as the program runs ([An app's data](data.md)). Signing in is the
   project's `auth` plugin's, which `serve()` opens; the standard `accounts` keeps its accounts in
   the app's data directory. An app whose graph is kept has no `entry`.
-- **The server is the program again.** `show()` starts the program a second time, with the same
-  arguments, as its window's server; that run does not run the entry's code, so what the code did
-  before `show()` is not the server's. The cpython and node spaces the app runs start in both.
+- **The server is the program again.** `show()` starts the program a second time as its window's
+  server, with the arguments `show()` was given, else with the window's own. That run is an
+  ordinary run of the program: its entry's code runs, and what the code does before it comes to
+  `show()` it does in both processes, the window's and the server's. Where the server's run comes
+  to `show()` or to `serve()`, that call serves the window: on loopback, at a port the system
+  picks, whatever `serve()`'s `at` is, telling `listening` the address as it tells it anywhere.
+  It ends when the window's process does, and its code after that call does not run. A server's
+  run that ends without coming to either is a server that ended before it listened. The cpython
+  and node spaces the app runs start in both processes.
+- **What comes after serving.** When `stop_serving()` ends it, `serve()`, or a `show()` that serves
+  a window, returns to its caller, and the program goes on and ends as its code says, with the
+  status its code gives. In a window's server, the window ends when the server does
+  ([Desktop apps](#desktop-apps)).
 - **Once.** A program serves once and shows its window once: a second `serve()` or `show()` raises
-  `RuntimeError`, as does either in a program that is no app's.
+  `RuntimeError`, after serving has ended too, as does either in a program that is no app's.
 - **An app that imports `show` and has no page to show** is E2356.
-- `show` is a native space's; in a cpython space it is E5090, as `serve` and `show` are in a node
-  or wasm space.
+- `show` is a native space's; in a cpython space it is E5090, as `serve`, `stop_serving` and
+  `show` are in a node or wasm space.
 
 ## bare
 
@@ -703,8 +715,8 @@ height = 600
 
 - Its program is `show()` ([An app's program](#an-apps-program)). The process that was started
   is the window: the one the Dock and the taskbar hold. Before it shows the window it starts the
-  program again as its server, which serves the space's bundle on a loopback port only the two
-  know. The pages' calls go through that port to the spaces the app reaches, as a served app
+  program again as its server, with the same arguments, which serves the space's bundle on a
+  loopback port only the two know. The pages' calls go through that port to the spaces the app reaches, as a served app
   forwards them ([Crossings](crossings.md)). An app that runs no native space signs its user in
   with the first space it reaches.
 - The app ends when its window closes, with status 0, and its server with it. The server ends
@@ -722,7 +734,7 @@ height = 600
 
 | Key | Default |
 |---|---|
-| `title` | The app's name |
+| `title` | The app's name. The window has it until its page has a title of its own (`<title>`, `document.title`), and the page's from then on |
 | `width`, `height` | 1280, 860 |
 | `min_width`, `min_height` | 640, 480 |
 

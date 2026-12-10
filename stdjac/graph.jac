@@ -123,7 +123,7 @@ def:pub graph_open(store: dyn Store, codec: dyn Codec, host: dyn Host);
 def:pub root_for(user: str) -> Root;
 def find_root(user: str);
 def enter_caller(user: str, call: int);
-def:pub current_caller -> str;
+def:pub caller -> str;
 
 obj Turns {
     def take(work: Callable[[], None]) abst;

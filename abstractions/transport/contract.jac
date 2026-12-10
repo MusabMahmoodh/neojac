@@ -43,8 +43,9 @@ obj Transport {
         claim: Claim,
         handle: Callable[[Request], Response],
         ticks: list[Tick],
-        listening: Callable[[int], None] | None,
+        listening: Callable[[str], None],
     ) abst;
+    def stop abst;
     def on_loop(work: Callable[[], None]) abst;
     def serving -> bool abst;
     def serves_paths -> bool abst;

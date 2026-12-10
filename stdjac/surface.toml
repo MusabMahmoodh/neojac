@@ -29,7 +29,10 @@ File = "page_files"
 File = ["node", "wasm"]
 accepts = ["node", "wasm"]
 serve = ["node", "wasm"]
+stop_serving = ["node", "wasm"]
+write_pages = ["node", "wasm"]
 show = ["cpython", "node", "wasm"]
+caller = ["browser", "hermes", "node", "wasm"]
 
 # What a program that wants more of an abstraction than its words imports, from
 # `stdjac` itself: `import from stdjac { grant, AccessLevel }`.
@@ -41,12 +44,14 @@ grant = "graph"
 AccessLevel = "graph"
 commit = "graph"
 sweep = "graph"
+caller = "graph"
 StoreConflict = "graph"
 DataError = "graph"
 JobFailed = "jobs"
 consume_limit = "limits"
 address_checked = "auth"
 static_file = "static_files"
+write_pages = "static_files"
 FileError = "files"
 RemoteError = "remote"
 RemoteUnavailable = "remote"
@@ -66,6 +71,7 @@ remote_url = "plan"
 env_name = "plan"
 data_dir = "plan"
 serve = "app"
+stop_serving = "app"
 show = "desktop"
 By = "by"
 ByCall = "by"
