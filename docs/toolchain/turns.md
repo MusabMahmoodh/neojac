@@ -51,11 +51,11 @@ notification for each thing that happens, with the session it happened in.
   which the caller is (`role`, `drive` or `watch`) and names the methods a watcher may call
   (`reads`). A client of `neojac turns` drives; a caller of
   [`neojac code` hosted](code.md#hosted-for-someone-elses-browser) is what its token says.
-- **`neojac code`'s page speaks the same protocol** to its own server, at `/rpc`, and asks for what
-  it has not seen in place of being sent notifications. What the page can do, a client of
-  `neojac turns` can. A method a watcher may call is also asked by `GET /rpc?method=<method>&params=<its
-  params as JSON>`, which changes nothing, not even which sessions are open; everything else is
-  posted.
+- **`neojac code`'s page speaks the same protocol** to its own server, a message at a time through
+  the function `turns` ([What the page asks](code.md#what-the-page-asks)), and asks for what it
+  has not seen in place of being sent notifications. What the page can do, a client of
+  `neojac turns` can. A method a watcher may call is also asked as a read (`reads` true), which
+  changes nothing, not even which sessions are open; everything else is asked without it.
 
 ### Sessions
 

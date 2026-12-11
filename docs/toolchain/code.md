@@ -22,9 +22,10 @@ It serves a page and prints where:
 shop is open at http://127.0.0.1:8090/?key=5f0c2a9e41b7d3c86a1e0f9b2d4c7a35
 ```
 
-The address carries the page's key, made anew each time `neojac code` starts. The page keeps it as
-a cookie, and the server answers nothing without it: the page can start an agent and run an app,
-so only the browser that was given its address may ask it to.
+The address carries the page's key, made anew each time `neojac code` starts. The page sends it
+with everything it asks, and the server answers nothing a page asks without it: the page can start
+an agent and run an app, so only a browser that was given its address may ask it to. The page's own
+files, which say nothing of the project, are sent to whoever asks.
 
 It serves until it is interrupted. It opens no browser: open the address in one, or have
 [`neojac browse`](browse.md) do it. With `--window` it shows the page itself, in
@@ -254,8 +255,9 @@ In neojac's configuration directory, beside the list of projects:
 
 A page in a window carries its window's name in its address (`window=`), beside the key. What
 it asks of its window (that it close, that the app restart, what its menus should check) it
-posts to its own server at `/window`, which asks the app by the key in `app.json`; the app tells
-a page what a menu's item chose by the `webwindow` event
+asks its own server, as it asks everything ([`window_told`](#what-the-page-asks)), and the server
+asks the app by the key in `app.json`; the app tells a page what a menu's item chose by the
+`webwindow` event
 ([webwindow](../library/webwindow.md#menus)). A page in a browser carries no window's
 name and hears none of it.
 
@@ -678,8 +680,8 @@ On Windows the terminal is a pseudo-console of the card's size, which Windows dr
 ## Hosted: for someone else's browser
 
 `neojac code` can be run where someone else works: in a machine a hosting service gives a project,
-with its page served by that service at an origin of the service's own. The server then serves no
-page, and answers only a caller the host vouches for:
+with its page served by that service at an origin of the service's own. The server then answers
+only a caller the host vouches for, and its own page is told of no server:
 
 ```sh
 neojac code --listen 0.0.0.0:8090 --secret /run/workspace/secret --workspace shop-1 \
@@ -693,27 +695,30 @@ It listens at 0.0.0.0:8090.
 
 | Option | Says |
 |---|---|
-| `--secret <file>` | The file that holds the workspace's secret, at least 32 bytes (the space around them aside). The server serves no page and makes no key: it answers a caller with a token signed with this secret, and nothing else. The file is read again whenever it changes, so the secret is replaced while the server runs; while it cannot be read, or is shorter, every token is refused, and one line on the standard error says so |
+| `--secret <file>` | The file that holds the workspace's secret, at least 32 bytes (the space around them aside). The server makes no key, and its `where.json` is not found: it answers a caller with a token signed with this secret, and nothing else. The file is read again whenever it changes, so the secret is replaced while the server runs; while it cannot be read, or is shorter, every token is refused, and one line on the standard error says so |
 | `--workspace <name>` | The workspace a token must name |
-| `--origin <origin>` | An origin whose page may ask the server, as `https://code.example`: a scheme and a host, with a port where it has one. Once for each. A page of any other origin is refused |
-| `--address <address>` | The address the server is reached at, behind a gateway: what it prints, and a `Host` it answers |
+| `--origin <origin>` | An origin whose page may ask the server, as `https://code.example`: a scheme and a host, with a port where it has one. Once for each. A browser lets a page of no other origin read an answer |
+| `--address <address>` | The address the server is reached at, behind a gateway: what it prints |
 | `--app-listen <address \| port>` | Where the app the page runs (`neojac dev`) listens, in place of a free port of `127.0.0.1` |
 | `--app-address <address>` | The address that app is reached at, which the page frames |
 
-`--origin` and `--workspace` need `--secret`. With none of them, `neojac code` is as above: it
-serves its own page, to its own key.
+`--origin` and `--workspace` need `--secret`, and so do `--app-address` and an `--app-listen` of
+an address that is not the machine's own (`127.0.0.1`) or all of them (`0.0.0.0`): the page
+`neojac code` serves itself frames the app at `127.0.0.1`, and a host's page says where it frames
+it. With none of them, `neojac code` is as above: it serves its own page, to its own key.
 
 ### The page apart from its server
 
-The page is the files neojac carries in its store under `lib/viewers/code/`, and a host serves
-them at any path it likes: `index.html` at an address that ends in `/`, and the rest under
-`page/` beside it. Every address in the page is relative to where it was loaded from, so a host
+The page is a space of neojac's own app, which neojac carries as every app carries its pages, and
+a host serves its files at any path it likes: `index.html` at an address that ends in `/`, and
+the rest under `page/` beside it. Every address in the page is relative to where it was loaded from, so a host
 serves one page for each release of neojac it holds, each at its own path
 (`https://code.example/r/0.5.8/`), and each speaks to a server of its release, since a page and its
 server speak one version of the [turns protocol](turns.md).
 
 A host gets a release's page from that release: `neojac code --page <directory>` writes the files
-it carries into the directory, and exits, opening no project and serving nothing:
+it carries into the directory as a host serves them, `index.html` and `page/` beside it, and
+exits, opening no project and serving nothing:
 
 ```sh
 neojac code --page /srv/code/r/0.5.8
@@ -728,11 +733,11 @@ neojac code's page is written in /srv/code/r/0.5.8
 | A host serves | With |
 |---|---|
 | `index.html` | `Content-Type: text/html; charset=utf-8`, and the content policy below |
-| `page/*.mjs`, `page/*.js` | `Content-Type: text/javascript; charset=utf-8` |
-| `page/*.css` | `Content-Type: text/css; charset=utf-8` |
-| `page/*.map`, `page/static/code.files.json` | `Content-Type: application/json` |
-| `page/static/code.files/brand/fonts/*.woff2` | `Content-Type: font/woff2`: the page's fonts, Geist and Geist Mono, with their licences beside them |
-| `page/static/code.files/brand/mark.svg` | `Content-Type: image/svg+xml`: neojac's mark |
+| `page/**/*.mjs`, `page/**/*.js` | `Content-Type: text/javascript; charset=utf-8` |
+| `page/**/*.css` | `Content-Type: text/css; charset=utf-8` |
+| `page/**/*.map`, `page/static/code.files.json` | `Content-Type: application/json` |
+| `page/static/code.files/**/*.woff2` | `Content-Type: font/woff2`: the page's fonts, Geist and Geist Mono, with their licences beside them |
+| `page/static/code.files/**/mark.svg` | `Content-Type: image/svg+xml`: neojac's mark |
 | `where.json` | `Content-Type: application/json` and `Cache-Control: no-store`, made for each visit |
 
 `neojac code` serving its own page sends it with this content policy, and the policy holds for a
@@ -759,7 +764,7 @@ cached, and asks the server that names:
 
 | Field | Says |
 |---|---|
-| `server` | The server's address. Everything the page asks (the protocol, the picture, the code, the language server's relay, the app's card) goes there |
+| `server` | The server's address. Everything the page asks (the protocol, the picture, the code, the language server's relay, the app's card) goes there, as [calls](#what-the-page-asks) |
 | `token` | The token the page sends with each request, as the `Authorization` header's bearer: never in an address |
 | `expires` | When the token expires, in seconds since 1970. Halfway there, or a minute before if that is sooner, and whenever the server refuses it, the page asks for `where.json` again and goes on with what it then says, without loading again. With `recorded`, when to ask again |
 | `recorded` | In place of `server`: where [a recording](#a-recording-a-project-with-no-server)'s files are |
@@ -783,10 +788,51 @@ does nothing because of them.
 `neojac code` serving its own page answers `where.json` itself, with no server named: the page's
 own.
 
-The server answers a page of an origin `--origin` names with CORS that names that origin: each
-answer has `Access-Control-Allow-Origin` with it and `Vary: Origin, Authorization, Cookie`, and a
-preflight (`OPTIONS`) allows `GET` and `POST` and the headers `Authorization` and `Content-Type`,
-for 600 seconds. It never answers `*`, and never with a cookie.
+The server answers a page of an origin `--origin` names with CORS that names that origin, as
+every app's server does for the origins it is given ([Serving a space](../apps/server.md)): each
+answer has `Access-Control-Allow-Origin` with it and `Vary: Origin`, and a preflight (`OPTIONS`)
+is answered 204, allowing the headers `Authorization` and `Content-Type` for 7200 seconds. It
+never answers `*`, and never with a cookie.
+
+### What the page asks
+
+The page's server is the server of neojac's own app, and what the page asks of it are calls of
+functions, as any app's page calls its server ([Crossings](../apps/crossings.md)):
+
+```text
+POST <server>/__jac/call/neojac/compiler.tools.answers/<function>
+Authorization: Bearer <the key, or a token>
+Content-Type: application/json
+
+{"args": {"focus": "layer:core", "view": "layers"}}
+```
+
+```json
+{"ok": true, "data": "{\"project\": \"shop\", \"stamp\": 4, ...}"}
+```
+
+An answer is JSON text in `data`, to be read again as JSON, but for `stamp`, which is a number.
+A caller with no key or token, or one that is refused what it asks, is answered 401:
+`{"ok": false, "kind": "rejected", "detail": "..."}`.
+
+| Function | Asks for |
+|---|---|
+| `picture(focus, view, profile, diff, base, at)` | The picture, with the project's name and stamp |
+| `source(file, line, diff, base, at)` | A file's lines |
+| `find(q)` | What a word names |
+| `stamp(client)` | The number that changes when the project's files do |
+| `docs_nav()`, `docs_page(page)`, `docs_find(q)` | [The docs](#the-docs): their map, a page, a search |
+| `turns(said, reads)` | One message of the [turns protocol](turns.md), as text: with `reads` true a method that changes nothing, which one who watches may ask; without it, any |
+| `lsp_taken(client)`, `lsp_send(client, said)` | The language server's messages for a client of it, and one sent to it |
+| `app_state(since)`, `app_calls()`, `app_openapi()`, `app_told(said)` | The running app: its state and output, what of it can be called, and what its card does |
+| `signin_told(said)` | An agent's own sign-in, on a terminal |
+| `projects()`, `projects_told(said)` | The projects this machine has opened, and one opened or made |
+| `window_told(said)` | What a page in [a window of the app's](#what-the-app-keeps) asks of its window, which the server asks the app |
+
+Beside them the server answers `GET /activity` to [its host](#one-who-drives-and-those-who-watch),
+and on this machine to its key, by which the app asks it before a window closes,
+`GET /where.json` to its own page, and `GET /app/modules/<name>.wasm?key=<key>`, a module of the
+running app that its card calls in the page.
 
 ### Who may ask: a token
 
@@ -824,7 +870,7 @@ A token's role is what its holder may do:
   (`agents`) and where a key of one's own is given.
 - **The host itself** holds a token of the role `host`, which a page never has. It asks for one
   thing, `GET /activity`, and is refused everything a page asks; a page's token is refused
-  `/activity`. The answer says whether anybody is there and whether anything is working, so that
+  `/activity` (403). The answer says whether anybody is there and whether anything is working, so that
   the host puts a workspace to sleep only when neither is so:
 
   ```json
@@ -835,17 +881,17 @@ A token's role is what its holder may do:
   a host's own asking is not counted. `working` is how many turns run, in any session, and `app`
   whether an app the App card started is running.
 
-Many watch at once at little cost. The page asks what it reads by `GET`, which changes nothing, and
-a session's events by runs of 64 ([turns](turns.md#sessions)), so that whatever stands in front of
-the server may keep answers: a whole run's with `Cache-Control: public, max-age=31536000,
-immutable`, and every other read's with `public, max-age=0, s-maxage=1`, for a second. Answers
-vary by `Authorization`, so a cache shares one only among callers with the same token: a host
-that gives everyone who watches one token lets its cache answer them all.
+Many watch at once at little cost. The page asks what it reads of a session with `turns` and
+`reads` true, which changes nothing, and a session's events by runs of 64
+([turns](turns.md#sessions)), so that whatever stands in front of the server may keep answers:
+a whole run's (`result.whole` is true) never changes, and the server keeps each it has given. A
+host that gives everyone who watches one token, and answers their reads itself, keeps a whole
+run for good and any other read for a second.
 
 ### Behind a gateway
 
-- **It is told its address.** `--address` is what it prints, and a request that names it in its
-  `Host` is answered. `--listen 0.0.0.0:<port>` listens on every interface of the machine.
+- **It is told its address.** `--address` is what it prints. `--listen 0.0.0.0:<port>` listens
+  on every interface of the machine.
 - **Nothing streams.** The page asks, every second or less, for what has changed: a session's
   state and its events, the picture's stamp, the language server's answers, the app's output. A
   gateway passes plain requests, and needs nothing for a stream, a WebSocket or an upgrade.
@@ -877,7 +923,8 @@ shop is recorded in shop-recording: 214 answers
 | The sessions | Each session the project keeps: its state, its whole log, and the images its turns hold |
 
 Each is the answer the server would give, a file of its own under `answers/`, and `record.json`
-maps the address the page asks for it at to its file. A page told `{"recorded": "<where the files
+maps what the page asks, written as an address (`/picture?focus=layer:core&view=layers`), to its
+file. A page told `{"recorded": "<where the files
 are>"}` by `where.json` reads them and says **Recorded**: it changes nothing and asks no language
 server, and a name in the code says nothing when rested on. It has no Docs. Its App card frames the address
 `where.json` gives the app by its name in `apps`; an app's page as files is made by its own build
