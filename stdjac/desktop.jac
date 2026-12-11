@@ -6,7 +6,6 @@ import threading;
 import webwindow;
 
 glob DEV_PAGE: str = "JAC_DEV_PAGE",
-     DEV_FRAMED: str = "JAC_DEV_FRAMED",
      SERVES_WINDOW: str = "JAC_SERVES_WINDOW",
      SERVER_SAYS: float = 5.0,
      SERVER_ENDS: float = 10.0;

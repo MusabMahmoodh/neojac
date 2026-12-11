@@ -10,3 +10,5 @@ interface_ver = 1
 [bundler]
 build = "expo.mjs"
 serve = "expo.serve.mjs"
+# With these in the space's npm tree, Metro serves the app to a browser too, as a page.
+web = ["react-dom", "react-native-web"]

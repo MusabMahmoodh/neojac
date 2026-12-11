@@ -410,6 +410,25 @@ server, and signed with the project's development key.
   changed runs nothing. Gradle is run without its daemon, so no build leaves a process behind.
 - **An `.ipa`** needs macOS and Xcode: run `expo run:ios` in the work directory.
 
+**The app as a page.** Under `neojac dev`, Expo's dev server serves the app to a browser too, at
+the address it serves a phone at, once the space's npm tree has the two packages Expo's web
+form is made of: `react-dom`, at the version of the tree's `react`, and `react-native-web`, at
+the version Expo's release goes with (`~0.21.0` with Expo 54).
+
+```toml
+[npm."mobile".dependencies]
+expo = "~54.0.0"
+react = "19.1.0"
+react-native = "0.81.5"
+react-dom = "19.1.0"
+react-native-web = "~0.21.0"
+```
+
+[`neojac code`](../toolchain/code.md#a-phone-app) draws the app so, at a phone's size. It is the
+app's web form: `sys.platform` and React Native's `Platform.OS` are `web`, each element is drawn
+by `react-native-web`, and a package that is native code alone has nothing behind it there. The
+two packages are no part of the app a phone installs.
+
 ### A project's own bundler
 
 A project's own bundler is a `bundler` plugin in its tree: a directory with a `jac.toml` and the
@@ -481,6 +500,13 @@ with three more fields:
 
 It serves the compiled modules in `src`, which neojac writes again as their sources change. A
 bundler with no `serve` bundles under `neojac dev` as it does in a build.
+
+A bundler of a space that is no browser's says when what it serves is a page a browser shows
+too, with `web`: the npm packages that takes of the space's tree, none (`web = []`) where it
+takes none. `neojac dev` then says whether the space has them
+([`NEOJAC_DEV_TO`](building.md#working-on-an-app)), and a tool that runs it shows the app as that
+page, as [`neojac code`](../toolchain/code.md#a-phone-app) does a phone app. Expo's is
+`web = ["react-dom", "react-native-web"]`.
 
 ## What is rejected
 

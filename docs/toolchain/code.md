@@ -144,6 +144,10 @@ Neojac [<folder>]...
   is running, hand it what they were asked to open and end; the one that is running opens a
   window for it, or brings forward the window that shows it. A start with nothing to open
   brings the app forward.
+- **A Neojac whose windows a tool shows is one of its own.** Started where `JAC_DEV_FRAMED`
+  names a tool ([A program's windows](#a-programs-windows)), as the App card starts it, it
+  neither finds the Neojac that runs for you nor is found by it: its windows are that tool's
+  to draw, and it ends when the tool does.
 - **A window is one project,** and each project the app opens has a `neojac code` of its own,
   which the app starts and ends when the project's last window closes. A project that fails
   takes no other window with it. The app ends when its last window closes.
@@ -252,6 +256,10 @@ In neojac's configuration directory, beside the list of projects:
 | `app.lock` | A lock the app holds for as long as it runs, by which a second start knows one is running. It ends with the app however the app ended |
 | `app.json` | Where the app that is running is asked: an address on this machine and a key made at its start, readable by you alone |
 | `app.log` | What the app and its servers printed, of the app's last run |
+
+A Neojac whose windows a tool shows keeps its own three, named for the tool (`app-<port>.lock`,
+`.json`, `.log`), and takes them away as it ends. What one that was ended before it could left
+there, the next Neojac to start takes away.
 
 A page in a window carries its window's name in its address (`window=`), beside the key. What
 it asks of its window (that it close, that the app restart, what its menus should check) it
@@ -637,10 +645,10 @@ other it lists each app with what it shows:
 | An app that | Shows | As |
 |---|---|---|
 | serves a browser space | **Page**, one for each | The page, in a frame |
-| runs a browser space (a desktop app) | **Window** | The page in a window of the size `[apps.<app>.window]` gives, with its title, made smaller where the card is |
+| runs a browser space (a desktop app), or a program that opens windows with [`webwindow`](../library/webwindow.md) | **Window** | Each window the program opens, drawn in the card with its title, its menus and its page ([below](#a-programs-windows)) |
 | runs a space with an `entry` | **Terminal** | The program on a terminal: what it prints, and what you type |
 | runs a native, node or cpython space with no `entry`, or serves a wasm space | **Calls** | Every function and walker a caller may call, each with a form |
-| runs a hermes space (a phone app) | **Phone** | What Expo says: the address a phone or an emulator loads it from. Its screen is not drawn |
+| runs a hermes space (a phone app) | **Phone** | The app as a page, at a phone's size, where its bundler serves it to a browser too ([below](#a-phone-app)) |
 
 **Run** runs `neojac dev <app>` at a free port, on a terminal of its own, and the card follows it:
 
@@ -659,6 +667,58 @@ other it lists each app with what it shows:
 **A program's terminal** is a terminal: colors, a cursor, a program that draws its own screen,
 and the keys it reads. The field above it is the program's arguments, and **Run again** starts it
 with them. Ctrl-C is what it is on any terminal `neojac dev` runs on: it ends `neojac dev`.
+
+### A program's windows
+
+A program the card runs opens no window on the desktop. The card is told each window the
+program would open and draws it, so a desktop app is worked on where its code is, and one that
+runs on another machine ([hosted](#hosted-for-someone-elses-browser)) is shown at all. It is the
+same program, with nothing built for the card: a desktop app's `show()`, a program of your own
+that uses [`webwindow`](../library/webwindow.md#shown-by-a-tool), Neojac itself
+(`code --window` as the arguments of the app `neojac`, in neojac's own repository).
+
+- **A window is its title bar, its menu bar and its page.** The buttons at the title's right
+  minimize it, make it as large as the card, and ask it to close, as the desktop's do: a window
+  that asks before it closes asks here. The title is the page's where the program says so.
+- **A menu's item does what it does in the program's own window:** the program hears it, its
+  page is told it, or it is a role (undo, copy, zoom, full screen, close, quit). An item's key
+  works while the page has the keyboard. An item that is checked or off is drawn so.
+- **The page is in a frame,** as large as the window's size and made smaller where the card is:
+  the size, and the scale it is drawn at, are above it. The arrow beside them loads the page
+  again, and the link opens it in a browser.
+- **With more than one window** a strip above them lists each by its title, and a click brings
+  one forward. A window that is minimized stays in the strip.
+- **A folder the program asks for** (`choose_directory`) is asked for in a dialog of the card,
+  as a path on the machine `neojac code` runs on. Cancel answers that none was chosen.
+- **Someone who [watches](#one-who-drives-and-those-who-watch)** sees the windows and chooses
+  nothing from their menus.
+
+What a window of the desktop has and one drawn in the card has not:
+
+| | In the card |
+|---|---|
+| Files and folders dropped on the window | Are the browser's, and the program hears no drop |
+| What the system asks the program to open, and what it opened lately | Nothing is asked, and no one is told |
+| Where a window was (its `name`) | Not kept: the card places and sizes it |
+| The web view's own storage | The browser's, for the page's origin |
+| A page that is not a neojac page | Is shown, and hears nothing of the window: no `tell`, no key of a menu's item, no edit role. The window says so |
+| A page whose server lets no other origin frame it | A link, which opens it in a browser |
+
+### A phone app
+
+A phone app is drawn in the card as a page, in a frame of a phone's size, where its bundler's
+dev server serves it to a browser as well as to a phone. Expo's does, once the space's npm tree
+has `react-dom` and `react-native-web` ([UI bindings](../apps/ui-bindings.md#expo)); without
+them **Phone** names the packages it lacks. An edit shows there as Metro's fast refresh gives it.
+
+- **The sizes above the frame** are a phone's, a small phone's and a tablet's, and the button
+  beside them turns the frame on its side. The arrow loads the page again.
+- **It is the app's web form,** not a phone: `Platform.OS` is `web`, a component is drawn by
+  `react-native-web`, and a module that is native code alone (the camera, the sensors) has
+  nothing behind it. A space the app calls answers a page as it answers any other origin
+  ([Building apps](../apps/building.md)).
+- **A phone or an emulator** loads the app from the same dev server, at the address Output
+  shows, as it does under `neojac dev`.
 
 **Calls** lists what the build says of the app ([Building apps](../apps/building.md#what-of-an-app-can-be-called)):
 
@@ -746,7 +806,7 @@ host too:
 ```text
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
 img-src 'self' data: blob:; connect-src 'self'; frame-src http://127.0.0.1:*; object-src 'none';
-base-uri 'none'; frame-ancestors 'none'
+base-uri 'none'; frame-ancestors 'self' http://127.0.0.1:*
 ```
 
 `frame-src` is where the app the page runs is (`--app-address`'s origin, where one is given). A host
@@ -754,6 +814,11 @@ adds its server's origin to `connect-src`, so that the page may ask it, and the 
 `frame-src`, so that the App card may frame it: `connect-src 'self'
 https://shop-1.workspaces.example; frame-src https://app.shop-1.workspaces.example`. A recording's
 files at another origin are added to `connect-src` too.
+
+`frame-ancestors` is who may frame the page: a page of its own origin, and one at 127.0.0.1, which
+is where the App card of another `neojac code` is when the app it runs is Neojac, whose window shows
+this page. The page asks its server nothing without the key its address carries, so a page that
+frames it has that key already. A host names the origins that may frame the page it serves.
 
 As it loads, the page asks for `where.json` beside itself (relative to its own address), never
 cached, and asks the server that names:

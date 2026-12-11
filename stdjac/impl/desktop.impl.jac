@@ -19,11 +19,7 @@ impl show(path: str = "", args: list[str] | None = None) {
     }
     _shown.append(True);
     if server_host().serves_window() {
-        server_host().served(True, "", None, None);
-        return;
-    }
-    if os.environ.get(DEV_FRAMED, "") != "" {
-        server_host().served(True, "", None, again_here);
+        server_host().served();
         return;
     }
     server = started(p.app, args if args is not None else sys.argv[1:len(sys.argv)]);

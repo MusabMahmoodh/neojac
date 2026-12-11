@@ -15,12 +15,7 @@ obj:pub WindowHost {
 }
 
 obj:pub ServerHost {
-    has served: Callable[[
-            bool,
-            str,
-            Callable[[str], None] | None,
-            Callable[[], None] | None,
-        ], None],
+    has served: Callable[[], None],
         serves_window: Callable[[], bool];
 }
 

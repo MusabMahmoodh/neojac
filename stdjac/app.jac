@@ -62,9 +62,7 @@ obj ThreadTurns(Turns) {
 def start;
 def:pub serve(at: str = "", listening: Callable[[str], None] | None = None);
 def:pub stop_serving;
-def served(
-    window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
-);
+def served(at: str, listening: Callable[[str], None] | None);
 def serving(
     window: bool,
     at: str,
@@ -84,12 +82,7 @@ def readied -> list[Scheduled];
 
 glob _server_host: bool = register_server_host(
     ServerHost(
-        served=lambda (
-            window: bool,
-            at: str,
-            listening: Callable[[str], None] | None,
-            again: Callable[[], None] | None,
-        ) { served(window, at, listening, again); },
+        served=lambda { served("", None); },
         serves_window=lambda -> bool { return len(_window) > 0; },
     ),
 );

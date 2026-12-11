@@ -673,7 +673,9 @@ def:pub app -> JsxElement {
   space carries its own), but `root`, a connect, a `spawn`, an edge reference and a walker's
   `report` or `visit` are each E1540 (`a connect needs a graph, which a hermes space does not
   provide`). The graph is the spaces' it calls.
-- Its `sys.platform` is the device's, as Python names it: `android` or `ios`.
+- Its `sys.platform` is the device's, as Python names it: `android` or `ios`. It is `web` where
+  the app is shown as a page, which Expo's dev server does for a browser
+  ([UI plugins and bundlers](ui-bindings.md#expo)).
 - The app calls each space it reaches directly, at the URL `[apps.<app>.remote]` gives it, baked
   into the bundle. A signed-in session's token lasts as long as the app's process.
 - A stream it calls is read with `async for`, as in a browser. React Native's `fetch` gives no

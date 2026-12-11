@@ -368,7 +368,7 @@ impl start {
 }
 
 impl serve(at: str = "", listening: Callable[[str], None] | None = None) {
-    served(False, at, listening, None);
+    served(at, listening);
 }
 
 impl stop_serving {
@@ -380,14 +380,12 @@ impl stop_serving {
     transport().stop();
 }
 
-impl served(
-    window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
-) {
+impl served(at: str, listening: Callable[[str], None] | None) {
     try {
         if len(_window) > 0 {
             serve_window(_window.pop(), listening);
         } else {
-            serving(window, at, listening, None, again);
+            serving(False, at, listening, None, None);
         }
     } except CannotStart as e {
         sys.stderr.write(e.why + "\n");

@@ -1,6 +1,6 @@
 ---
-description: The webwindow module, which shows pages in windows of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - each with the menus the program declares, tells a page what was chosen, keeps where a window was, asks for a directory with the desktop's chooser, hears the files and folders dropped on a window by path, and hears what the system asks the program to open and tells it what the program opened lately.
-keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.Window, webwindow.Menu, webwindow.Item, webwindow.run, webwindow.later, webwindow.quit, webwindow.choose_directory, webwindow.asked_to_open, webwindow.lately, dropped, drag and drop, dropped files, dropped folder, file drop, open with, open event, Dock icon, Dock menu, recent documents, recent items, jump list, menu bar, menus, menu item, menu key, keyboard shortcut, mnemonic, several windows, second window, window position, window size, zoom, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page
+description: The webwindow module, which shows pages in windows of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - each with the menus the program declares, tells a page what was chosen, keeps where a window was, asks for a directory with the desktop's chooser, hears the files and folders dropped on a window by path, hears what the system asks the program to open and tells it what the program opened lately, and tells its windows to a tool that shows them where one is named.
+keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.Window, webwindow.Menu, webwindow.Item, webwindow.run, webwindow.later, webwindow.quit, webwindow.choose_directory, webwindow.asked_to_open, webwindow.lately, dropped, drag and drop, dropped files, dropped folder, file drop, open with, open event, Dock icon, Dock menu, recent documents, recent items, jump list, menu bar, menus, menu item, menu key, keyboard shortcut, mnemonic, several windows, second window, window position, window size, zoom, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page, window shown by a tool, window in a frame, postMessage webwindow
 ---
 # Windows that show pages
 
@@ -349,6 +349,59 @@ last closed by the same program, maximized if it was, with the zoom its page had
 | macOS | In the program's own defaults, by the name of the program or the bundle it is in. The zoom is one for all the program's windows |
 | Linux | `windows.json` in a directory named for the program under `$XDG_STATE_HOME`, `~/.local/state` where that is not set. A Wayland compositor places windows itself, so there the size and the zoom are kept and the position is not |
 | Windows | `windows.json` in a directory named for the program in the user's local application data: `%LOCALAPPDATA%\<program>\windows.json` |
+
+## Shown by a tool
+
+A program run where `JAC_DEV_FRAMED` is set opens no window on the desktop. The variable names a
+tool that shows the program's windows itself, as
+[`neojac code`](../toolchain/code.md#a-programs-windows) does in its App card: `<port>:<token>`,
+a listener at `127.0.0.1` and the token the program sends it first, on a line of its own. The
+program is the one that runs on a desktop. `open`, `run`, `later`, a window's menus, what it
+hears and `choose_directory` do what they do there, each carried by a line of JSON.
+
+| The program says | When |
+|---|---|
+| `{"window": <id>, "does": "shown", ...}` | A window opens, and again when what it says of the window changes. It says the window's `url`, `title`, `width`, `height`, `min_width`, `min_height`, `titled_by_page` and `name`, its `menus` and the number of their layout (`laid`), its `zoom`, and whether it is in full screen (`full`), maximized (`large`) or minimized (`away`) |
+| `{"window": <id>, "does": "gone"}` | The window closed |
+| `{"window": <id>, "does": "front"}` | The window is brought to the front |
+| `{"window": <id>, "does": "tell", "what": ..., "value": ...}` | `tell`: the tool gives it to the window's page |
+| `{"window": <id>, "does": "act", "role": ...}` | A role that is the page's to act on: `undo`, `redo`, `cut`, `copy`, `paste`, `select-all`, `reload` |
+| `{"asks": <n>, "does": "directory", "prompt": ..., "window": <id>}` | `choose_directory`, which waits for the answer. `window` is 0 where it is over none |
+
+| The tool says | And the program |
+|---|---|
+| `{"window": <id>, "heard": "chosen", "laid": <n>, "at": [<menu>, <item>, ...]}` | Does what the item does when it is chosen from its menu. `at` is the item's place, a number for the menu and one for each menu below it, in the layout `laid` numbers. An item of a layout the window no longer has, one that is off and a gap are chosen by no one |
+| `{"window": <id>, "heard": "act", "role": <role>}` | Acts on the role as `act` does: `close` asks the window, `quit` asks each |
+| `{"window": <id>, "heard": "front"}` | Brings the window to the front, out of being minimized |
+| `{"asks": <n>, "answer": <path>}` | Returns the path from `choose_directory`, and `None` for `null` |
+
+A menu is said as `{"title", "role", "items"}` and an item as `{"gap", "title", "role", "key",
+"off", "checked", "items"}`, with the titles as they are read (no `&`), a role's own title and
+key where the item gives none, and the key as `{"name", "mod", "shift", "alt", "ctrl"}`. Menus
+laid again as they were are the layout they were.
+
+The tool shows each window's page in a frame, and a page neojac compiled talks to what frames
+it, by `postMessage`, each message an object under the key `webwindow`:
+
+| | Says | For |
+|---|---|---|
+| The page | `{"does": "ready"}`, to any origin | That it is a page that hears its window. The tool answers with `hello`, and the page then talks to that origin alone |
+| The tool | `{"does": "hello", "keys": [{"at", "key"}, ...], "laid": <n>, "driven": <bool>}` | The keys of the window's items, each with the item's place, again whenever the menus change |
+| The tool | `{"does": "tell", "what": ..., "value": ...}` | The page's `webwindow` event, as in a window of the desktop |
+| The tool | `{"does": "act", "role": ...}` | An edit the page makes where its keyboard is |
+| The page | `{"does": "title", "title": ...}` | Its title, whenever it changes |
+| The page | `{"does": "key", "at": [...], "laid": <n>}` | A key of an item, pressed in the page |
+| The page | `{"does": "refused", "role": "paste"}` | That the browser gave it no clipboard to paste from |
+
+What differs from a window of the desktop:
+
+- **Nothing is dropped on the window:** `dropped` is never called.
+- **The system asks nothing and is told nothing:** `asked_to_open` gives no paths, and `lately`
+  tells no one.
+- **Where a window was is not kept.** A `name` is said to the tool, which places the window.
+- **When the tool goes away** every window is gone, and `run` returns.
+- **A tool that does not answer** is an `OSError` from `open`, as a desktop with no display is:
+  `the tool that shows this program's windows does not answer`.
 
 ## Each platform's window
 

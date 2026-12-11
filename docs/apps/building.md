@@ -459,7 +459,8 @@ app. The program `neojac dev` builds does not carry the page the dev server serv
 - **A desktop app's** window opens the dev server's page, and closes when its app is stopped or
   started again.
 - **A phone app** (one hermes space) is served by Expo's dev server, Metro, to a device or an
-  emulator, at the port of `--listen` (8000 without it).
+  emulator, at the port of `--listen` (8000 without it), and to a browser at that address where
+  the space has the packages Expo's web form takes ([UI bindings](ui-bindings.md#expo)).
 
 An app with no page a dev server serves runs as `neojac run` starts it, at its own address, or at
 `--listen` when that is given.
@@ -477,8 +478,8 @@ Two more are for a tool that runs `neojac dev` and shows the app itself, as
 
 | Variable | Is |
 |---|---|
-| `JAC_DEV_FRAMED` | Set to anything: `show()` opens no window and starts no server of its own, and the program serves its page itself, for the tool to frame |
-| `NEOJAC_DEV_TO` | A file `neojac dev` appends what it does to, a JSON object a line: `{"at": "building"}`, `{"at": "built", "changed": <bool>}` or `{"at": "failed"}` for each build, `{"at": "serving", "space": ..., "page": ...}` when a dev server starts, `{"at": "started", "listen": ...}` when the program does and `{"at": "ended", "status": <int>}` when it ends |
+| `JAC_DEV_FRAMED` | The tool that shows the program's windows, as `<port>:<token>`: every window the program opens, `show()`'s among them, is told to the tool in place of being opened on the desktop ([webwindow](../library/webwindow.md#shown-by-a-tool)) |
+| `NEOJAC_DEV_TO` | A file `neojac dev` appends what it does to, a JSON object a line: `{"at": "building"}`, `{"at": "built", "changed": <bool>}` or `{"at": "failed"}` for each build, `{"at": "serving", "space": ..., "page": ..., "browses": <bool>, "lacks": [...]}` when a dev server starts, `{"at": "started", "listen": ...}` when the program does and `{"at": "ended", "status": <int>}` when it ends. `browses` is whether a browser shows the dev server's page: a browser space's always, and a phone app's where its bundler serves it to a browser too and the space has the packages that takes, which `lacks` names when it has not |
 
 ## Deployment values
 
