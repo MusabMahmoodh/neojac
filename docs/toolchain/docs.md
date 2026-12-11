@@ -129,17 +129,15 @@ Run `neojac docs search walkrs` to search the pages for it, or `neojac docs` for
 
 ## Search
 
-`neojac docs search <text>` finds the pages that mention the text's words, best first. Each word is matched on its own, ignoring case, anywhere in a word of the page: `search build cache` finds the pages that hold both `build` and `cache`, and when no page holds every word, those that hold any. A word weighs most in a page's title or path, then in its keywords, then in its description, then in its text.
+`neojac docs search <text>` finds the pages that mention the text's words, best first. Each word is matched on its own, ignoring case, anywhere in a word of the page: `search store collect` finds the pages that hold both `store` and `collect`, and when no page holds every word, those that hold any. A word weighs most in a page's title or path, then in its keywords, then in its description, then in its text.
 
 ```sh
-neojac docs search build cache -n 3
+neojac docs search store collect -n 1
 ```
 
 ```text
-toolchain/cache: The build cache
-    line 3: A build compiles each module on its own and keeps what it compiles in the build cache: a directory of your own, shared by every build you run. A rebuild compiles only what an edit changed, and a build with nothing changed does nothing at all.
-toolchain/build: build
-    line 24 (under "What a build does"): 3. Generates code, compiles each module on its own (reusing what the [build cache](cache.md) holds), and links.
+toolchain/store: The store
+    line 18: The store keeps more than compiled code: what neojac fetches (a target's Rust standard library, the browser `neojac browse` drives, an agent from the registry), and what it writes out of itself for a tool that opens a file by its path ([below](#what-neojac-writes-out-of-itself)). Each thing is kept while something holds it, and taken out by a collection once nothing does ([What holds a thing](#what-holds-a-thing)). Nothing is kept or taken out for its size or its age.
 
 `neojac docs <page>` prints one of them.
 ```
@@ -244,12 +242,12 @@ neojac docs E1030 --json
 
 ## Where the pages are
 
-The pages are Markdown files in a directory `docs/`, which neojac finds as it finds its runtime ([build](build.md#how-the-runtime-is-found)): a release carries them inside its one file, and a neojac built from source reads the `docs/` of the directory `NEOJAC_STORE` names.
+The pages are Markdown files in a directory `docs/`, which neojac finds as it finds its runtime ([build](build.md#how-the-runtime-is-found)): a release carries them inside its one file, and a neojac built from source reads the `docs/` of the directory `NEOJAC_CARRIED` names.
 
 | neojac | Its pages |
 |---|---|
-| A release | Inside it, and written out as `store/<id>/docs/` in its cache the first time a command reads them ([The build cache](cache.md#what-neojac-writes-out-of-itself)) |
-| Built in a checkout, run with `NEOJAC_STORE=build/store` | The checkout's `docs/` |
+| A release | Inside it, and written out as `carried/<id>/docs/` in its store the first time a command reads them ([The store](store.md#what-neojac-writes-out-of-itself)) |
+| Built in a checkout, run with `NEOJAC_CARRIED=build/carried` | The checkout's `docs/` |
 
 `neojac docs --path` prints the directory, for tools that read the files themselves:
 

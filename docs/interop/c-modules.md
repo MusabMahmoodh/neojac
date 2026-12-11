@@ -263,7 +263,7 @@ frameworks = ["CoreFoundation"]    # macOS frameworks its code calls
   `[target.darwin]`. At the top level it
   is refused (E5132, `macOS's go in [target.darwin]`) in a build for another operating system.
 - `{lib}` in a path is the toolchain's `lib/`, which neojac carries inside itself and writes out
-  into its cache as a build needs it, and `{platform}` the program's platform (`linux-x86_64`,
+  into its store as a build needs it, and `{platform}` the program's platform (`linux-x86_64`,
   `macos-aarch64`, `windows-x86_64`, ...). So a module builds on the C libraries the toolchain
   has for each platform, another platform's fetched with that platform's neojac the first time
   ([build](../toolchain/build.md#--target-building-for-another-platform)):
@@ -711,8 +711,9 @@ figure/4/9 4
   virtual method cannot be derived, and its interface says why (E5133).
 
 **A class template made with the deriving class**, C++'s CRTP, is a base too:
-`obj Heavy(Counted[Heavy])` is `Counted<H>`, where `H` is Heavy's C++ part, a C++ class the
-program's own C++ unit declares. Its members are Heavy's methods of number and `bool` types, each
+`obj Heavy(Counted[Heavy])` is `Counted<H>`, where `H` is Heavy's C++ part, a C++ class that
+a module of the instance's own declares: neojac makes that module, with its C++, from the
+template's headers, and it is built with Heavy's module. Its members are Heavy's methods of number and `bool` types, each
 calling the Jac method, so what the template calls on `T` reaches Jac, and its overrides of
 `Counted`'s virtual methods call Heavy's. As a base, only an instance whose arguments name
 the deriving class itself, besides number types, is made; a Jac class deriving any other
@@ -1067,7 +1068,8 @@ A C++ class whose destructor is not trivial (`std::string`, `std::vector`, a cla
 that frees what it holds) is a scoped [owned value](../language/ownership.md): a local declared
 `own` holds it as its one owner, and the C++ object is destroyed where that owner's scope ends, as
 C++ destroys it. A local or a field with no ownership annotation is a managed place: it holds one
-counted, and destroys it when its last reference goes, or at `del o.f`. An `own` binding takes
+counted, and destroys it when its last reference goes, or where a `T | None` field is given
+`None`. An `own` binding takes
 one only from where it is made, not from a managed place (E1637). A Jac class deriving such a
 class is one too.
 
@@ -1792,7 +1794,7 @@ freestanding C, compiled into it:
 
 - Each source compiles with the Clang in neojac to an object the link takes, as a C build compiles
   it, for the program's target.
-- Clang's output is cached under a key of what alone decides it: the Clang version, the command
+- Clang's output is kept in the [store](../toolchain/store.md) under a key of what alone decides it: the Clang version, the command
   line and the content of every file the compilation read. The toolchain's and the project's
   directories enter the key as what they are, not where they are. So an unchanged file compiles
   once, for every neojac with the same Clang, every install of the toolchain and every copy of the

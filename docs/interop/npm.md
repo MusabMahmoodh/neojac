@@ -762,15 +762,15 @@ neojac npx tsc --version
   itself. The release's build links it, so nothing is linked on your machine. neojac runs it as
   a part of itself, in its own process, and a Jac program that imports from npm links the same
   library and has a copy beside it
-  ([The build cache](../toolchain/cache.md#what-neojac-writes-out-of-itself)). Its
+  ([The store](../toolchain/store.md#what-neojac-writes-out-of-itself)). Its
   built-in modules are all there, `node:worker_threads`,
   `node:zlib`'s Brotli and `node:sqlite`'s sessions among them, and so is `Temporal` (dates,
   durations, time zones' rules and other calendars).
-- `node` is a name in the cache that links back to neojac (`2/names/<id>/node/node`, alone in its directory), which started
+- `node` is a name in the store that links back to neojac (`names/<id>/node/node`, alone in its directory), which started
   by that name is that Node; it is the path `process.execPath` names, by which npm and
   `child_process` start Node again. `neojac node`, `npm` and `npx` put its directory
   first on `PATH`, so a script npm runs finds `node` there.
-- npm is the one Node ships, which neojac carries (`lib/node/npm/`) and writes out in its cache the
+- npm is the one Node ships, which neojac carries (`lib/node/npm/`) and writes out in its store the
   first time it is run. In a Jac project, `neojac npm`
   and `neojac npx` run in an npm tree of `jac.toml`, in its directory, and `jac.toml` and `jac.lock`
   take what they wrote there ([Packages](../toolchain/packages.md#running-npm)). Where there is no
@@ -780,7 +780,7 @@ neojac npx tsc --version
   Node-API addons, and V8 addons built against the same C++ library, libc++ ([on
   Windows](#platforms-and-size), those that find Node by a name it has there). Their headers are
   neojac's `lib/node/include/node/`, which a C module's table names `{lib}/node/include/node` and
-  which neojac's own compilers read in its cache, beside the pages `neojac docs --path` names,
+  which neojac's own compilers read in its store, beside the pages `neojac docs --path` names,
   whether or not they have been written out there; build one with
   [`neojac cc`](c-and-cpp.md) (`-shared -fPIC` on Linux,
   `-bundle -undefined dynamic_lookup` on macOS, and on Windows `-shared -lnode` with `-L` naming

@@ -1,5 +1,5 @@
 ---
-description: Rust crates as modules of a Jac program - what a crate's interface gives Jac, Rust's own API used natively (std's types, a crate's items, generics, enums, traits a Jac struct conforms to, closures, panics, drops), calling back into Jac and C, how crates are compiled, cached and linked into the one binary, and what goes wrong.
+description: Rust crates as modules of a Jac program - what a crate's interface gives Jac, Rust's own API used natively (std's types, a crate's items, generics, enums, traits a Jac struct conforms to, closures, panics, drops), calling back into Jac and C, how crates are compiled, kept in the store and linked into the one binary, and what goes wrong.
 keywords: Rust module, crate, Cargo.toml, extern "C", no_mangle, repr(C), native Rust import, std.collections, RustPanic, slice_bytes, slice_str, Slice, Rust slice, Rust iterator, rust.Result, Rust trait, Rust enum, Rust closure, Sized, PathBuf, io::ErrorKind, .cargo/config.toml, CARGO_INCREMENTAL, RUSTFLAGS, CARGO_ENCODED_RUSTFLAGS
 ---
 # Rust modules
@@ -946,7 +946,7 @@ graph import {
   never compiles a standard library. Where one is missing, an import no reading holds may be one
   that platform compiles, so a wire is not reported as declaring nothing (E1147) until every
   platform has been read; an import no wire declares (E1575) is reported from any.
-- A reading is kept in the build cache by what the crate holds (its manifest and every `.rs` file
+- A reading is kept in the store by what the crate holds (its manifest and every `.rs` file
   under it), the platforms read, and the neojac that read it; it names the crate's files from the
   crate's directory. A copy of the project in another directory is checked from the same reading.
 - These wires are checked by every command ([What a command judges](../language/modules-wiring.md#what-a-command-judges)), whether the program at hand uses the crate or not, and mended by `neojac fmt --fix`. A
@@ -975,17 +975,19 @@ graph import {
   rustc is given ahead of those of `RUSTFLAGS`, as cargo gives them. One package that two Rust modules build with different settings
   (`debug-assertions = false` in one's `[profile.dev]`) is two crates, and the program links
   both.
-- **Each crate is a unit of the build cache**, kept by the content of the files rustc read. A
+- **Each crate is a thing in the store**, kept by the content of the files rustc read. A
   rebuild compiles what an edit changed and the crates that depend on it; an edit to the Jac alone
   compiles no Rust. A crate is the smallest thing rustc compiles, so editing one file of a large
   crate costs more than editing one C file.
 - **Incremental mode.** A crate compiles with rustc's incremental mode where cargo's profile says
   so: a local package's crates in the dev profile (a build without `--release`), unless
   `CARGO_INCREMENTAL=0`, `build.incremental` or the profile turns it off, or the build runs under
-  CI, where cargo turns it off. An incremental crate is
+  CI, where cargo turns it off. rustc's incremental session, which it changes on every build, is
+  the project's, in `.jac/build/<builder>/state/` ([The store](../toolchain/store.md#what-a-project-keeps)), as
+  are cargo's plans and each build script's output directory. An incremental crate is
   not the same bytes from build to build, since rustc names its objects at random; every other
   crate is the same bytes from every build of the same sources, wherever they, the toolchain and
-  the build cache are, and a module's crates link in the same order from every build.
+  the store are, and a module's crates link in the same order from every build.
 - **Variables.** A crate that reads a variable (`env!`, `option_env!`) compiles again when it
   changes, and a change to a variable cargo or rustc is configured by makes the build look again.
 - **cargo's configuration** applies as it does to `cargo build`: `.cargo/config.toml`'s `[env]`
@@ -999,8 +1001,8 @@ graph import {
   libraries they link, by content and never by path. A crate that reads it
   (`env!("NEOJAC_DEPENDENCY_DIGEST")`) can say exactly which build of its dependencies it was
   linked with, the same from any rebuild of the same sources.
-- **Builds at once.** Builds that compile Rust in one cache run side by side: nothing a build
-  script or rustc writes there is written twice. Two builds that need the same crate at the same
+- **Builds at once.** Builds that compile Rust in one store run side by side: nothing a build
+  script or rustc makes is made twice. Two builds that need the same crate at the same
   moment compile it once: one does, and the other does the rest of its work, waits for that
   crate if it has nothing else to do (`waiting for the crates another build is compiling`), and
   reads it.

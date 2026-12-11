@@ -100,6 +100,11 @@ modules.
 - **`include`** brings in every top-level name of the module: functions, archetypes, globals. It
   is the form for "all of it"; `import from util { * }` is not (E1145). `include from` names what
   it takes ([below](#include-and-a-re-export)).
+- **A package's module is a member of the package only where it is imported.** `pkg.part` is
+  read in a module whose own imports import `pkg.part` (`import pkg.part;`, or any other import of
+  it), or where the package's own `__init__.jac` imports or declares `part`. `import pkg;` alone
+  gives no `pkg.part` (E1145), whatever the program's other modules import, so what a module
+  means is decided by what it says.
 - **A module is loaded once**, however many modules import it and under however many names.
 - **An imported global is the same variable**, not a copy: an assignment to `util.counter`
   anywhere is seen by every module that imported `counter`.
@@ -255,6 +260,10 @@ module's too);
 `include from util { twice, counter as count }` takes those named, under the names given. A
 relative path takes no items for all of it: `include from .util`, with no `;`.
 
+- **It takes what the module itself says.** `include pkg;` takes what the package's
+  `__init__.jac` declares and imports, and never a module of the package that some other module's
+  `import pkg.part;` made a member of it there ([above](#importing)): what an including
+  module has is the same whatever else the program imports.
 - **What it takes is the same thing**, not a copy: `count` above is `util`'s global, and an
   assignment to it either way is seen through both.
 - **It is a re-export.** A module made of other modules' parts gives them on in one place, as
@@ -542,6 +551,11 @@ uses it, and one the program never uses never starts: its code is not in the exe
   its globals, or making an instance of one of its classes (or of a class derived from one).
   Importing it at the top level does not; an import in a code body does, where it runs. Its code
   then runs once, before that use goes ahead.
+- **Reading an enum's member does not start its module**, whatever the member's value type:
+  `palette.Color.RED` is a constant of the enum's declaration. What reads the enum's tables does
+  start it, as a read of a global does: a member's `.name`, the `.value` of a member of an enum
+  with no value type, `Color["RED"]`, `Color(v)`, and a loop over `Color`
+  ([Enums](enums.md)).
 - **Order within a module:** globals are given their values in the order written, and `with entry`
   blocks run in the order written. Declare a global above the entry blocks that read it.
 - **A module imported for what its code does** is started by calling a function of it. The

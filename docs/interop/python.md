@@ -218,22 +218,23 @@ is that environment's Python: `sys.prefix` is the project's `.jac/venv`, and the
 import. The project is the one the current directory is in. Anywhere else it is the toolchain's
 Python.
 
-CPython is built from source by neojac, and neojac carries it once, as the library a Jac program
-using Python links. neojac runs it as a part of itself, in its own process: the first time Python
-is needed (`neojac python`, an install, a build that reads a package), it links that library into
-a shared library in its cache, says `building this neojac's CPython`, and loads it
-([The build cache](../toolchain/cache.md#what-neojac-writes-out-of-itself)). `python3.15` is a name
-in the cache, a small program that becomes neojac, which started through it is that Python.
+CPython is built from source by neojac, and neojac carries it once, as the shared library a Jac
+program using Python links. neojac runs it as a part of itself, in its own process, loading that
+library the first time Python is needed (`neojac python`, an install, a build that reads a
+package). A release carries the library linked; a neojac built from source links it of the
+archives of its checkout that first time, in its store, and says `building this neojac's CPython`
+([The store](../toolchain/store.md#what-neojac-writes-out-of-itself)). `python3.15` is a name
+in the store, a small program that becomes neojac, which started through it is that Python.
 
-| In the cache | What it is |
+| In the store | What it is |
 |---|---|
-| `2/names/<id>/python/python3.15` | A small program that becomes neojac, which started through it, or through a virtual environment's `python`, is that Python. It is a file of its own, so the real path of `sys.executable` is still a Python. On Windows it is `python\python.exe`, a launcher that carries the path of the neojac that made it and the store it reads, and runs `neojac python` with its arguments, whatever environment it is started in |
-| `store/<id>/lib/hosts/<platform>/` | CPython as one shared library, with what Jac code reaches it through: `libneojac-python.so`, `libneojac-python.dylib` on macOS, `neojac-python.dll` on Windows. neojac loads it into its own process, and a Jac program using Python links it and has a copy beside it. The release's build links it, so nothing is linked on your machine |
-| `store/<id>/lib/cpython/lib/python3.15/` | The standard library, written out of neojac |
-| `store/<id>/lib/cpython/include/python3.15/` (`Include/` on Windows) | The headers a C extension builds against |
-| `store/<id>/lib/cpython/typeshed/` | typeshed's stubs of the standard library, which checking reads |
-| `store/<id>/lib/cpython/<platform>/` (Windows) | `python315.dll`, the interpreter itself, which `neojac-python.dll` loads and a Jac program using Python has beside it too |
-| `store/<id>/lib/cpython/libs/` (Windows) | `python315.lib`, the import library of `python315.dll` that an extension module links, where `sysconfig.get_config_var("LIBDIR")` names it, as in CPython's own installation |
+| `names/<id>/python/python3.15` | A small program that becomes neojac, which started through it, or through a virtual environment's `python`, is that Python. It is a file of its own, so the real path of `sys.executable` is still a Python. On Windows it is `python\python.exe`, a launcher that carries the path of the neojac that made it and the directory `NEOJAC_CARRIED` named for it, and runs `neojac python` with its arguments, whatever environment it is started in |
+| `carried/<id>/lib/hosts/<platform>/` | CPython as one shared library, with what Jac code reaches it through: `libneojac-python.so`, `libneojac-python.dylib` on macOS, `neojac-python.dll` on Windows. neojac loads it into its own process, and a Jac program using Python links it and has a copy beside it. The release's build links it, so nothing is linked on your machine |
+| `carried/<id>/lib/cpython/lib/python3.15/` | The standard library, written out of neojac |
+| `carried/<id>/lib/cpython/include/python3.15/` (`Include/` on Windows) | The headers a C extension builds against |
+| `carried/<id>/lib/cpython/typeshed/` | typeshed's stubs of the standard library, which checking reads |
+| `carried/<id>/lib/cpython/<platform>/` (Windows) | `python315.dll`, the interpreter itself, which `neojac-python.dll` loads and a Jac program using Python has beside it too |
+| `carried/<id>/lib/cpython/libs/` (Windows) | `python315.lib`, the import library of `python315.dll` that an extension module links, where `sysconfig.get_config_var("LIBDIR")` names it, as in CPython's own installation |
 
 The interpreter is told by its file, as CPython's own program is. Run by its path, as
 `neojac python`, as a virtual environment's `python`, as `python3` found on `PATH`, or through a
@@ -247,9 +248,9 @@ standard one: its `bin/python` (`Scripts\python.exe` on Windows) runs that envir
 `bin/pip` installs into it. Its packages are in `lib/python3.15/site-packages`, and in
 `Lib\site-packages` on Windows, as CPython lays out a virtual environment; a program's import of
 a package and an app's build read them there. One made with `--copies` holds a copy of neojac under that name, and is that environment's Python all
-the same: its `pyvenv.cfg`'s `home` names the name's directory in the cache. When the cache has been
-deleted, the next neojac command in the project that needs Python makes the name again, where it
-was.
+the same: its `pyvenv.cfg`'s `home` names the name's directory in the store, which the store keeps while
+the neojac that made it stands. When the store has been deleted, the next neojac command in the
+project that needs Python makes the name again, where it was.
 
 In a virtual environment, `sysconfig`'s compilers are the toolchain's own: `CC`, `LDSHARED`,
 `BLDSHARED` and `LINKCC` are `neojac cc`, `CXX` and `LDCXXSHARED` are `neojac c++`, and `AR` is
@@ -287,10 +288,12 @@ With `-target`, `neojac cc` builds another platform's extension from any machine
   the program is. Move the program and the library moves with it; the build writes it again only
   when it is missing or another release's.
 - A program built by its path (`neojac build hello.jac`, a file no project holds) reads the
-  standard library where neojac wrote it out in its cache, at the path it had when the program
+  standard library where neojac wrote it out in its store, at the path it had when the program
   was built: the library holds no directory of its own, and is told that one as the interpreter
-  starts. With the cache deleted it finds no standard library until a neojac command that needs
-  Python has written it out again; an app's build carries its own (next).
+  starts. The store keeps it while the program stands as it was built
+  ([The store](../toolchain/store.md#what-holds-a-thing)). With the store deleted it finds no
+  standard library until a neojac command that needs Python has written it out again; an app's
+  build carries its own (next).
 - An app whose native space imports CPython's standard library ships it, with the project's
   Python packages: `neojac build` writes the program with a `lib/` of its own beside it
   (`dist/<app>-<platform>/`, [Building apps](../apps/building.md#artifacts)), and the directory runs

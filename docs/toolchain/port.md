@@ -173,7 +173,7 @@ project that builds, and modules that import each other as one group that ports 
 place (`jac.toml`, `archwire.jac`, and every manifest written from `jac.toml`: a crate's
 `Cargo.toml`, a C module's `cmodule.toml`, a tree's `package.json` or `pyproject.toml`) is put back with its text and its times of
 change, so a build or another check after it finds nothing changed, and a second check of a
-crate takes cargo's plan of it from the build cache.
+crate takes cargo's plan of it from the project's `.jac/build/<builder>/state/`.
 
 ```text
 $ neojac port --check shop

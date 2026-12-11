@@ -98,7 +98,9 @@ A function's callees run in its place:
 
 - every function a kernel calls is held to the kernel's device,
 - every function a `flow for`'s body may run is held to its threads,
-- every function of a space is held to the space's host.
+- every function of a space is held to the space's host, but for a kernel's and a
+  grid's intrinsics, which are asked of the host where its module code runs
+  them ([below](#a-native-space)).
 
 So one function may be fine in one place and refused in another. `tally` below
 makes a list. Ordinary code in a native space runs it. The kernel `scale` cannot
@@ -193,8 +195,16 @@ main.jac:6:14: error[E1540]: gamma() needs module state that can change, which a
 
 ## A native space
 
-A native or wasm space lacks only a kernel's and a grid's intrinsics. Calling
-one from ordinary code is the one way native code gets `E1540`:
+A native or wasm space lacks only a kernel's and a grid's intrinsics, and
+module code that runs one is the one way native code gets `E1540`. A
+function's own need of them is no error: a function that calls `thread_idx()`
+may be one a kernel calls, and whether a kernel does is not the function's to
+know. What runs on the host is the module's code, so the module code that
+needs them is refused: where it calls an intrinsic, or where it calls a
+function that needs one, directly or through what that calls. Any other code
+that runs one on the host (a function called as a value, a walker's ability)
+raises a `RuntimeError` there: `thread_idx() is a kernel's: it runs where
+a kernel calls it`.
 
 ```jac
 # expect: E1540
@@ -207,6 +217,25 @@ with entry {
 
 ```text
 main.jac:5:11: error[E1540]: thread_idx() needs a kernel's intrinsics, which a native space does not provide (in module code)
+```
+
+A function that uses them, and that the module's code does not run, is not
+refused: it is a helper for the kernels that call it.
+
+```jac
+import from accel { thread_idx }
+
+def lane -> int {
+    return thread_idx(0);
+}
+
+with entry {
+    print("built");
+}
+```
+
+```output
+built
 ```
 
 ## A cpython or JavaScript space

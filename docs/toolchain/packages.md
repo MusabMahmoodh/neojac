@@ -109,7 +109,7 @@ numpy = ">=2"
   one binding it makes is of its own browser space's `ui`, to a plugin neojac ships.
 - **A library may hold pages: browser spaces its own `archwire.jac` declares**, each served at the
   `base` its `jac.toml` gives it. Every app whose program loads a module of the library builds
-  them into the project's `.jac/build/` and carries them inside its program, as it carries the
+  them into the project's `.jac/build/<builder>/` and carries them inside its program, as it carries the
   library's code, and serves them; no app names them
   ([A package's browser spaces](../apps/archwire.md#a-packages-browser-spaces)). stdjac's sign-in
   pages are such a space.
@@ -431,7 +431,7 @@ shop/
   ```
 
   `.jac/` is ignored as the project's own is.
-- **A JavaScript space is compiled there**, into `<directory>/.jac/build`, so that its modules
+- **A JavaScript space is compiled there**, into `<directory>/.jac/build/<builder>/`, so that its modules
   find the tree's packages and its `tsconfig.json` as any file of the tree does.
 - **`eco/` is not the project's source**: a file under it is in no layer of `archwire.jac`
   ([Projects](projects.md#what-is-not-the-projects-source)). A tree anywhere else stands among

@@ -164,7 +164,7 @@ neojac build web --place ../cloud     # cloud_store, cloud_accounts, and neojac'
   plugins it holds ([below](#picking-a-plugin-where-the-program-runs)).
 - **An abstraction the program uses that its place does not provide,** and its project leaves
   open, is E2242, at the place's `[provides]`.
-- **The build cache tells places apart:** what a program built for one place is made of is not
+- **The store tells places apart:** what a program built for one place is made of is not
   taken for the same program built for another, and building for each in turn builds each.
 
 Nothing in the project changes from one place to another: no module, no line of `archwire.jac`,

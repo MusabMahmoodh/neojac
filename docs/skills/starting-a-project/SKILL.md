@@ -198,7 +198,7 @@ graph import {
 dist/
 ```
 
-`.jac/` holds build records, the test runners in `.jac/test/<platform>/`, and the Python environment; `dist/` holds apps' artifacts. Both are made again by the commands. Compiled code lives in a cache outside the project (`neojac docs toolchain/cache`). Commit `jac.lock` if one appears.
+`.jac/` holds build records, what of neojac's store the builds hold (`.jac/roots/`), each neojac's state and app work (`.jac/build/<builder>/`), the test runners in `.jac/test/<platform>/`, and the Python environment; `dist/` holds apps' artifacts. Both are made again by the commands. Compiled code lives in neojac's store, outside the project (`neojac docs toolchain/store`). Commit `jac.lock` if one appears.
 
 ### 6. Commit it
 

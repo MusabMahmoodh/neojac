@@ -91,7 +91,7 @@ What each host's spaces become:
   (`eco/web`). The npm ecosystem works as usual.
 - **wasm:** `static/<space>.wasm`, a WASI reactor loaded on the first call, with the
   host the page bound.
-- **native:** one binary. The build generates a program under `.jac/build/<app>/`
+- **native:** one binary. The build generates a program under the project's `.jac/build/`
   with typed encoders and decoders for every `obj`, `node` and `edge`, a route for
   every endpoint with its tag's check, and a tick for every `@schedule` function.
 
@@ -216,7 +216,7 @@ has installed the project's packages. A space's npm packages are those of its tr
 |---|---|---|
 | `cli` | The command-line client: a native program, 3.6 MB | `dist/cli-linux-x86_64 docs status` |
 | `desktop` | The site in a window, through WebKitGTK on Linux. It reaches the site's spaces through a loopback server of its own. macOS and Windows say they aren't built yet | `dist/desktop-linux-x86_64` |
-| `mobile` | The phone app's Hermes bundles for Android and iOS, in `dist/mobile`, through Expo and Metro. An `.apk` or `.ipa` needs the platform's SDK, with `expo run:android` or `expo run:ios` in `.jac/build/mobile` | `neojac build mobile` |
+| `mobile` | The phone app's Hermes bundles for Android and iOS, in `dist/mobile`, through Expo and Metro. An `.apk` or `.ipa` needs the platform's SDK, with `expo run:android` or `expo run:ios` in the space's work directory, under its npm tree's `.jac/build/` | `neojac build mobile` |
 
 `neojac build --profile fleet` builds `web` and `knowledge` as two processes.
 `neojac build desktop --profile offline` builds the whole site and its backend into the window's

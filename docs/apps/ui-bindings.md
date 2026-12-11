@@ -373,7 +373,7 @@ A hermes space's packages are its npm tree's (`[spaces.<space>] npm` in `jac.tom
 message when the space has no tree or its packages are not installed.
 
 The entry module's `app` function is the phone app's root component. The bundler writes the
-Expo project around it in the space's work directory (`<the tree's directory>/.jac/build/<app>/<space>/`) and runs
+Expo project around it in the space's work directory (`<the tree's directory>/.jac/build/<builder>/<app>/<space>/`) and runs
 `expo export` for Android and iOS into `dist/<app>/`. The URLs of the spaces the app calls are
 written into the bundle from `[apps.<app>.remote]`. See [Hosts](hosts.md).
 
@@ -383,7 +383,7 @@ directory's `android/`) built by Gradle with the bundle inside, so it needs no d
 server, and signed with the project's development key.
 
 - **The SDK** is the one `ANDROID_HOME` names, or the one neojac fetched: `neojac install`
-  fetches it into neojac's cache once `jac.toml` accepts its licenses, and the build fetches the
+  fetches it into neojac's [store](../toolchain/store.md) once `jac.toml` accepts its licenses, and the build fetches the
   platform, build tools and NDK the app asks for. It is built with a JDK: the one `JAVA_HOME`
   names, or the one `neojac install` fetches with the SDK (Eclipse Temurin 21). Both are pinned
   releases, checked against their digests. With no SDK the build makes the bundles alone, and

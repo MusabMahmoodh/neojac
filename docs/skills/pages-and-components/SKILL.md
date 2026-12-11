@@ -190,7 +190,7 @@ JAC_WEB_LISTEN=127.0.0.1:8302 neojac run web
 ```
 
 Avoid relying on an incremental rebuild to find a page file you just added, for now: a known
-defect leaves it out of the routes. After adding a page, remove `.jac/build/<app>/` and build.
+defect leaves it out of the routes. After adding a page, remove the app's work (`rm -rf .jac/build/*/<app>`) and build.
 
 7. **Look at the result in a browser**, not with `curl`: the HTML shell is the same for every
    route, and the page renders in JavaScript. `neojac browse` drives one, which it fetches the

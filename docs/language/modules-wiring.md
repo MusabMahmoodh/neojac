@@ -87,7 +87,7 @@ So a mistake in a module is reported by every command, whichever program it was 
 - **The judgment is made once.** It is of the project, not of a program, so it is recorded, and
   stands until something of the wiring changes: an import, a wired name, a file added or removed,
   `archwire.jac` itself. A change to a function's body judges nothing again
-  ([The archwire's record](../toolchain/cache.md#the-archwires-record)).
+  ([The archwire's record](../toolchain/store.md#the-archwires-record)).
 - **A dependency's archwire is its own project's.** A [library](../toolchain/packages.md#jac-packages)
   and a [plugin](../apps/plugins.md) are projects with an `archwire.jac` of their own, judged
   whole by the commands run on them. A program that loads their modules holds those modules to it

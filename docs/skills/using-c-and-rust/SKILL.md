@@ -203,13 +203,13 @@ The program finds it relative to itself, so keep both where they are.
 neojac cc hello.c -o hello                          # this machine
 neojac cc -target x86_64-linux-musl hello.c -o hello-linux
 neojac cargo build                                  # in a crate's directory
-neojac build app/Cargo.toml -o app                  # a Rust program, through neojac's cache
+neojac build app/Cargo.toml -o app                  # a Rust program, through neojac's store
 ```
 
 ## What a correct result looks like
 
 - `neojac check main.jac` prints nothing; `neojac build main.jac -o main && ./main` prints the
-  values above. A C module's or crate's first build compiles it; later builds reuse the cache.
+  values above. A C module's or crate's first build compiles it; later builds take it from the store.
 
 ## Mistakes to expect
 
@@ -252,6 +252,6 @@ with entry {
 
 - `neojac docs C library`: types, records, opaque types, callbacks, globals, variadics.
 - `neojac docs C module`: every `cmodule.toml` key, inline modules, C++ sources, wiring.
-- `neojac docs Rust module`: crate interface, calling Jac from Rust, the build and cache.
+- `neojac docs Rust module`: crate interface, calling Jac from Rust, the build and the store.
 - `neojac docs Rust` and `neojac docs neojac cc`: the toolchains on their own, cross-targets.
 - `neojac docs ptr`: views, `pin`, `addressof`, `load`/`store`.

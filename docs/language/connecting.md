@@ -215,8 +215,9 @@ Only `del` of a name of such a type does this. The rest is Python's `del`, and
 leaves the graph alone:
 
 - `del xs[0]` and `del d[k]` remove an item from a list or a dict;
-- `del obj.field` removes the field from the object, so reading it raises
-  `AttributeError`;
+- a field is never deleted: a declared field always exists, and `del obj.field` is
+  E0083. A field that can be empty is typed `| None`, and `obj.field = None` ends its
+  value; a node it held stays in the graph;
 - `del x` where `x` is typed `any` only unbinds `x`, even when it holds a node.
 
 ```jac
@@ -329,7 +330,7 @@ with entry {
 }
 ```
 
-`del` of something that is neither a local name, a field nor an item is E0083:
+`del` of something that is neither a local name nor an item is E0083:
 
 ```jac
 # expect: E0083

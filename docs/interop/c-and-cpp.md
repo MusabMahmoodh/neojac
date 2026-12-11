@@ -106,7 +106,7 @@ neojac cc -target aarch64-linux-gnu main.c -L. -lcounter -o main
 ```
 
 The headers and runtimes come from inside neojac: Clang reads the headers out of it as it
-compiles, and the linker reads a target's runtime where neojac wrote it out in its cache the first
+compiles, and the linker reads a target's runtime where neojac wrote it out in its store the first
 time that target was linked. See [Building programs](../toolchain/build.md#how-the-runtime-is-found)
 (`neojac docs build`).
 

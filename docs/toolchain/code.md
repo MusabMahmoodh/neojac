@@ -156,7 +156,7 @@ Neojac [<folder>]...
   The app starts your shell as a terminal does (a login, interactive one), takes the environment
   it ends up with, and runs its servers, its agents, its builds and its apps with that.
 - **`neojac` is on that `PATH`.** Where your shell finds no `neojac`, the app adds its own to the
-  end of `PATH`, by a link in neojac's cache, so that an agent that runs `neojac check` or
+  end of `PATH`, by a link in neojac's store, so that an agent that runs `neojac check` or
   `neojac build` runs the app's program. A `neojac` your shell does find is left the one it finds.
 - **What it and its servers say is kept** in `app.log` in neojac's configuration directory,
   written anew each time the app starts. A project that cannot be opened is said in the window

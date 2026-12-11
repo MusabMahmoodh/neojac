@@ -840,8 +840,8 @@
           "page": "toolchain/lint.md"
         },
         {
-          "title": "The build cache",
-          "page": "toolchain/cache.md"
+          "title": "The store",
+          "page": "toolchain/store.md"
         },
         {
           "title": "Inspect: parse, grammar, emit-js, emit-py",

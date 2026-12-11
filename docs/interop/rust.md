@@ -45,18 +45,19 @@ a large machine:
 neojac: compiling Rust's standard library for x86_64-unknown-linux-musl
 ```
 
-neojac fetches the source and keeps it and what it compiled beside the build cache, in a directory
-`fetched/`; nothing is written beside neojac. Only that first build needs the network.
+neojac fetches the source and keeps it and what it compiled in its
+[store](../toolchain/store.md); nothing is written beside neojac. Only that first build needs the
+network.
 What it compiled is kept by what it was made from: the library's source, the rustc that compiled
 it, and the arguments each of its crates was compiled with. A neojac that compiles the library the
 same way takes what is there, and one that compiles it another way compiles its own.
 `neojac rustc --print sysroot --target <target>` prints where a target's standard library is: the
-one neojac carries for its machine, written out in its cache, the fetched one for any other.
+one neojac carries for its machine, written out in its store, the fetched one for any other.
 
 ## C and C++ in a crate's build
 
 Every target's C and C++ compiler is `neojac cc` and `neojac c++`. cargo runs them through links to
-neojac in its cache (`x86_64-linux-musl-cc`, `ar`, ...), each of which runs the tool its name
+neojac in its store (`x86_64-linux-musl-cc`, `ar`, ...), each of which runs the tool its name
 says, and sets the `cc` crate's `CC_<target>`, `CXX_<target>` and `AR_<target>` to them. So a crate
 whose build script compiles C (with the `cc` crate) builds for any target, from any machine.
 
@@ -69,7 +70,7 @@ neojac build app/Cargo.toml -o app --release
 
 `neojac build` given a crate's `Cargo.toml`, or the directory that holds it, builds the Rust program
 it describes ([build](../toolchain/build.md#what-a-program-is)), with no Jac, as it
-builds a [Rust module](rust-modules.md): each crate compiled by neojac and kept in the build cache,
+builds a [Rust module](rust-modules.md): each crate compiled by neojac and kept in the store,
 so a rebuild compiles what changed. It does so in a project whose archwire declares apps too.
 
 It builds for this machine, and takes `-o` and `--release`. Every other option of `neojac build` is
@@ -86,8 +87,8 @@ neojac build: a crate's build takes -o and --release, and '--target' is an optio
 
 - The tools are part of neojac, on every platform: `neojac rustc`, `neojac rustdoc` and
   `neojac cargo` run them, and what starts one by its name (cargo starting `rustc`, a build script
-  starting `cargo`) starts a link to neojac in its cache, which runs as the tool it is named
-  ([The build cache](../toolchain/cache.md#what-neojac-writes-out-of-itself)). On Windows a name is
+  starting `cargo`) starts a link to neojac in its store, which runs as the tool it is named
+  ([The store](../toolchain/store.md#what-neojac-writes-out-of-itself)). On Windows a name is
   a small launcher in place of a link, which runs the neojac that made it.
 - `neojac rustc -vV` prints rustc's version, and two lines of 64 hex digits each, which are how
   cargo tells one build of the toolchain from another. `neojac-build:` names the build of rustc.

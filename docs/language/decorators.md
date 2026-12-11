@@ -1,5 +1,5 @@
 ---
-description: Decorators, compile-time calls that record facts on the declaration they precede; the facts jaclang.comptime provides (inline, noinline, cold, align, packed, fast_math, reads), writing your own, and what replaces a run-time wrapper, @staticmethod and @property.
+description: Decorators, compile-time calls that record facts on the declaration they precede; the facts jaclang.comptime provides (inline, noinline, cold, align, packed, fast_math, reads), writing your own and noting what it marks (note, noted), and what replaces a run-time wrapper, @staticmethod and @property.
 keywords: decorator, decorators, @, inline, noinline, cold, align, packed, fast_math, fast-math, reads, only_reads
 grammar: decorators, decorated
 ---
@@ -300,6 +300,13 @@ with entry {
 Each fact is recorded on the declaration the decorator was given, and only
 there: `hot` may call `inline(f)` on its `f`, not on another function
 (E1491).
+
+`note(f, name, value)` records a fact of the decorator's own: that `f` is
+marked under `name`, a str that is not empty (E1053), with `value`. It is of a
+function of a module, not a method (E1492). The program reads what was noted
+with [`noted(name)`](reflection.md#as-the-program-compiles), as the program
+compiles: stdjac's `@job` notes each job's function so, and the code that runs
+a job by its name goes through `noted("job")`.
 
 What goes wrong as a decorator runs, a `comptime assert` that fails or a
 helper given the wrong kind of declaration, is reported at the decorator

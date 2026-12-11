@@ -809,6 +809,13 @@ and a module that finds its files beside itself (`os.path.dirname(__file__)`) fi
   classmethod, as `super().fromkeys(...)` does in Python.
 - **`def __exit__(self, *args, **kwargs)`** is a context manager's exit, as Python takes it, with
   `*args` given the exception's type, value and traceback.
+- **`hasattr`, `getattr` with a default and `delattr` of an attribute a class Python makes does
+  not declare** are asked of the object as the program runs: one its base or its `__init__` gives
+  it is found, and `delattr` of one is Python's own.
+- **A field a Jac class declares always exists in a cpython space too.** `delattr` of one by a
+  name given as the program runs raises `AttributeError`, as native code does
+  (`'Point' object has no attribute 'x'`), and by its literal name, or `del o.x`, is E0083
+  ([Variables](../language/variables.md)). Any other attribute is deleted as Python deletes it.
 - **A name only another target's `comptime if` arm declares** (`GetProcessHeap` under an arm
   for Windows) is Python's lookup where it is read: a `NameError` where it runs on a target that
   declares none, as Python's is where the source's `if WINDOWS:` did not run.

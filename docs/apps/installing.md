@@ -285,4 +285,4 @@ missing.
 
 A Debian package is not signed: the repository it is published in signs its index. Windows' signer
 is [Jsign](https://github.com/ebourg/jsign), on a Java of its own, both pinned by neojac and fetched
-into its cache the first time an app is signed.
+into its store the first time an app is signed.

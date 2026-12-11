@@ -458,16 +458,17 @@ delete_stmt ::= "del" expression ("," expression)* ";"
 | `del x;` | Unbind the local `x`. Reading it before it is assigned again raises `UnboundLocalError`. |
 | `del d[k];` | Remove a key from a dict (`KeyError` when absent) |
 | `del xs[i];`, `del xs[a:b];`, `del xs[::2];` | Remove an item, or the items of a slice, from a list |
-| `del obj.field;` | Remove the value of a field of one of the program's own classes; reading it then raises `AttributeError` |
 
 An item of an object is deleted with its class's `__delitem__`. Through an `any`, `del v[k]`
 does what the value it holds does when the program runs: a list removes an item or a slice, a
 dict a key, and a tuple raises `TypeError: 'tuple' object doesn't support item deletion`.
 
-`del` of anything else is E0083: a literal, a call's result, a module global, and a field of a
-class neojac carries (the runtime's or the standard library's), whose objects are compiled once
-for every program and always hold their fields. A name deleted and
-assigned again keeps its type.
+`del` of anything else is E0083: a literal, a call's result, a module global, and a declared
+field, of the program's own classes or of one neojac carries. A declared field always exists: a
+field that can be empty says so in its type, `T | None`, and `obj.field = None;` ends its value,
+running its drop there ([Ownership](ownership.md)). `delattr()` of an attribute that is no declared
+field goes through its class's `__delattr__` ([Built-in functions](../library/builtins.md)). A name
+deleted and assigned again keeps its type.
 
 In a `cpython` space, `del` of a module's own global, function or imported name deletes it from
 the module, as Python's `del` does, in module code or in a function (`del scratch;`); a later read
@@ -499,12 +500,18 @@ x is unbound
 ```
 
 ```jac
-# expect: E0083 x2
+# expect: E0083 x3
 glob g = 1;
+
+obj Point {
+    has x: int = 0;
+}
 
 with entry {
     del g;
     del 3;
+    p = Point(x=1);
+    del p.x;
 }
 ```
 

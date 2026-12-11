@@ -79,7 +79,7 @@ An app's program takes this page's options but `--lib` and `--c-archive` ([Build
 
 1. Loads the main module and everything it imports, with their annexes ([Projects](projects.md)).
 2. Checks the whole program: syntax, names, types, ownership, the memory profile's contract, and the [lint rules](lint.md) the project keeps, so a comment in one of the project's modules stops the build. Any error stops the build, after every error of that phase is reported ([check](check.md)). A build does not check `test` blocks; `neojac check` does.
-3. Generates code, compiles each module on its own (reusing what the [build cache](cache.md) holds), and links.
+3. Makes again only the units an edit changed, or that read something of them that changed, takes every other from the [store](store.md#how-a-build-decides-what-to-make-again) as an earlier build made it, and links.
 
 On a terminal it shows the step it is at and ends with `✓ Built hello in 1.94s`. Run again with nothing changed, it does nothing and says `✓ hello is up to date`. Not on a terminal, a build that succeeds prints nothing ([Projects](projects.md#what-neojac-shows-while-it-works)).
 
@@ -100,7 +100,8 @@ The exit status is 0 when the output was built or was up to date, and 1 otherwis
 | `--monitor` | Have a program using Python fire `sys.monitoring`'s events, for profilers and coverage |
 | `--memory <profile>` | The memory profile: `managed`, `rc` or `nogc` |
 | `--emit-ir <file>` | Also write the program's LLVM IR |
-| `--verify-reuse` | Compile every module, and check each one an earlier build made against what its sources make now ([the build cache](cache.md#modules-taken-from-an-earlier-build)) |
+| `--explain` | Say what the build made and what it took from the store, and why: a line for each unit, each part of code, and each thing of C or Rust ([the store](store.md#what---explain-says)) |
+| `--carried` | Make what a build takes of what neojac carries, for these settings, into the store, and no program ([the store](store.md#what-a-release-carries-made)) |
 | `--diagnostics <form>` | How diagnostics are written on stderr: `human` (the default), or `json`, one record a line ([check](check.md#diagnostics-as-json)) |
 | `--profile <profile>` | For app builds only: see [Building apps](../apps/building.md) |
 | `--place <directory>` | The place the program is built for, which provides a plugin for each abstraction the project leaves open: see [Plugins](../apps/plugins.md#the-place-a-program-is-built-for) |
@@ -111,7 +112,11 @@ An option that takes a value takes it as the next argument, or, spelled with `--
 neojac build: it has no option '--relese' (did you mean '--release'?)
 
 Usage: neojac build [<program>...] -o <out> [<option>...]
-       neojac build [<app>...] [--profile <profile>] [--place <directory>]
+       neojac build [<app>...] [<option>...]
+       neojac build [<package>...]
+       neojac build <directory>/pyproject.toml
+       neojac build <directory>/package.json
+       neojac build --carried [--target <platform>] [--cpu <processor>] [--memory <profile>] [--monitor] [--explain]
 
 Run `neojac help build` for what it takes.
 ```
@@ -126,7 +131,7 @@ Leaving out `-o` is an error that suggests a name: `it needs a place to write wh
 | `--lib` | `<out>` as named; for Windows also the import library `<out without extension>.lib` |
 | `--c-archive` | `<out>`, a static library |
 | `--emit-ir <file>` | `<file>`, besides the build's own output |
-| Any | A record of the build's inputs in the project's `.jac/build/`, which is how the next build knows whether it has anything to do ([cache](cache.md)) |
+| Any | A record of the build's inputs in the project's `.jac/build/`, which is how the next build knows whether it has anything to do ([The store](store.md#when-a-build-has-nothing-to-do)); and in `.jac/roots/`, what of the store the output was made of, which the store keeps while the output's latest build stands ([The store](store.md#what-holds-a-thing)) |
 
 A program whose C modules are built as shared libraries gets those libraries beside it (`lib<name>.dylib`, `lib<name>.so`, or `<name>.dll`), and finds them there at run time.
 
@@ -141,29 +146,31 @@ A module's own code runs at the module's first use ([Modules](../language/module
 
 ## --release
 
-Each module is compiled as a unit of its own, and a unit may take in a copy of a function of another unit to inline it.
+Each module is compiled as a unit of its own, with the modules it imports and that import it, where there are such ([The store](store.md#units)), and a unit may take in a copy of a function of another unit to inline it.
 
-A plain build compiles a module as the module and what it imports make it, whatever else the program holds. The unit is then the same in every program that uses the module, so a build finds in the [build cache](cache.md) what any other program's build compiled: the runtime and the standard library are compiled once, not once for each program, and adding a class or a module to a program compiles only what was added. Such a unit takes in:
+A plain build compiles a module as the module and what it imports make it, whatever else the program holds. The unit is then the same in every program that uses the module, so a build finds in the [store](store.md) what any other program's build compiled: the runtime and the standard library are compiled once, not once for each program, and adding a class or a module to a program compiles only what was added. Such a unit takes in only what is made for its use:
 
-- small functions of the modules it imports;
+- an instance of a generic function or class, for the types it gives it, and a function specialized for the compile-time arguments it gives it;
 - a function marked `@inline`, which is inlined at every call, in every unit ([Decorators](../language/decorators.md)).
 
-What a class is, is compiled with the class, in its module's unit: its name and its ancestors, which a test of whether a value is of a class reads, its members, and the table a call of a method goes through. So a class of the program that derives one of a library's, and overrides its methods, changes none of the library's code. What is left to the whole program is kept in a unit of the program's own, which every build of it compiles: where the fields of its classes lie (the classes of a family with more than one base are laid out as one), the order its modules start in, and its entry.
+It takes in no other function of another unit, whatever its size: a call into another unit is a call, so an edit to a function's body compiles no other unit's code.
 
-`--release` compiles the units for this one program. A unit takes in larger functions too, and a function only one other unit calls, which is compiled into that unit and inlined there whatever its size; what the program never uses is dropped before it is compiled, a class's members that no code names and its methods that no call reaches among it; and each unit holds what the program's unit says of where fields lie, so a field is read at a fixed place. The program runs faster and the build takes longer: it shares little with another program's build, and an edit to one module recompiles more of the others.
+What a class is, is compiled with the class, in its module's unit: its name and its ancestors, which a test of whether a value is of a class reads, its members, and the table a call of a method goes through. So a class of the program that derives one of a library's, and overrides its methods, changes none of the library's code. What only the whole program decides is kept in a unit of the program's own: where the fields of its classes lie (a plain class's field is reached through a symbol of its own, which this unit defines, so a field added changes no other unit's code; the classes of a family with more than one base are laid out as one), the order its modules start in, its entry, and the code that asks a question of the whole program at compile time (`subclasses()`, `noted()`, `holds()`). It is taken from the store, as any unit is, while nothing it is made from moved ([The store](store.md#the-programs-unit)). A kernel is compiled in the unit that asks for it ([The store](store.md#kernels)).
+
+`--release` compiles the units for this one program. A unit takes in a copy of each function of another unit that is small enough to inline, and a function only one other unit calls, which is compiled into that unit and inlined there whatever its size; what the program never uses is dropped before it is compiled, a class's members that no code names and its methods that no call reaches among it; and each unit holds what the program's unit says of where fields lie, so a field is read at a fixed place. The program runs faster and the build takes longer: it shares little with another program's build, and an edit to one module recompiles more of the others.
 
 A plain build also links less:
 
 - On Linux, where a library is held both as static archives and as a shared library ([C modules](../interop/c-modules.md)), a plain build links the shared one, and the program then runs with that library where it was when it was built. The LLVM a build of neojac itself links is held so.
-- On Linux and macOS, a program's Rust modules are linked once into one shared library, `libneojac-rust-<hash>.so` (`.dylib` on macOS), kept in the [build cache](cache.md#its-size-and-what-is-deleted). The program runs with the library where it is in the cache, so the program is still the one file `-o` names. It runs on the machine that built it: the cache keeps the library while the program stands where the build wrote it ([cache](cache.md#its-size-and-what-is-deleted)), and a build of a program whose library is gone makes it again. Rust is linked into the program as before where such a library could not stand alone: Rust that calls the program's own functions (a Jac function it is given, a C module's), Rust that links an archive the program links too and that is not held as a shared library, and on macOS Rust that links one of the C libraries neojac carries.
+- On Linux and macOS, a program's Rust modules are linked once into one shared library, `libneojac-rust-<hash>.so` (`.dylib` on macOS), kept in the [store](store.md). The program runs with the library where it is in the store, so the program is still the one file `-o` names. It runs on the machine that built it: the store keeps the library while the program stands as the build wrote it ([The store](store.md#what-holds-a-thing)), and a build of a program whose library is gone makes it again. Rust is linked into the program as before where such a library could not stand alone: Rust that calls the program's own functions (a Jac function it is given, a C module's), Rust that links an archive the program links too and that is not held as a shared library, and on macOS Rust that links one of the C libraries neojac carries.
 
 The link then has that much less to read and write on every build. A `--release` build links all of it in, and its program is one file that needs nothing of neojac's to run.
 
-A program built for a place (`--place`, [Plugins](../apps/plugins.md#the-place-a-program-is-built-for)) is taken where it runs, which is not where its build's cache is. So its Rust is linked into it, in a plain build too: it starts in an image, or on another machine, with no cache beside it.
+A program built for a place (`--place`, [Plugins](../apps/plugins.md#the-place-a-program-is-built-for)) is taken where it runs, which is not where its build's store is. So its Rust is linked into it, in a plain build too: it starts in an image, or on another machine, with no store beside it.
 
 Use a plain build while developing and `--release` for what you ship or measure.
 
-On macOS a `--release` program is also linked without a debug map. A debug map names the object files a program was linked from by where they were on the machine that built it (the build cache, and what neojac wrote out of itself there), for a debugger on that machine. Without it the program's symbols stay, it names nothing its user does not have, and the same sources build to the same bytes wherever they are built.
+On macOS a `--release` program is also linked without a debug map. A debug map names the object files a program was linked from by where they were on the machine that built it (the store, and what neojac wrote out of itself there), for a debugger on that machine. Without it the program's symbols stay, it names nothing its user does not have, and the same sources build to the same bytes wherever they are built.
 
 ## --target: building for another platform
 
@@ -192,7 +199,7 @@ A name that is no platform is an error that lists them:
 neojac: unknown platform 'plan9'; one of macos-aarch64, macos-x86_64, linux-aarch64, linux-x86_64, windows-x86_64, wasm32-wasi
 ```
 
-A release carries every target's C headers and runtime. What it carries only for its own platform (the C libraries, the CPython and the Node a program using Python or Node links) is inside that platform's neojac, which the first build that needs it fetches from the same release, and says so (`neojac: fetching neojac for <platform>, for its <what>`). The file is checked against the release's SHA-256 and kept beside the build cache, in `cross/<version>/<platform>/`, and neojac reads those parts out of it as it reads its own ([The build cache](cache.md#what-neojac-writes-out-of-itself)). A neojac built from source has no release to fetch from, and builds for another platform only what needs none of them.
+A release carries every target's C headers and runtime. What it carries only for its own platform (the C libraries, the CPython and the Node a program using Python or Node links) is inside that platform's neojac, which the first build that needs it fetches from the same release, and says so (`neojac: fetching neojac for <platform>, for its <what>`). The file is checked against the release's SHA-256 and kept in the store, and neojac reads those parts out of it as it reads its own ([The store](store.md#what-neojac-writes-out-of-itself)). A neojac built from source has no release to fetch from, and builds for another platform only what needs none of them.
 
 Windows programs are built the same way on every platform, and neojac's own Windows release is built on Linux; neojac's tests run its Windows build on Windows.
 
@@ -207,7 +214,7 @@ The same program behaves the same on each, but for what the platform decides:
 
 ### wasm32-wasi
 
-A `wasm32-wasi` build is a WASI command module, which any WASI runtime runs. neojac's own Node is one, with the script `node/wasi.mjs` of neojac's runtime (`rt/`), which a build writes out in the cache beside the pages `neojac docs --path` names. It gives the program the current directory, its arguments, and the environment variables its `--env <name>=<value>` options name:
+A `wasm32-wasi` build is a WASI command module, which any WASI runtime runs. neojac's own Node is one, with the script `node/wasi.mjs` of neojac's runtime (`rt/`), which a build writes out in the store beside the pages `neojac docs --path` names. It gives the program the current directory, its arguments, and the environment variables its `--env <name>=<value>` options name:
 
 ```sh
 neojac node "$(dirname "$(neojac docs --path)")/rt/node/wasi.mjs" hello.wasm
@@ -409,23 +416,25 @@ Name the output as the platform names libraries (`lib<name>.dylib`, `lib<name>.s
 neojac build main.jac --c-archive -o libadder.a
 ```
 
-## --gui, --icon, --monitor, --memory, --emit-ir, --verify-reuse
+## --gui, --icon, --monitor, --memory, --emit-ir, --explain
 
 - `--gui` builds a Windows program of the GUI subsystem, which starts without a console window. It is refused for any other target, for `--lib`, and for a test runner.
 - `--icon <png>` gives a Windows program its icon, which Explorer, the taskbar and its windows show: a square PNG of at least 512 pixels a side, made into each size Windows shows and linked into the program as a resource, as a desktop app's icon is ([The icon](../apps/installing.md#the-icon)). A file that is no PNG neojac can read is [E2360](../reference/diagnostics/e22-4.md#e2360), one that is not square or is smaller [E2361](../reference/diagnostics/e22-4.md#e2361). The icon is read as the program is built, so a changed icon builds it again. It is refused for any other target, for `--lib` and for a test runner, as `--gui` is, and for an app's program, whose icon is its `[apps.<app>]` `icon` in `jac.toml`.
 - `--monitor` makes a program that uses Python fire the events of Python's `sys.monitoring` from its own Jac functions and module code, which is what Python's profilers and coverage tools listen to. The standard library's functions fire them too, as CPython's Python modules do, but for `_thread`'s, which CPython writes in C and which fire none.
 - `--memory managed|rc|nogc` picks the memory profile. Without it the project's `jac.toml` decides (`[memory] profile`), and `managed` is the default. See [Memory](../language/memory.md) (`neojac docs memory`). A value that is none of the three is an error.
-- `--emit-ir <file>` also writes the whole program's LLVM IR as text, as generated and before optimization. A build with `--emit-ir` always runs, even when the output is up to date, and generates every module's code: it takes none as an earlier build made it, since what the cache holds of a module is its compiled code and not this. The module carries its target's `target datalayout`; a function is named `j.<module>.<function>` (`j.tries.fast`), and a kernel's copy for the processor `k.j.<module>.<function>`. The decorators of [jaclang.comptime](../language/decorators.md) show as LLVM's attributes: `@inline` as `alwaysinline`, `@noinline` as `noinline`, `@cold` as `cold noinline`, and `@align(64)` as `align 64` on what is laid out.
-- `--verify-reuse` checks what the build takes from the cache: it generates every module's code, whatever an earlier build recorded of it, and fails if a module it would have taken as that build made it is not what its sources make now. It always runs, and is for a plain build: a `--release` build takes no module from the cache. See [the build cache](cache.md#modules-taken-from-an-earlier-build).
+- `--emit-ir <file>` also writes the whole program's LLVM IR as text, as generated and before optimization. A build with `--emit-ir` always runs, even when the output is up to date, and makes every unit: it takes none as an earlier build made it, since what the store holds of a unit is its compiled code and not this. The module carries its target's `target datalayout`; a function is named `j.<module>.<function>` (`j.tries.fast`), and a kernel's copy for the processor `k.j.<module>.<function>`. The decorators of [jaclang.comptime](../language/decorators.md) show as LLVM's attributes: `@inline` as `alwaysinline`, `@noinline` as `noinline`, `@cold` as `cold noinline`, and `@align(64)` as `align 64` on what is laid out.
+- `--explain` ends the build by printing on stdout what it made and what it took from the store, and why: a line for each thing of C or Rust it compiled or found, then for each unit, each part of its code compiled or found, the program's own unit, taken or made, and a count, or `unchanged <out>` when there was nothing to do. A program of C or Rust alone prints the lines of C and Rust alone. A project's or an app's build prints a block of them for each program it builds, headed `build <program> <out>`. `--explain` is no part of what decides whether a build has anything to do. See [What `--explain` says](store.md#what---explain-says).
+
+What a build takes from the store is what it would make: the same sources built into an empty store, and into one any earlier builds and edits left, are the same bytes ([The same bytes](store.md#the-same-bytes)).
 
 ## How the runtime is found
 
 Every program is compiled with the runtime: `rt/`, Jac source that holds the builtins, the standard library and `stdjac`. With it go the abstractions and the libraries their plugins are made with, and the rest of the toolchain: Clang's headers, each target's C library and runtime, the C libraries, CPython, Node, Rust's standard library.
 
-- A release of neojac carries all of it inside its one file, and reads it from there ([What one download contains](../start/index.md#what-one-download-contains)). What something has to open as a file is written out into the cache the first time it is needed ([The build cache](cache.md#what-neojac-writes-out-of-itself)). There is nothing to find and nothing to name.
-- A neojac built from source carries nothing. It reads the directory `NEOJAC_STORE` names, which holds the same things under the same names (`rt/`, `lib/`, `abstractions/`, `libraries/`, `docs/`), where they stand. A checkout's build makes it, `build/store`, a directory of links: `NEOJAC_STORE=build/store build/bin/neojac build main.jac`.
-- Run without one: `this neojac carries no store, and NEOJAC_STORE names none with rt: a neojac built from source runs with NEOJAC_STORE=<its build's store directory>`.
-- `NEOJAC_STORE` set for a release replaces what the directory holds and leaves the rest as the release carries it. stdjac, `rt/stdjac/`, is a part of its own: an `rt/` that holds only `stdjac/` replaces stdjac and not the runtime around it. `abstractions/` and `libraries/` are one tree, since a plugin names the libraries it declares by their place beside it: the directory holds both or neither, else the command stops and says which it has.
+- A release of neojac carries all of it inside its one file, and reads it from there ([What one download contains](../start/index.md#what-one-download-contains)). What something has to open as a file is written out into the store the first time it is needed ([The store](store.md#what-neojac-writes-out-of-itself)). There is nothing to find and nothing to name.
+- A neojac built from source carries nothing. It reads the directory `NEOJAC_CARRIED` names, which holds the same things under the same names (`rt/`, `lib/`, `abstractions/`, `libraries/`, `docs/`), where they stand. A checkout's build makes it, `build/carried`, a directory of links: `NEOJAC_CARRIED=build/carried build/bin/neojac build main.jac`.
+- Run without one: `this neojac carries nothing, and NEOJAC_CARRIED names no directory with rt: a neojac built from source runs with NEOJAC_CARRIED=<its build's carried directory>`.
+- `NEOJAC_CARRIED` set for a release replaces what the directory holds and leaves the rest as the release carries it. stdjac, `rt/stdjac/`, is a part of its own: an `rt/` that holds only `stdjac/` replaces stdjac and not the runtime around it. `abstractions/` and `libraries/` are one tree, since a plugin names the libraries it declares by their place beside it: the directory holds both or neither, else the command stops and says which it has.
 - A runtime made for a different neojac is refused before anything is compiled: `the runtime at <dir> does not match this neojac: ...`, naming the entry points that differ.
 
 See [Environment variables](../reference/environment.md).

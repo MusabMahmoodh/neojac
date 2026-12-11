@@ -121,7 +121,7 @@ executable are not:
   that may run it. Each of those is part of the run that started it, and records nothing of its
   own: neojac sets `NEOJAC_TELEMETRY=off` for everything it runs.
 - **neojac under another name.** The `python` of a project's `.jac/venv` and the links to neojac
-  in its cache that build systems run as their compiler, linker or `rustc` are neojac's tools, not
+  in its store that build systems run as their compiler, linker or `rustc` are neojac's tools, not
   the `neojac` command, and record nothing.
 - **`neojac telemetry` itself**, which shows and manages the records and adds none.
 
@@ -131,7 +131,7 @@ is not recorded.
 
 ## Where it is kept
 
-Under `~/.neojac/telemetry/`, apart from the build cache, so that clearing the cache neither shows
+Under `~/.neojac/telemetry/`, apart from the store, so that clearing the store neither shows
 the notice again nor forgets that recording was turned off:
 
 | Path | What it is |

@@ -157,9 +157,11 @@ address with no count of its own, and `delete hub;` is `hub.destroy(); release(h
 A local of such a class is refused.
 
 A member whose destructor runs code (`std::vector<int> xs;`) is a field with no ownership
-annotation, a managed place: `destroy` ends it after the destructor's body, `del self.xs;`,
-members in reverse declaration order and then `super.destroy();`, as C++ ends them at the
-`delete`. A class with such members and no destructor of its own is given that `destroy`.
+annotation, a managed place, that can be empty: `xs: std_vector[i32] | None`. `destroy` ends
+it after the destructor's body by giving it None, `self.xs = None;`, members in reverse
+declaration order and then `super.destroy();`, as C++ ends them at the `delete`, and a member
+of it used after that raises AttributeError where C++ would use an object whose life has
+ended. A class with such members and no destructor of its own is given that `destroy`.
 A member of a library class with no default constructor (`tally::Counter kept;`, which each
 constructor initializes) is a field with no default, which `init` sets.
 

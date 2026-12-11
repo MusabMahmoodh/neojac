@@ -679,6 +679,7 @@ The rules judge the project's own modules as their author wrote them:
 - modules under the project's root (the directory of the `jac.toml`), but not what `[check.lint] exclude` names in a project that says `human_mode = true`;
 - the runtime's modules only where the runtime stands in the project's own tree, as neojac's does: an installed toolchain's are outside it, and belong to the toolchain;
 - not the modules of a library or a plugin the project declares, which are their package's own wherever its directory is: one installed in the project's `eco/jac/`, or one declared by a directory inside the project's tree;
+- not a module under the project's `.jac/`, which is neojac's: what a build writes there, such as the program an app's build makes ([Projects](projects.md#what-neojac-writes));
 - not code the compiler writes into a module.
 
 A program outside any project (no `jac.toml` at or above its main module) is judged by no rule, in every command, and `fmt --fix` rewrites only its old spellings. A project of fixtures is judged only by the rules its `select` names.

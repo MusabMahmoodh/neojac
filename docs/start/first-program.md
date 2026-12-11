@@ -62,7 +62,7 @@ Run the same build again with nothing changed and it does nothing:
 
 When its output is not a terminal (a pipe, a file, CI), a build that succeeds prints nothing at all. The exit status says whether it worked.
 
-A build keeps what it compiles in a cache, so the first build of anything compiles the runtime's modules too and later builds compile only what an edit changed. See [build](../toolchain/build.md) and [The build cache](../toolchain/cache.md).
+A build keeps what it compiles in neojac's store, so the first build of anything compiles the runtime's modules too and later builds compile only what an edit changed. See [build](../toolchain/build.md) and [The store](../toolchain/store.md).
 
 ## A program with a graph
 

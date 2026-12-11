@@ -610,7 +610,7 @@ What a phone app's Android build is made with. With no `[android]` table neojac 
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `android.licenses` | string | none | `"accepted"` says the project's author accepts the Android SDK's licenses (https://developer.android.com/studio/terms): `neojac install` then fetches the SDK into neojac's cache (unless `ANDROID_HOME` names one, which is used as it is) and a JDK to build with (Eclipse Temurin 21, unless `JAVA_HOME` names one), each a pinned release checked against its digest, and a phone app's build fetches the parts of the SDK it asks for. Anything else, with the table present, and `neojac install` stops and says so |
+| `android.licenses` | string | none | `"accepted"` says the project's author accepts the Android SDK's licenses (https://developer.android.com/studio/terms): `neojac install` then fetches the SDK into neojac's store (unless `ANDROID_HOME` names one, which is used as it is) and a JDK to build with (Eclipse Temurin 21, unless `JAVA_HOME` names one), each a pinned release checked against its digest, and a phone app's build fetches the parts of the SDK it asks for. Anything else, with the table present, and `neojac install` stops and says so |
 | `android.emulator` | boolean | `false` | Whether `neojac install` also fetches the Android emulator and a system image, for `neojac run <app>` where no phone is connected |
 
 ## Other files

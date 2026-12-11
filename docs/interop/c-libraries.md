@@ -525,11 +525,12 @@ it.
 
 Declarations of one tag that disagree are each their own module's type, as two C files may each
 include a header that gives the tag other members (a kernel's header and the C library's, say).
-Each module uses its own with its own layout, and the program compiles while the two never meet.
-One given where the other is expected is E1001, which names each by its module:
+Each module uses its own with its own layout, and the program compiles while no module sees both.
+A module that sees both, by importing the two or by importing one and declaring the other, is
+E1171, at the import that brings the second: one C record is one type wherever it is seen.
 
 ```text
-main.jac:25:19: error[E1001]: expected main.stamp, found clock.stamp
+main.jac:3:1: error[E1171]: the C record 'stamp' is declared with other fields in clock than in main, and both are seen here: one C record is one type wherever it is seen
 ```
 
 A declaration with no fields, opaque, agrees with every complete one of its tag behind a pointer,

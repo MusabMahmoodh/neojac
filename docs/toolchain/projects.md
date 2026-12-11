@@ -222,7 +222,10 @@ A module may have a file for each platform it differs on, `fs.linux.jac`, `fs.da
 
 | Where | What | Written by |
 |---|---|---|
-| `.jac/build/` | One record for each output a build or check made, of what it read ([The build cache](cache.md#when-a-build-has-nothing-to-do)); each app's build directory; `logs/`, what each program an app's build ran printed | `build`, `check`, `run`, `emit-js`, `emit-py` |
+| `.jac/build/` | One record for each output a build or check made, of what it read ([The store](store.md#when-a-build-has-nothing-to-do)); what each app's build gives you, in `<app>/` ([Building apps](../apps/building.md)) | `build`, `check`, `run`, `emit-js`, `emit-py` |
+| `.jac/build/<builder>/` | What one neojac keeps of the project, named by its file, what it carries and its store ([The store](store.md#what-a-project-keeps)): in `state/`, what tools keep and change as the project is worked on (rustc's incremental sessions, cargo's plans, build scripts' output, the units' plan `units/`, the language server's index `index/`); each app's build work; in `logs/`, what each program an app's build ran printed | `build`, `check`, `run`, `lsp`, `query` |
+| `.jac/roots/` | One file for each output a command made, and for the last successful run of each other command, naming what of the store it used or made, which the store keeps while the file stands ([The store](store.md#what-holds-a-thing)) | Every command that succeeds in the project, and `lsp` |
+| `.jac/lsp/` | What each `neojac run` and `neojac test` the language server started printed | `lsp` ([lsp](lsp.md#commands)) |
 | `.jac/test/<platform>/` | The test runners, at their modules' paths, each with its `.build.log` and `.log` | `test` |
 | `.jac/venv/` | The project's Python virtual environment | `install` |
 | `.jac/data/<app>/` | An app's graph, accounts and jobs, when it runs on this machine | the app ([Apps](../apps/data.md)) |
@@ -231,7 +234,7 @@ A module may have a file for each platform it differs on, `fs.linux.jac`, `fs.da
 | `dist/` | Each app's artifact | `build` of an app with no `-o` ([Building apps](../apps/building.md)) |
 | `-o <out>` | The program, wherever `-o` names | `build` |
 
-`.jac/`, `dist/` and what neojac writes under `eco/` are made again by the commands that wrote them, so they do not belong in version control. `jac.lock` does. The compiled code itself is not in the project: it is in the [build cache](cache.md), shared by every project.
+`.jac/`, `dist/` and what neojac writes under `eco/` are made again by the commands that wrote them, so they do not belong in version control. `jac.lock` does. The compiled code itself is not in the project: it is in the [store](store.md), shared by every project. Removing a project's `.jac/` lets the store take out what only that project held, at its next collection.
 
 ```text
 .jac/
@@ -269,7 +272,7 @@ When the work is done, the status line is replaced by the outcome:
 | Outcome | Printed by |
 |---|---|
 | `✓ Built main in 1.94s` | A build that made its output |
-| `✓ main is up to date` | A build that had nothing to do ([The build cache](cache.md)) |
+| `✓ main is up to date` | A build that had nothing to do ([The store](store.md)) |
 | `✓ Checked main.jac in 0.21s` | A check with no errors |
 | `✓ Wrote out-py in 0.41s` | `emit-js`, `emit-py` |
 | `✗ web was not built` | An app whose build failed |
@@ -294,7 +297,7 @@ A build runs other programs: Clang and rustc for C and Rust modules, the bundler
 - A tool's own colors and redrawing are taken out, and tabs become four spaces.
 - A tool that cannot be started is reported (`cannot run`), with exit status 127.
 
-Each program an app's build runs also leaves its output in `.jac/build/logs/`.
+Each program an app's build runs also leaves its output in `.jac/build/<builder>/logs/`.
 
 ### Color
 

@@ -127,7 +127,7 @@ other running. What the process printed is in `~/.neojac/update/log`.
 
 ## Where it is kept
 
-Under `~/.neojac/update/`, apart from the build cache, so that clearing the cache changes nothing
+Under `~/.neojac/update/`, apart from the store, so that clearing the store changes nothing
 about which neojac follows the releases:
 
 | Path | What it is |

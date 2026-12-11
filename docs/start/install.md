@@ -164,10 +164,10 @@ curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/instal
 | Environment variable | What it changes | Default |
 |---|---|---|
 | `NEOJAC_BIN_DIR` | Where `neojac` goes | `~/.local/bin` |
-| `NEOJAC_CACHE_DIR`, `XDG_CACHE_HOME` | Read by `--uninstall` alone, as neojac reads them: where the cache it removes is | the per-user cache directory |
+| `NEOJAC_STORE_DIR`, `XDG_CACHE_HOME` | Read by `--uninstall` alone, as neojac reads them: where the store it removes is | `neojac/` in the per-user cache directory |
 | `GITHUB_TOKEN`, `GH_TOKEN` | Sent with the request for the latest release, so the request is not held to GitHub's unauthenticated rate limit | none |
 
-neojac itself reads the two that say where its cache is, and none of the others.
+neojac itself reads the two that say where its store is, and none of the others.
 
 ## Where things are
 
@@ -179,14 +179,14 @@ That file is the install. Installing another version replaces it, so one version
 
 Four more places are written when neojac runs, not when it is installed:
 
-- Its cache, in your per-user cache directory (`~/Library/Caches/neojac` on macOS, `$XDG_CACHE_HOME/neojac` or `~/.cache/neojac` on Linux): what builds keep, and what neojac writes out of itself the first time a tool has to read it as a file. All of it is made again when it is missing. See [The build cache](../toolchain/cache.md).
+- Its store, in your per-user cache directory (`~/Library/Caches/neojac` on macOS, `$XDG_CACHE_HOME/neojac` or `~/.cache/neojac` on Linux, `%LOCALAPPDATA%\neojac` on Windows): what builds keep, what neojac fetches, and what it writes out of itself the first time a tool has to read it as a file. What nothing holds any more is taken out when a new neojac first runs, or by `neojac store collect`, and all of it is made again when it is missing. See [The store](../toolchain/store.md).
 - A `.jac/` directory in each project you build or test. See [Projects](../toolchain/projects.md).
 - `~/.neojac/telemetry/`, what is recorded of neojac's use and whether recording is on. See [telemetry](../toolchain/telemetry.md#where-it-is-kept).
 - `~/.neojac/update/`, which neojac follows the releases and when it last asked for the newest; and `.neojac.next` beside neojac, a release that is ready to take its place. See [update](../toolchain/update.md#where-it-is-kept).
 
 ## Uninstalling
 
-`--uninstall` removes `$NEOJAC_BIN_DIR/neojac` with a release that is ready beside it, neojac's cache and `~/.neojac`, what is recorded of neojac's use and of its updates. Of the cache it removes what neojac keeps there (its formats' directories, `store/`, `linked/`, `cross/`, `fetched/`, `browse/`), and the directory itself when that leaves it empty: a directory `NEOJAC_CACHE_DIR` names that holds other things keeps them. It leaves your projects' `.jac/` directories; delete those yourself. The app is removed as any app is, by moving `Neojac.app` to the Trash on macOS, with `sudo apt remove neojac` on Linux and in Settings > Apps on Windows; `--uninstall` removes what it kept in the cache and in `~/.neojac`.
+`--uninstall` removes `$NEOJAC_BIN_DIR/neojac` with a release that is ready beside it, neojac's store and `~/.neojac`, what is recorded of neojac's use and of its updates. Of the store it removes what neojac keeps there (`content/`, `actions/`, `holders/`, `projects/`, `kept/`, `runs/`, `carried/`, `names/`, `claims/`, `user/`, `collect.lock` and `CACHEDIR.TAG`), and the directory itself when that leaves it empty: a directory `NEOJAC_STORE_DIR` names that holds other things keeps them. It leaves your projects' `.jac/` directories; delete those yourself. The app is removed as any app is, by moving `Neojac.app` to the Trash on macOS, with `sudo apt remove neojac` on Linux and in Settings > Apps on Windows; `--uninstall` removes what it kept in the store and in `~/.neojac`.
 
 ## Platforms the installer does not cover
 

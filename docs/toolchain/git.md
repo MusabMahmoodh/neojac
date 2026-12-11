@@ -46,7 +46,7 @@ neojac create shelf
 - **A project in no repository is warned of it.** Every command that loads the project reports
   [W2083](../reference/diagnostics/w00-w20.md#w2083) at `jac.toml`, and goes on: the warning fails
   nothing. `neojac git init` at the project's root ends it.
-- **`.jac/` is ignored.** It holds what neojac makes (the build cache, a virtual environment), and
+- **`.jac/` is ignored.** It holds what neojac makes (build records, what of the store a build holds, a virtual environment), and
   none of it is the project's source. `.gitignore` says `.jac/`.
 
 ## The commands it has
@@ -113,7 +113,7 @@ A program neojac starts finds `git` on its `PATH`, first, and that `git` is neoj
 - an agent working in a session of [`neojac code`](code.md).
 
 So `git rev-parse HEAD` in a hook or a script answers on a machine with no git, and answers the
-same on one that has it. neojac keeps the name in its cache, as it keeps `rustc` and `node`; it is
+same on one that has it. neojac keeps the name in its store, as it keeps `rustc` and `node`; it is
 not put on your own shell's `PATH`.
 
 ## Where it differs from git

@@ -403,7 +403,7 @@ Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'sel
   page routes, with the headers the library gave it, as a project's own space is served
   ([Pages](pages.md)). An app with no browser space of its own serves them too.
 - **They are built into the depending project, and travel inside its program.** The space is
-  compiled to JavaScript under the project's `.jac/build/<app>/@held/<library>.<space>/`, never
+  compiled to JavaScript under the project's `.jac/build/<builder>/<app>/@held/<library>.<space>/`, never
   in the library's directory (stdjac is in a read-only install), and its files are linked into
   the program that loads the library, as the project's own pages are: an app that was one file
   stays one file ([Building an app](building.md#what-the-artifact-holds)).

@@ -126,15 +126,17 @@ ValueError: a launch's grid extents are positive, and it was given (2, 0)
 
 ## The intrinsics
 
-The intrinsics are imported from `accel`. They are a kernel's place's alone:
-ordinary code that calls one is `E1540` ("a kernel's intrinsics, which a native
-space does not provide"; see
-[What code needs from the place it runs](requirements.md)).
+The intrinsics are imported from `accel`. They are a kernel's place's alone.
 
 A function is a kernel because the program names it in `kernel(f)`, and the
 functions a kernel calls run in its place too, so a helper may call the
-intrinsics. A function that calls one but that no kernel reaches is ordinary
-code, and is `E1540` there.
+intrinsics. A function that calls one is no error of its own: what a function
+needs is asked where a place runs it. Module code that calls one, directly or
+through a function it calls, is `E1540` there ("a kernel's intrinsics, which a
+native space does not provide"; see
+[What code needs from the place it runs](requirements.md#a-native-space)), and
+any other code that runs one on the host raises a `RuntimeError` there
+(`thread_idx() is a kernel's: it runs where a kernel calls it`).
 
 ### A thread's place
 
@@ -340,7 +342,7 @@ with entry {
 
 | Code | Line | Why |
 |---|---|---|
-| `E1540` | `thread_idx(0)` in `ordinary` | ordinary code lacks a kernel's intrinsics |
+| `E1540` | `ordinary()` in the entry | module code that calls `ordinary`, which calls `thread_idx`, needs a kernel's intrinsics, which a native space lacks; `ordinary` itself is no error |
 | `E1540` | `block_idx(0)` in `mapped` | a kernel run for each index lacks a grid's intrinsics |
 | `E1415` | `thread_idx(k)` | an axis is the literal 0, 1 or 2 |
 | `E1419` | `shared[f32, k]()` | shared memory's size is an int literal |
@@ -360,7 +362,7 @@ with entry {
 | `E1053` | a grid or block is not an int or a tuple of up to three ints; an argument is not of its parameter's type; a shuffled value is not an `i32` or `f32`; an atomic's tensor is not of one dimension of a type the device updates so |
 | `E1235` | a launch has the wrong number of arguments |
 | `E1418` | `run()` or `begin()` of a function whose first parameter is not the `int` index |
-| `E1540` | a grid intrinsic outside a grid kernel, or an atomic or `fence()` outside a kernel |
+| `E1540` | a grid's intrinsic in a kernel run for each index; a kernel's or a grid's intrinsic (an atomic, `fence()`, `thread_idx()` and the rest) in module code, directly or through a function it calls |
 | `E5090` | shared memory bound to a local a second time, or used other than as a local's value |
 
 ## Differences from CUDA
