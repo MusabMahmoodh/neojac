@@ -1,6 +1,6 @@
 ---
-description: What neojac build makes of a desktop app for its platform to install - a Debian package on Linux, a setup program on Windows, a disk image on macOS - the keys that name the app, its icon at every size, how each is signed, and what installing and removing it does.
-keywords: installing an app, app setup program, app setup.exe, app bundle, Info.plist, icon, icns, ico, hicolor, apps.name, apps.identifier, apps.version, apps.publisher, apps.icon, signing an app, Authenticode, Jsign, AppUserModelID
+description: What neojac build makes of a desktop app for its platform to install - a Debian package on Linux, a setup program on Windows, a disk image on macOS - the keys that name and describe the app, its icon at every size, an app that is also a command, a build given its program and its version, how each is signed, and what installing and removing it does.
+keywords: installing an app, app setup program, app setup.exe, app bundle, Info.plist, icon, icns, ico, hicolor, apps.name, apps.identifier, apps.version, apps.publisher, apps.icon, apps.command, apps.category, apps.description, apps.homepage, apps.copyright, apps.entitlements, --with-program, --app-version, an app that is also a command, command line, PATH, signing an app, Authenticode, Jsign, AppUserModelID
 ---
 # Installing a desktop app
 
@@ -29,6 +29,32 @@ neojac build desk --program                 # dist/desk-linux-x86_64, the progra
 neojac run desk                             # the program itself, installed nowhere
 ```
 
+## A build given its program and its version
+
+A release that does something to the program before it is installed (signs it its own way, adds
+to it, measures it) builds the program, does that, and has the installable made of the result:
+
+```sh
+neojac build desk --program -o out/desk            # the program
+./seal out/desk                                    # what the release does to it
+neojac build desk --with-program out/desk --app-version 1.4.2 -o out/desk.deb
+```
+
+`--with-program <file>` makes what the platform installs with that file as the app's program, in
+place of the one the build would put there. The rest is the build's: what the program loads beside
+it, the icon, the menu's entry, the launcher and the signatures. The build still answers for the
+program. It takes the file when the program it would build stands, built from the project's
+source as it is now with these options, whichever neojac built it; when it does not, it builds
+that program first, as any build does, and then installs the file. On Windows a program given
+already signed is left as it is signed, and one given unsigned is signed with the rest.
+
+`--app-version <version>` is the version of what is installed, in place of `version` in
+`jac.toml`, for a release whose version is decided as it is made. It is one to three numbers
+joined by dots, as `version` is.
+
+Both are of what a platform installs: a build with `--program`, a build of a file, and an app
+that shows no window refuse them.
+
 ## What names the app
 
 `[apps.<app>]` in `jac.toml` says what the installers show:
@@ -40,6 +66,12 @@ identifier = "dev.example.desk"
 version = "1.4.0"
 publisher = "Example Ltd"
 icon = "art/desk.png"
+category = "productivity"
+description = """
+A desk to keep notes at
+Notes are kept in files of their own, in a folder the desk is given."""
+homepage = "https://example.com/desk"
+copyright = "LICENSE"
 ```
 
 | Key | Without it | Is |
@@ -49,6 +81,42 @@ icon = "art/desk.png"
 | `version` | `1.0.0` | One to three numbers joined by dots ([E2358](../reference/diagnostics/e22-4.md#e2358)) |
 | `publisher` | The `name` | Who makes the app: the package's `Maintainer` on Linux, the publisher Settings lists on Windows. One line ([E2359](../reference/diagnostics/e22-4.md#e2359)) |
 | `icon` | No icon: the platform's own | A PNG, by its path from the project's root ([below](#the-icon)) |
+| `command` | The app is no command | The name its program is run by from a command line ([below](#an-app-that-is-also-a-command)): letters, digits, `-`, `_` and `.`, and another name than `name` ([E2367](../reference/diagnostics/e22-4.md#e2367)) |
+| `category` | `Utility` in a Linux menu, the section `misc` of a Debian package, none in a bundle | What kind of app it is, as each desktop says it ([below](#the-category)): one of the names in the table there ([E2368](../reference/diagnostics/e22-4.md#e2368)) |
+| `description` | The `name` | What the app is: a line, and any lines that follow it to say more. The line is the comment of the menu's entry on Linux and the package's synopsis; the lines after it are the package's description. Its first line is not empty, and it holds no control character but its line ends ([E2369](../reference/diagnostics/e22-4.md#e2369)) |
+| `homepage` | None | The app's page on the web, an `http` or `https` address ([E2370](../reference/diagnostics/e22-4.md#e2370)): the package's `Homepage` on Linux |
+| `copyright` | None | A file of text, by its path from the project's root, that says the app's copyright and license ([E2371](../reference/diagnostics/e22-4.md#e2371)): installed as `/usr/share/doc/<package>/copyright` on Linux |
+| `entitlements` | Those the build finds the app needs | A list of entitlement keys the bundle is signed with on macOS, beside those the build finds it needs ([below](#on-macos-a-disk-image)): each of letters, digits, dots and hyphens ([E2372](../reference/diagnostics/e22-4.md#e2372)) |
+
+## The category
+
+`category` is one name, which each desktop is told in its own words: macOS as the bundle's
+`LSApplicationCategoryType`, `public.app-category.<category>`; a Linux desktop as the menu
+entry's `Categories`; Debian as the package's `Section`. Windows has no category for a program.
+
+| `category` | In a Linux menu | Debian's section |
+|---|---|---|
+| `business` | `Office` | `misc` |
+| `developer-tools` | `Development` | `devel` |
+| `education` | `Education` | `education` |
+| `entertainment` | `AudioVideo` | `misc` |
+| `finance` | `Office;Finance` | `misc` |
+| `games` | `Game` | `games` |
+| `graphics-design` | `Graphics` | `graphics` |
+| `healthcare-fitness` | `Utility` | `misc` |
+| `lifestyle` | `Utility` | `misc` |
+| `medical` | `Science;MedicalSoftware` | `science` |
+| `music` | `AudioVideo;Audio;Music` | `sound` |
+| `news` | `Network;News` | `news` |
+| `photography` | `Graphics;Photography` | `graphics` |
+| `productivity` | `Office` | `misc` |
+| `reference` | `Education` | `misc` |
+| `social-networking` | `Network` | `net` |
+| `sports` | `Utility` | `misc` |
+| `travel` | `Utility` | `misc` |
+| `utilities` | `Utility` | `utils` |
+| `video` | `AudioVideo;Video` | `video` |
+| `weather` | `Utility` | `misc` |
 
 ## The icon
 
@@ -73,6 +141,49 @@ RGBA PNG, the same bytes for the same icon.
 
 The icon is read as the program is built, so a changed icon builds it again.
 
+## An app that is also a command
+
+A program that shows a window when it is opened from the desktop, and is run from a command line
+too, says the command's name:
+
+```toml
+[apps.desk]
+name = "Desk"
+command = "desk"
+```
+
+The app and the command are one program, installed under both names. It is started by the one or
+the other, and tells which by `sys.argv[0]`: the app's `name` when it was opened as the app, from
+the menu, the Dock or its shortcut, and the command's when it was run as the command.
+
+<!-- example: not checked: it is one module of an app's program -->
+```jac
+import os;
+import sys;
+import from stdjac { show }
+
+with entry {
+    if os.path.splitext(os.path.basename(sys.argv[0]))[0] == "Desk" {
+        show();
+    } else {
+        print("desk given", sys.argv[1:len(sys.argv)]);
+    }
+}
+```
+
+| Platform | The app | The command |
+|---|---|---|
+| Linux | `/usr/lib/<package>/<name>`, which the menu's entry starts | `/usr/bin/<command>`, a link to it |
+| Windows | `<name>.exe`, which the shortcut opens | `bin\<command>.exe`, with `bin` on the user's `Path` |
+| macOS | `<name>.app/Contents/MacOS/<name>` | That file: the image puts nothing on a `PATH` |
+
+On Windows a program is a console program or a windowed one, and never both: Windows opens a
+console for the first wherever it is started, and gives the second none to write to. So the
+command is the app's program, a console program, and `<name>.exe` is a windowed program of
+neojac's, with the app's icon, that starts it with no console: by its own path as `sys.argv[0]`,
+with the arguments it was given, and without waiting for it. Its source is the runtime's
+`setup/launch.windows.jac`, beside the setup program's.
+
 ## On Linux, a Debian package
 
 The build writes the package itself, with no tool of Debian's, so it is made on any system: an
@@ -81,13 +192,17 @@ The build writes the package itself, with no tool of Debian's, so it is made on 
 | Path | Is |
 |---|---|
 | `/usr/lib/<package>/` | The app's program, and what it loads beside it |
-| `/usr/share/applications/<identifier>.desktop` | The menu's entry: it starts the program, and names the icon and the window's class (`StartupWMClass`) by the identifier |
+| `/usr/bin/<command>` | Where the app is [also a command](#an-app-that-is-also-a-command), a link to its program |
+| `/usr/share/applications/<identifier>.desktop` | The menu's entry: it starts the program, says the description's first line as its comment and the [category](#the-category), and names the icon and the window's class (`StartupWMClass`) by the identifier |
 | `/usr/share/icons/hicolor/` | The icon at each size |
+| `/usr/share/doc/<package>/copyright` | The file `copyright` names, where the app says one |
 
 `<package>` is the app's name in the archwire, in lower case, with each `_` a `-`. The package's
 `control` gives its version, its architecture (`amd64` or `arm64`), its maintainer (the publisher),
-its installed size, its description (the name), and what it depends on: the C library neojac
-builds for, GTK 3 and WebKitGTK 4.1, which its window opens. The program gives GTK the identifier
+its installed size, its section (the [category](#the-category)'s), its homepage where the app says
+one, its description (a line of which that says nothing is written as Debian writes one, ` .`), and
+what it depends on: the C library neojac builds for, GTK 3 and WebKitGTK 4.1, which its window
+opens. The program gives GTK the identifier
 as its name, so the desktop knows its window for the menu's entry. `sudo apt remove <package>`
 removes it.
 
@@ -97,8 +212,10 @@ removes it.
 app's icon (`neojac build --icon`), so Explorer shows the setup file as the app, with a zip
 at its end that holds `setup.json` and the app's program and what it loads, under `app/`. The zip's
 offsets count from the start of the file, so the whole file is a zip as it stands. `setup.json`
-says the name, the identifier, the version, the publisher, the program, the directories put on the
-user's `Path` and whether the app needs WebView2, and under `uninstaller` what the setup program's
+says the name, the identifier, the version, the publisher, the program the shortcut opens, the
+command that program starts where the app is [also a command](#an-app-that-is-also-a-command), the
+directories put on the user's `Path` and whether the app needs WebView2, and under `uninstaller`
+what the setup program's
 header said before its zip was added: its checksum and where its own signature is (`signature_at`
 and `signature_size`, both 0 where it is unsigned).
 
@@ -126,8 +243,11 @@ shortcut and the entry, with every item in a folder's menu in Explorer that star
 that folder: one an app added for itself under `HKCU\Software\Classes\Directory\shell` or
 `Directory\Background\shell`.
 
-The app's program is windowed: Windows opens no console for it. Its window takes the identifier as
-its AppUserModelID, so the taskbar keeps it with its shortcut.
+The app's program is windowed: Windows opens no console for it. Where the app is
+[also a command](#an-app-that-is-also-a-command), its program is a console program in the folder's
+`bin`, the program the shortcut opens is the windowed one that starts it, and setup puts `bin` on
+the user's `Path`, which removing the app takes off again. The window takes the identifier as its
+AppUserModelID, so the taskbar keeps it with its shortcut.
 
 ## On macOS, a disk image
 
@@ -135,14 +255,16 @@ The image holds `<name>.app` and a link to `/Applications`. In `<name>.app/Conte
 
 | Path | Is |
 |---|---|
-| `MacOS/<app>` | The app's program, and what it loads beside it |
-| `Info.plist` | The name, the identifier, the version, the program, the icon, and the macOS neojac builds for, as the least the app runs on |
+| `MacOS/<app>` | The app's program, and what it loads beside it. `MacOS/<name>` where the app is [also a command](#an-app-that-is-also-a-command) |
+| `Info.plist` | The name, the identifier, the version, the program, the icon, the [category](#the-category) where the app says one, and the macOS neojac builds for, as the least the app runs on |
 | `Resources/AppIcon.icns` | The icon |
 
 The bundle is signed with the hardened runtime and the entitlements the app needs under it:
 `com.apple.security.cs.allow-jit` where it runs Node or npm packages, and
 `com.apple.security.cs.disable-library-validation` where it loads libraries it built (CPython, npm
-packages, a space in its process, a shared library). `codesign` and `hdiutil` are macOS's own, so a
+packages, a space in its process, a shared library), and with those `entitlements` lists, for what
+the build cannot find the app needs: a program that makes code as it runs, a microphone, a camera.
+`codesign` and `hdiutil` are macOS's own, so a
 desktop app for macOS is built on a Mac: `neojac build desk --target macos-aarch64` elsewhere stops
 with [E5090](../reference/diagnostics/e50.md#e5090) and writes nothing in `dist/`. An app whose
 archwire runs a page in its window is refused before anything of it is built; one whose window is

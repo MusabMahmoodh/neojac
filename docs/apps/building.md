@@ -87,6 +87,8 @@ builds a program, and takes its options:
 | `--emit-ir <file>` | Also write the program's LLVM IR. One app's |
 | `--verify-reuse` | Check each module an earlier build made against what its sources make now |
 | `--program` | Build a [desktop app](hosts.md#desktop-apps) as its program, the artifact an app with no window has, and nothing its platform installs. With `-o`, the program is written there |
+| `--with-program <file>` | Build what a desktop app's platform installs with that file as its program: one `--program` made, and what was done to it since ([A build given its program and its version](installing.md#a-build-given-its-program-and-its-version)) |
+| `--app-version <version>` | The version of what a desktop app's platform installs, in place of `jac.toml`'s |
 
 `neojac run <app>` takes those a program's run takes: `-o`, `--release`, `--cpu`, `--gui`,
 `--monitor` and `--memory`. `--lib` and `--c-archive` make a library of one module, and are no
@@ -535,7 +537,7 @@ local_users = true
 | Table | Keys | Page |
 |---|---|---|
 | `[apps.<app>]` | `profiles` | [Above](#several-arrangements-in-one-artifact) |
-| `[apps.<app>]` | A desktop app's `name`, `identifier`, `version`, `publisher` and `icon` | [Installing a desktop app](installing.md#what-names-the-app) |
+| `[apps.<app>]` | A desktop app's `name`, `identifier`, `version`, `publisher`, `icon` and `command` | [Installing a desktop app](installing.md#what-names-the-app) |
 | `[apps.<app>.remote]` | A URL for each space the app reaches and does not run | [Crossings](crossings.md#where-the-other-space-is) |
 | `[apps.<app>.window]` | `title`, `width`, `height`, `min_width`, `min_height` | [Hosts](hosts.md#desktop-apps) |
 | `[spaces.<space>]` | `base`, `npm`, `files` | [UI plugins and bundlers](ui-bindings.md#choosing-a-spaces-plugins), [Packages](../toolchain/packages.md#which-tree-a-spaces-imports-use) |

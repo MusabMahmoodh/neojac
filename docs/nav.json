@@ -1028,7 +1028,7 @@
               "page": "reference/diagnostics/e22-3.md"
             },
             {
-              "title": "E2240 to E2366: imports in code, a place's plugins, a project's own abstractions, defaults, JavaScript classes, unions, bit-fields, crates, comptime if, Python names, quoted paths, JavaScript's faces, classes over values, TypeScript faces, C tags, C++ bases and a package's browser spaces, a name used without its wire, a relative base an app serves, asm bodies, bare spaces, what a C function needs of the processor, a window with no page, a desktop app's installers, asm templates",
+              "title": "E2240 to E2372: imports in code, a place's plugins, a project's own abstractions, defaults, JavaScript classes, unions, bit-fields, crates, comptime if, Python names, quoted paths, JavaScript's faces, classes over values, TypeScript faces, C tags, C++ bases and a package's browser spaces, a name used without its wire, a relative base an app serves, asm bodies, bare spaces, what a C function needs of the processor, a window with no page, a desktop app's installers, asm templates, an app's command, what describes a desktop app",
               "page": "reference/diagnostics/e22-4.md"
             },
             {
