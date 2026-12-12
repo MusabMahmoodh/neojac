@@ -29,7 +29,7 @@ A project is kept in a git repository. neojac's own commands read it:
 | [`neojac code`](code.md) and [`neojac turns`](turns.md) | A checkpoint of the files after each turn of a session, under `refs/neojac/turns/`, and the files Undo puts back |
 | [`neojac precommit`](lint.md) | The files staged for a commit, and the repository's hooks |
 | [`neojac absorb`](packages.md) | Which files the repository tracks and which it ignores |
-| [`neojac launch projects`](launch.md) | The whole repository, sent and cloned |
+| [`neojac cloud`](cloud.md) | The whole repository, sent and cloned |
 
 So a project starts as one:
 

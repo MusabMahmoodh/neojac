@@ -872,8 +872,12 @@
           "page": "toolchain/git.md"
         },
         {
-          "title": "launch",
-          "page": "toolchain/launch.md"
+          "title": "publish",
+          "page": "toolchain/publish.md"
+        },
+        {
+          "title": "cloud",
+          "page": "toolchain/cloud.md"
         },
         {
           "title": "telemetry",

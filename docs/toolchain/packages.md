@@ -1017,7 +1017,7 @@ neojac writes these from jac.toml and jac.lock now, and git still tracks them
   ([A lock another tool wrote](#a-lock-another-tool-wrote)). One neojac does not read stays.
 - **The folder is no part of the project.** A manifest in it is no tree, a program in it is no
   source and has no wire, `neojac port` reads nothing there, and
-  [`neojac launch`](launch.md#launching-an-app) does not send it: the platform builds an
+  [`neojac publish`](publish.md#publishing-an-app) does not send it: the platform builds an
   extension module from its `[extensions]` table alone, so its `recorded` must name the
   platform's machines (E5172 otherwise).
 - **`--check` moves nothing** and lists what an absorb would move. `--json` has `replaced`, each

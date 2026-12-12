@@ -428,7 +428,7 @@ with the plugin's reason (`RemoteUnavailable` where the app cannot be reached).
 | `await mail_check(address)` | Mails the signed-in caller a link that checks their account's address: to the one it has, or to `address` for an account with none (`""` otherwise) |
 | `await check_address(token)` | Checks an address by the token of the link mailed to it |
 | `await reset_password(token, password)` | Sets the password by the token of the mailed link: the account's other sessions end, and the caller is signed in to it |
-| `await device_sign_in(code, allow)` | Signs in the program showing `code` (`neojac launch login`) as the signed-in caller where `allow` is `True`, else turns it away |
+| `await device_sign_in(code, allow)` | Signs in the program showing `code` (`neojac login`) as the signed-in caller where `allow` is `True`, else turns it away |
 
 A mailed link carries its token in its fragment, `/__jac/auth/check#<token>`, which a browser sends
 to no server, so no log holds it; the page reads it from `location.hash` and passes it on.
