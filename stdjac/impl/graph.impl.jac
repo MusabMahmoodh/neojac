@@ -2,6 +2,34 @@ impl UnknownType.__str__ -> str {
     return f"an unknown type: {self.name}";
 }
 
+impl plain_fields(t: any) -> bool {
+    for f in fields(t) {
+        k = kind(f.type);
+        if k != Kind.STR and k != Kind.INT and k != Kind.BOOL {
+            return False;
+        }
+        if f.type == i128 or f.type == u128 {
+            return False;
+        }
+    }
+    return True;
+}
+
+impl same_fields[T](v: T, was: list[any]) -> bool {
+    comptime if plain_fields(T) {
+        i = 0;
+        comptime for f in fields(T) {
+            if get_field(v, f.name) != was[i] {
+                return False;
+            }
+            i += 1;
+        }
+        return True;
+    } else {
+        return False;
+    }
+}
+
 impl keep_node[N](name: str) -> bool {
     kept = NodeType(
         name=name,
@@ -14,6 +42,8 @@ impl keep_node[N](name: str) -> bool {
         },
         make=lambda (d: dict[str, any]) -> Node { return decode_object[N](d); },
         fill=lambda (n: Node, d: dict[str, any]) { fill_object[N](n as N, d) },
+        plain=plain_fields(N),
+        same=lambda (n: Node, was: list[any]) -> bool { return same_fields[N](n as N, was); },
     );
     comptime if holds(N, File) {
         holds_files();
@@ -42,6 +72,8 @@ impl keep_edge[E](name: str) -> bool {
         },
         fill=lambda (e: any, d: dict[str, any]) { fill_object[E](e as E, d) },
         fits=lambda (d: dict[str, any]) { checked = decode_object[E](d); },
+        plain=plain_fields(E),
+        same=lambda (e: any, was: list[any]) -> bool { return same_fields[E](e as E, was); },
     );
     comptime if holds(E, File) {
         holds_files();
@@ -216,7 +248,7 @@ impl take_node(r: Row) -> Node {
         raise unmade(r, "which no jid names");
     }
     _nodes[r.id] = n;
-    _kept[r.id] = r.data;
+    set_kept(r.id, r.data);
     _versions[r.id] = r.version;
     if "__grant" in data {
         _grants[r.id] = int(data["__grant"]);
@@ -257,7 +289,7 @@ impl take_edge(r: Row) -> any {
     }
     rt_jid_restore(made, r.id);
     _edges[r.id] = made;
-    _kept[r.id] = r.data;
+    set_kept(r.id, r.data);
     _versions[r.id] = r.version;
     _ends[r.id] = (r.src, r.dst);
     return made;
@@ -266,6 +298,9 @@ impl take_edge(r: Row) -> any {
 impl forget(id: str) {
     if id in _kept {
         del _kept[id];
+    }
+    if id in _values {
+        del _values[id];
     }
     if id in _versions {
         del _versions[id];
@@ -921,13 +956,75 @@ impl sweep_kept -> int {
     return len(w.gone);
 }
 
-impl node_text(n: Node, nid: str) -> str {
+impl set_kept(id: str, data: str) {
+    _kept[id] = data;
+    if id in _values {
+        del _values[id];
+    }
+}
+
+impl node_fields(n: Node, nid: str) -> dict[str, any] {
     (_s, c) = keeper();
     data = c.node_data(n);
     if nid in _grants {
         data["__grant"] = _grants[nid];
     }
-    return json.dumps(data);
+    return data;
+}
+
+impl node_kind(n: Node) -> NodeType | None {
+    for t in _node_types {
+        if t.holds(n) {
+            return t;
+        }
+    }
+    return None;
+}
+
+impl edge_kind(link: any) -> EdgeType | None {
+    for t in _edge_types {
+        if t.holds(link) {
+            return t;
+        }
+    }
+    return None;
+}
+
+impl node_same(n: Node, nid: str) -> bool {
+    was = _values.get(nid);
+    if was is None or was[-1] != _grants.get(nid) {
+        return False;
+    }
+    t = node_kind(n);
+    return t is None or t.same(n, was);
+}
+
+impl edge_same(link: any, eid: str) -> bool {
+    was = _values.get(eid);
+    if was is None {
+        return False;
+    }
+    t = edge_kind(link);
+    return t is None or t.same(link, was);
+}
+
+impl still_held(n: Node, were: dict[str, bool]) -> bool {
+    found = 0;
+    for e in rt_edges_held(n, False) {
+        if rt_edge_dst(e) is not n and jid(e) in were {
+            found += 1;
+        }
+    }
+    for e in rt_edges_held(n, True) {
+        if jid(e) in were {
+            found += 1;
+        }
+    }
+    return found == len(were);
+}
+
+impl node_text(n: Node, nid: str) -> str {
+    return json.dumps(node_fields(n, nid));
 }
 
 impl root_ids -> dict[str, bool] {
@@ -945,6 +1042,9 @@ impl write_changes {
     gone: dict[str, bool] = {};
     asked: list[str] = [i for i in _removed if i in _nodes];
     for (nid, were) in _edges_at.items() {
+        if still_held(_nodes[nid], were) {
+            continue;
+        }
         now = edges_here(_nodes[nid]);
         for eid in were {
             if eid not in now and eid not in gone {
@@ -997,19 +1097,35 @@ impl write_changes {
             continue;
         }
         seen[nid] = True;
-        text = node_text(n, nid);
-        if _kept.get(nid) != text {
-            kind = c.node_type(n);
-            w.rows.append(
-                Row(id=nid, kind="n", type_name=kind, data=text, version=_versions.get(nid, 0))
-            );
-            fresh_nodes[nid] = n;
-            note_shape(w, kind);
+        if not node_same(n, nid) {
+            data = node_fields(n, nid);
+            text = json.dumps(data);
+            if _kept.get(nid) != text {
+                kind = c.node_type(n);
+                w.rows.append(
+                    Row(id=nid, kind="n", type_name=kind, data=text, version=_versions.get(nid, 0))
+                );
+                fresh_nodes[nid] = n;
+                note_shape(w, kind);
+            } else {
+                t = node_kind(n);
+                if t is None or t.plain {
+                    values = list(data.values());
+                    if "__grant" not in data {
+                        values.append(None);
+                    }
+                    _values[nid] = values;
+                }
+            }
         }
         for e in rt_edges_held(n, False) {
             eid = jid(e);
+            if edge_same(e, eid) {
+                continue;
+            }
             dst = rt_edge_dst(e);
-            etext = json.dumps(c.edge_data(e));
+            edata = c.edge_data(e);
+            etext = json.dumps(edata);
             if _kept.get(eid) != etext {
                 kind = c.edge_type(e);
                 w.rows.append(
@@ -1026,6 +1142,11 @@ impl write_changes {
                 );
                 fresh_edges[eid] = e;
                 note_shape(w, kind);
+            } else {
+                u = edge_kind(e);
+                if u is None or u.plain {
+                    _values[eid] = list(edata.values());
+                }
             }
             todo.append(dst);
         }
@@ -1061,7 +1182,7 @@ impl write_changes {
     }
     mark = s.write(w);
     for r in w.rows {
-        _kept[r.id] = r.data;
+        set_kept(r.id, r.data);
         _versions[r.id] = r.version + 1;
         if r.kind == "n" {
             _nodes[r.id] = fresh_nodes[r.id];
@@ -1228,7 +1349,7 @@ impl take_in {
                     } elif r.id in _grants {
                         del _grants[r.id];
                     }
-                    _kept[r.id] = r.data;
+                    set_kept(r.id, r.data);
                 }
                 _versions[r.id] = r.version;
             }
@@ -1242,7 +1363,7 @@ impl take_in {
                 }
                 if r.data != _kept[r.id] {
                     c.fill_edge(_edges[r.id], json.loads(r.data));
-                    _kept[r.id] = r.data;
+                    set_kept(r.id, r.data);
                 }
                 _versions[r.id] = r.version;
             }
@@ -1279,6 +1400,9 @@ impl adopt_shared {
 }
 
 impl node_differs(n: Node, nid: str) -> bool {
+    if node_same(n, nid) {
+        return False;
+    }
     try {
         return node_text(n, nid) != _kept[nid];
     } except EncodeError {
@@ -1287,6 +1411,9 @@ impl node_differs(n: Node, nid: str) -> bool {
 }
 
 impl edge_differs(link: any, eid: str) -> bool {
+    if edge_same(link, eid) {
+        return False;
+    }
     (_s, c) = keeper();
     try {
         return json.dumps(c.edge_data(link)) != _kept[eid];
