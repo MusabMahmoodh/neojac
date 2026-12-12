@@ -755,8 +755,9 @@ other it lists each app with what it shows:
   starts again. A build that fails says so, marks Output, and leaves the last build running.
 - **Stop** ends it, and the arrow beside it stops it, builds it and starts it again.
 - **The card is put away with its ×,** and what is running goes on: **App** then carries its
-  name and its state. The arrows at the card's head give it the picture's whole right side,
-  and give it back; its left edge drags to size it.
+  name and its state. The arrows at the card's head give it the whole of the page beside the
+  conversation, as the documentation has it, and give the picture its place back; in its
+  corner, its left edge drags to size it.
 
 **A program's terminal** is a terminal: colors, a cursor, a program that draws its own screen,
 and the keys it reads. The field above it is the program's arguments, and **Run again** starts it
