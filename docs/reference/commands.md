@@ -259,6 +259,7 @@ Work on a project in a browser: its architecture, its code, agents and apps.
 ```sh
 neojac code [<layer> | <module>] [--listen <address | port>]
 neojac code --window [<layer> | <module>]
+neojac code --welcome [--window] [--listen <address | port>]
 neojac code --view spaces [--profile <profile>]
 neojac code [<layer> | <module>] --diff [--base <revision>]
 neojac code [<layer> | <module>] --at <revision> [--diff]
@@ -273,6 +274,7 @@ neojac code --page <directory>
 |---|---|
 | `--listen <address \| port>` | Where the page is served, or the port alone (default: 127.0.0.1:8090) |
 | `--window` | Show the project in a window of the app Neojac, in place of a browser, and end: the app is started where none is running |
+| `--welcome` | Open no project: serve the welcome, which lists the projects opened before, makes, opens and clones one, and shows the agents and the documentation |
 | `--view <view>` | Open on the layers (the default), or on the spaces: the spaces on their hosts, the apps that run and serve them, and the crossings between them |
 | `--profile <profile>` | Open on the spaces as the archwire's profile of that name arranges them |
 | `--diff` | Open with what has changed since this branch left the main branch marked on the picture |
@@ -293,10 +295,13 @@ A directory with no archwire.jac is opened as it is, with nothing drawn and noth
 
 With --secret it is for a host that serves the page itself: it tells its own page of no server, and answers a caller with a token of its workspace, one who drives or one who only watches, and a page of an origin --origin names. --record writes what the page shows of the project, its sessions and its history as files, which the page reads with no server behind them, and --page writes the page itself, as this neojac carries it, for such a host to serve.
 
+With --welcome no project is opened, and the directory it is run in is not read. The page is the welcome: the projects opened before with their sessions, a project made, a folder opened, a repository cloned, the agents with which of them are ready, and the documentation. It is what the app Neojac shows when it has no project to open.
+
 | Example | What it does |
 |---|---|
 | `neojac code` | Open the project, or an empty directory |
 | `neojac code --window` | Open it in a window of its own |
+| `neojac code --welcome` | Open the welcome, and no project |
 | `neojac code backends` | Open it on one layer |
 | `neojac code --listen 9090` | Serve it at another port |
 | `neojac code --diff` | Open it on what the branch changed |

@@ -1,6 +1,6 @@
 ---
 description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS, Linux and Windows - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, its apps run where they can be seen, and neojac's documentation beside them, dark or light; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
-keywords: code, workbench, viewer, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, new project, make this a repository, git init, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
+keywords: code, workbench, viewer, welcome, --welcome, first start, no project, clone a repository, open a folder, install progress, adding an agent, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, new project, make this a repository, git init, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
 
@@ -91,6 +91,52 @@ checkpoints, and Undo with them, are kept in the project's repository
 `.gitignore`. It makes no commit: what the first commit holds is yours to say. Opening a
 directory still writes nothing; this is written when you ask for it.
 
+## The welcome: no project
+
+`neojac code --welcome` opens no project. Its page is the welcome: where a project is made,
+opened or cloned, with the projects opened before, the agents and the documentation. It is what
+[the app](#neojac-as-an-app) shows when it has no project to open.
+
+```sh
+neojac code --welcome                # the welcome, in a browser
+neojac code --welcome --window       # in a window of the app's
+```
+
+- **It reads no directory and writes nothing where it is run.** It is served from a directory of
+  neojac's own, `welcome/` in its configuration directory, which is where an agent it checks is
+  started. It prints `The welcome is open at <address>`.
+- **Recent lists the projects opened before,** the newest first, each with where it is and the
+  sessions it last kept. A click on a project opens it, and a click on a session opens it on that
+  conversation, as [the page's list of projects](#what-it-opens) does.
+- **New project makes one,** by the same dialog, which starts in the directory that holds the
+  project opened last, or in your home directory where there is none.
+- **A folder is opened** by the desktop's own chooser in a window of the app's (**Open a
+  folder**), and by its full path in a browser. A folder that is no project yet is opened as one
+  that is to become one.
+- **Clone a repository takes its address and the directory it is cloned into.** It is cloned by
+  the git inside neojac, as `neojac git clone <address>` run in that directory does, under the
+  name git gives it, and what was cloned is opened. While it is cloned the welcome says how far
+  it is, as git does (`Receiving objects: 45% (450/1000)`). What git refuses is said in git's
+  words, and nothing is asked for on a terminal: a repository that needs a password is one git
+  cannot read here.
+- **Agents says which agents are added and which are ready.** The agent in use is checked when
+  the welcome opens. **Agents...** opens the same sheet a project's page has
+  ([Working with an agent](#working-with-an-agent)): it adds an agent from the registry, signs
+  one in on a terminal, and sets its variables, with no project open.
+- **Documentation opens [the docs](#the-docs)** over the welcome, which is there again when the
+  reader is closed.
+- **It answers nothing of a project.** The picture, the code, the sessions, the language server
+  and the App card are a project's, and the welcome's server refuses each in one sentence: `No
+  project is open here: the welcome lists the projects, makes and opens them, reads the
+  documentation and answers for the agents.` Of the [turns protocol](turns.md) it answers
+  `initialize`, whose `project` is `null`, and the `agents/` methods.
+- **`--welcome` goes with `--listen` and `--window` alone.** With a layer or a module, a view, a
+  revision, `--diff`, `--record`, `--page`, `--secret` or `--address` it is refused: `--welcome
+  opens no project: it goes with --listen and --window alone`.
+
+In a browser a project opened from the welcome takes the welcome's place in the tab. In the app
+it opens in a window of its own, and the welcome's window closes.
+
 ## In a window of its own
 
 `neojac code --window` asks the app Neojac to show the project in a window of the desktop's own
@@ -134,8 +180,9 @@ Neojac [<folder>]...
 ```
 
 - **With no folder it opens the project opened last,** by the app or by `neojac code`. Where none
-  has been opened yet, the app asks for a folder with the desktop's own chooser: a project, or a
-  folder that is to become one, which the chooser can make. Dismissing the chooser ends the app.
+  has been opened yet, and where the one opened last is no longer there, it shows
+  [the welcome](#the-welcome-no-project). A project that cannot be opened is said at the top of
+  the welcome.
 - **A folder it is given is opened,** each in a window: a folder opened with Neojac from a file
   manager, and one dropped on the app's icon.
 - **A folder dropped on one of its windows is opened,** in a window of its own, and the project
@@ -151,6 +198,8 @@ Neojac [<folder>]...
 - **A window is one project,** and each project the app opens has a `neojac code` of its own,
   which the app starts and ends when the project's last window closes. A project that fails
   takes no other window with it. The app ends when its last window closes.
+- **The welcome is a window too,** on a `neojac code --welcome` the app starts for it. It closes
+  when a project is opened, from it or from anywhere else, and **File > Welcome** shows it again.
 - **It takes the environment of your shell.** An app the Finder or a desktop's menu starts has
   none of what a terminal's shell sets: `PATH` for one, by which an agent finds `git`, `node` and its own tools.
   The app starts your shell as a terminal does (a login, interactive one), takes the environment
@@ -180,10 +229,11 @@ the window. `Ctrl` below is `Cmd` on macOS.
 | File | New Project... (`Ctrl+N`) | The page's dialog that makes a project ([above](#what-it-opens)), which opens in a window of its own |
 | | Open... (`Ctrl+O`) | The desktop's folder chooser; the folder opens in a window of its own, or its window is brought forward |
 | | Open Recent | The projects opened last, each by its name and its path |
-| | New Window (`Ctrl+Shift+N`) | Another window on this window's project: two views of it, or two sessions, side by side |
+| | Welcome | [The welcome](#the-welcome-no-project), in a window of its own, or its window brought forward. Off in the welcome's own window |
+| | New Window (`Ctrl+Shift+N`) | Another window on this window's project: two views of it, or two sessions, side by side. Off in the welcome's window |
 | | Close Window (`Ctrl+W`) | Closes the window |
 | Edit | | Undo, Redo, Cut, Copy, Paste, Select All, in the page |
-| View | Layers, Spaces | The picture the page shows, with a check on the one shown |
+| View | Layers, Spaces | The picture the page shows, with a check on the one shown. Off in the welcome's window, which has no picture |
 | | Light Theme | The page's theme, checked when it is the light one |
 | | Reload, Actual Size, Zoom In, Zoom Out, Full Screen | The window's own ([webwindow](../library/webwindow.md#menus)) |
 | Window | Minimize, Maximize | The window's own |
@@ -256,6 +306,7 @@ In neojac's configuration directory, beside the list of projects:
 | `app.lock` | A lock the app holds for as long as it runs, by which a second start knows one is running. It ends with the app however the app ended |
 | `app.json` | Where the app that is running is asked: an address on this machine and a key made at its start, readable by you alone |
 | `app.log` | What the app and its servers printed, of the app's last run |
+| `welcome/` | The directory [the welcome](#the-welcome-no-project) is served from. neojac keeps nothing in it |
 
 A Neojac whose windows a tool shows keeps its own three, named for the tool (`app-<port>.lock`,
 `.json`, `.log`), and takes them away as it ends. What one that was ended before it could left
@@ -264,7 +315,8 @@ there, the next Neojac to start takes away.
 A page in a window carries its window's name in its address (`window=`), beside the key. What
 it asks of its window (that it close, that the app restart, what its menus should check) it
 asks its own server, as it asks everything ([`window_told`](#what-the-page-asks)), and the server
-asks the app by the key in `app.json`; the app tells a page what a menu's item chose by the
+asks the app by the key in `app.json`. The welcome asks the same way for the desktop's folder
+chooser, whose folder the app then opens. The app tells a page what a menu's item chose by the
 `webwindow` event
 ([webwindow](../library/webwindow.md#menus)). A page in a browser carries no window's
 name and hears none of it.
@@ -274,6 +326,7 @@ name and hears none of it.
 ```text
 neojac code [<layer> | <module>] [--listen <address | port>]
 neojac code --window [<layer> | <module>]
+neojac code --welcome [--window] [--listen <address | port>]
 neojac code --view spaces [--profile <profile>]
 neojac code [<layer> | <module>] --diff [--base <revision>]
 neojac code [<layer> | <module>] --at <revision> [--diff]
@@ -300,7 +353,8 @@ and a port, `0.0.0.0:9090`. Anything else is refused (`--listen takes an address
 127.0.0.1:8090, or a port alone, not localhost`), and so is a port past 65535. There is no `--port`
 and no `--host`: either is answered with `--listen`.
 
-`--window` shows the page in [a window of its own](#in-a-window-of-its-own).
+`--window` shows the page in [a window of its own](#in-a-window-of-its-own), and `--welcome`
+opens [the welcome](#the-welcome-no-project) and no project.
 
 `--secret`, `--workspace`, `--origin`, `--address`, `--app-listen` and `--app-address` are for
 [running it for someone else's browser](#hosted-for-someone-elses-browser), `--page` for
@@ -463,7 +517,15 @@ neojac agent                                           # the ones added, the one
   build the registry pins for this machine and checks it against the registry's digest. One the
   registry gives as an npm package is kept as that package, and whichever neojac starts it runs
   it with its own `npx`: it starts the same from a neojac that was installed, moved or built
-  since. After `--`, the agent is the command given, started as written, with no shell.
+  since. npm installs the package when the agent is added, so that its first start fetches
+  nothing; a package npm cannot install is not added, and the add says what npm said. After
+  `--`, the agent is the command given, started as written, with no shell.
+- **An agent that is being added says how far it is.** The command says what it is doing
+  (`fetching claude-acp`, `installing codex-acp`). In the page, Agents shows it above the list
+  while the registry's **Add** works: `Fetching Claude Agent: 12.4 of 48.0 MB` with a bar for a
+  build that is fetched, `Unpacking...` after it, and `Installing Codex with npm: 17 fetched` for
+  an npm package, counting what npm has fetched. No other agent can be added until it is done,
+  and the agent is checked as soon as it is.
 - **An agent keeps its own sign-in.** One that is signed in by its own command needs nothing more.
   `--env <NAME>=<value>` gives an agent a variable of its environment, such as an API key, and
   `--env <NAME>` takes the value this environment has. The agents and their variables are kept in
@@ -923,8 +985,12 @@ A caller with no key or token, or one that is refused what it asks, is answered 
 | `lsp_taken(client)`, `lsp_send(client, said)` | The language server's messages for a client of it, and one sent to it |
 | `app_state(since)`, `app_calls()`, `app_openapi()`, `app_told(said)` | The running app: its state and output, what of it can be called, and what its card does |
 | `signin_told(said)` | An agent's own sign-in, on a terminal |
-| `projects()`, `projects_told(said)` | The projects this machine has opened, and one opened or made |
-| `window_told(said)` | What a page in [a window of the app's](#what-the-app-keeps) asks of its window, which the server asks the app |
+| `projects()`, `projects_told(said)` | The projects this machine has opened, with the repository that is being cloned and how far it is (`cloning`); and one opened, made (`create`) or cloned (`clone`, with the address it is cloned `from` and the directory it is cloned `in`) |
+| `window_told(said)` | What a page in [a window of the app's](#what-the-app-keeps) asks of its window, which the server asks the app: what it `shows`, that it `close`, that the app `restart`, and from the welcome that the app `choose` a folder to open |
+
+A server that shows [the welcome](#the-welcome-no-project) answers `docs_nav`, `docs_page`,
+`docs_find`, `turns`, `signin_told`, `projects`, `projects_told` and `window_told`, and refuses
+the rest.
 
 Beside them the server answers `GET /activity` to [its host](#one-who-drives-and-those-who-watch),
 and on this machine to its key, by which the app asks it before a window closes,
