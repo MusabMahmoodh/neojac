@@ -198,9 +198,15 @@ where `EndDrawing` waits for the page's next frame.
 | | The desktop program | The page |
 |---|---|---|
 | The window | The system's, drawn with OpenGL 3.3 | A canvas, drawn with WebGL 2 |
-| What it needs to run | macOS, Windows, or Linux with X11 and OpenGL, which it loads as it starts | A browser that can suspend a WebAssembly module (Chrome, Edge) |
-| Files | The machine's, from the directory it is started in | The ones `jac.toml` lists for the space: `[spaces.web]` with `files = ["assets"]` |
-| The clipboard, gamepads, monitors | There | Not there |
+| What it needs to run | macOS, Windows, or Linux with X11 and OpenGL, which it loads as it starts | A browser with WebGL 2. Where the browser cannot suspend a WebAssembly module (Safari, a desktop app's web view), the page takes the module built to [pause itself](../apps/hosts.md#what-a-wasm-space-takes-from-its-page) |
+| Files | The machine's, from the directory it is started in | The ones `jac.toml` lists for the space: `[spaces.web]` with `files = ["assets"]`. What the program writes is kept in the page's memory, and is gone when the page is loaded again |
+| Touches and gestures | The mouse, as one touch | The canvas's touches, the first of them also the mouse |
+| `FLAG_WINDOW_HIGHDPI` | The display's pixels, where it has more than one to each of the window's | The same, by the browser's device pixel ratio, which it follows as the page is zoomed or moved to another screen |
+| The clipboard | There | The browser's, where it lets the page have it |
+| Dropped files | There | Dropped on the canvas, under `/dropped/` |
+| `GetKeyName` | The key's name under the keyboard's layout | The same, in a browser that has a map of the layout (Chrome, Edge); `""` in one that has none (Firefox, Safari) |
+| Gamepads | There | The ones the browser shows the page: each once a button of it has been pressed |
+| Monitors | There | Not there |
 
 So that one program is right in both, list the files it opens for the page's space
 ([A program in a page](../apps/hosts.md#a-program-in-a-page)), or draw with shapes and text and
@@ -220,6 +226,7 @@ them. What a page has of the window, option by option, is in
 | The window opens and closes at once | The loop's condition is false at the start: `WindowShouldClose()` is true only after the user closes the window or presses Escape |
 | A key is seen held and never pressed | `IsKeyPressed` is true for one frame, the first the key is down in: test it once a frame, in the loop |
 | The page says `this browser cannot suspend a WebAssembly module ... nor was the space built to pause itself` | The page was built by an older neojac, and the browser has no JavaScript Promise Integration (Safari, a desktop app's web view). Built again, the page has a module that [pauses itself](../apps/hosts.md#what-a-wasm-space-takes-from-its-page) there |
+| The page stops at `GetClipboardText` | The browser is asking its user whether the page may read the clipboard, and the program waits for their answer |
 | A texture loads in the window and not in the page | Its file is not listed for the page's space: `[spaces.<space>] files` in `jac.toml` |
 | Lines beginning `INFO:` on the output | raylib's own log: `SetTraceLogLevel(LOG_WARNING)` before `InitWindow` keeps the warnings alone |
 

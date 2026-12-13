@@ -438,14 +438,28 @@ with entry {
 |---|---|
 | `InitWindow(width, height, title)` | The canvas, `width` by `height` pixels. The page neojac makes scales it to fit, keeping its shape |
 | `FLAG_WINDOW_RESIZABLE` | The canvas is as large as the page lays it out, and `IsWindowResized` says when that changes |
+| `FLAG_WINDOW_HIGHDPI` | The canvas is drawn at the display's pixels, as many to each of the page's as the browser's device pixel ratio, and shown at the window's size. The window's size (`GetScreenWidth`), the pointer and the touches are in the page's pixels, `GetRenderWidth` is the canvas's, and `GetWindowScaleDPI` is the ratio, which follows the page as it is zoomed or moved to another screen: `IsWindowResized` says when it changes. A page in fullscreen keeps it, where a desktop's fullscreen drops it. Without the flag the canvas is the window's pixels, and `GetWindowScaleDPI` is 1 |
 | `SetWindowSize` | Resizes a canvas that is not resizable |
 | Keys, the pointer, its buttons and the wheel | The canvas's, while it has the focus: a click gives it |
-| `DisableCursor` | The pointer is captured at the user's next click, and let go by Escape |
+| Touches: `GetTouchPointCount`, `GetTouchPosition`, `GetTouchPointId`, and the gestures | The canvas's, and the page neither scrolls nor zooms under them. The first touch is also the pointer, with its left button down, as on raylib's Android, and the pointer is a touch to the gestures, as on a desktop |
+| `SetMouseCursor`, `HideCursor`, `ShowCursor` | The canvas's pointer, each of raylib's shapes as its CSS cursor |
+| `DisableCursor` | The pointer is hidden, captured at the user's next click, and let go by Escape |
 | `ToggleFullscreen` | The canvas fills the screen, where the browser allows it: soon after a key or a click |
 | `SetTargetFPS` | The program waits out the rest of each frame's time. With none, a frame is the display's |
 | Sound | The page's audio output, which a browser starts at the user's first key or click |
-| Files | The host's `files` |
-| The clipboard, gamepads, monitors, the window's place, icon and opacity | Not there: each answers as a window with none does |
+| Files | The host's `files`, in the page's memory: what the program writes is there until the page is loaded again, and is kept nowhere else |
+| `SetClipboardText`, `GetClipboardText` | The browser's clipboard, which the program waits for. A browser writes it for a page that has the focus, and reads it for one whose user allows it, asking them first where they have not said; the program waits for their answer. Where the browser refuses, the log says why, and `GetClipboardText` answers `NULL` (`None`), as a window that finds no text does |
+| `OpenURL` | A tab or window of its own, where the browser allows it: soon after a key or a click. A URL with a `'` in it, as on a desktop, and one that is a script (`javascript:`) are not opened; the log says so, and says where the browser opened nothing |
+| `IsFileDropped`, `LoadDroppedFiles` | Files and folders dropped on the canvas, put in the host's `files` under `/dropped/<n>/`, a directory for each drop, where the program reads them at the paths it is given |
+| `GetKeyName` | The name the browser's map of the keyboard's layout gives the key (`navigator.keyboard`: Chrome and Edge have one), read as the window opens and when the page is given the focus again. In a browser that has none, Firefox and Safari, `""` |
+| Gamepads | The browser's, up to four: `IsGamepadAvailable`, the buttons, the sticks and the triggers answer for each, by raylib's own names where the browser knows the gamepad's layout (its `standard` mapping), and by the gamepad's own numbering where it does not. `GetGamepadName` is the name the browser gives. `SetGamepadVibration` shakes one that can be shaken |
+| Monitors, the window's place, icon and opacity | Not there: each answers as a window with none does |
+
+A browser shows a page a gamepad only once its user has pressed a button of it, so
+`IsGamepadAvailable` is false until then. A page shown in a frame of another site has the
+gamepads, the clipboard and the map of the keyboard's layout where the frame allows them
+(`allow="clipboard-read; clipboard-write; keyboard-map; gamepad"`), as the App card of
+[`neojac code`](../toolchain/code.md) does.
 
 ## node
 
