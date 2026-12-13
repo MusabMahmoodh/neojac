@@ -48,7 +48,7 @@ block; a bare statement at the top level is an error (E0005).
 | `obj`, `class`, `struct`, `node`, `edge`, `walker`, `enum`, `impl`, `sem` | Archetypes and their implementations | `neojac docs obj` |
 | `comptime` | Compile-time declarations | `neojac docs comptime` |
 | `asm template` | Asm statements an asm body takes by name | [Asm templates](impl.md#asm-templates) |
-| `graph layers` | The project's layers, in `archwire.jac` only | [Layers](modules-layers.md) |
+| `graph layers` | Where the project's modules are placed: by name, or in layers, in `archwire.jac` only | [Layers](modules-layers.md) |
 | `graph import` | Import wiring, in `archwire.jac` only | [Import wiring](modules-wiring.md) |
 | `graph spaces` | Spaces and apps, in `archwire.jac` only | `neojac docs space` |
 
@@ -675,7 +675,8 @@ These are names inside the module. `othermodule.__name__` is not a member (E1145
 ## Docstrings
 
 A docstring is a string literal written immediately before the declaration it documents; a string
-that opens the file is the module's `__doc__`. The rules are in [Docstrings](modules-docstrings.md)
+that opens the file is the module's `__doc__`. In a project, that is the one docstring a module
+keeps, and it says what the module is for. The rules are in [Docstrings](modules-docstrings.md)
 (`neojac docs docstring`).
 
 ## Annexes

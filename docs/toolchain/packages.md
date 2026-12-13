@@ -433,7 +433,7 @@ shop/
   `.jac/` is ignored as the project's own is.
 - **A JavaScript space is compiled there**, into `<directory>/.jac/build/<builder>/`, so that its modules
   find the tree's packages and its `tsconfig.json` as any file of the tree does.
-- **`eco/` is not the project's source**: a file under it is in no layer of `archwire.jac`
+- **`eco/` is not the project's source**: a file under it is no module `archwire.jac` places
   ([Projects](projects.md#what-is-not-the-projects-source)). A tree anywhere else stands among
   the project's files, and its JavaScript and TypeScript are modules of the project.
 

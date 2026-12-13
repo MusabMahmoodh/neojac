@@ -103,8 +103,8 @@ The root decides:
 
 `archwire.jac` is the project's wiring, in Jac:
 
-- its `graph layers` block groups the project's modules into layers, and every module is in one ([Layers](../language/modules-layers.md));
-- its `graph import` blocks declare which modules import what from which, and which layers may feed which ([Import wiring](../language/modules-wiring.md));
+- its `graph layers` block places the project's modules, each by its name as a box of its own or in a layer, and every module exactly once; with no such block, each module is a box of its own ([Layers](../language/modules-layers.md));
+- its `graph import` blocks declare which modules import what from which, and which layers may feed which boxes ([Import wiring](../language/modules-wiring.md));
 - its `graph spaces` block declares the project's spaces (where code runs: native, CPython, Node, a browser), its apps and its profiles ([Archwire](../apps/archwire.md)).
 
 An `archwire.jac` governs the modules in its directory and below, up to the root. The commands that work on spaces and apps (`neojac build`, `neojac run` and `neojac check` with an app's name or `--space`, `neojac emit-js`, `neojac emit-py`) run from the directory that holds it, and refuse to run anywhere else:
@@ -113,15 +113,16 @@ An `archwire.jac` governs the modules in its directory and below, up to the root
 neojac: `neojac emit-py` writes a space of the project in this directory, and there is no archwire.jac here
 ```
 
-Every project has one, but a [project of fixtures](#a-project-of-fixtures). Each command judges it whole, as [`neojac arch`](arch.md) does: every module under it is in a layer, whether the program at hand loads the module or not, and every import between the project's files, in Jac and in Python, JavaScript, TypeScript, Rust, C and C++, is a wire it declares ([Import wiring](../language/modules-wiring.md#what-a-command-judges)). A module of a project that no `archwire.jac` governs is refused, once for the project, at its `jac.toml`:
+Every project has one, but a [project of fixtures](#a-project-of-fixtures). Each command judges it whole, as [`neojac arch`](arch.md) does: every module under it is placed, whether the program at hand loads the module or not, and every import between the project's files, in Jac and in Python, JavaScript, TypeScript, Rust, C and C++, is a wire it declares ([Import wiring](../language/modules-wiring.md#what-a-command-judges)). A module of a project that no `archwire.jac` governs is refused, once for the project, at its `jac.toml`:
 
 ```text
-jac.toml:1:1: error[E2231]: 'main.jac' is a module of the project 'shop', and no archwire.jac governs it: a project puts each of its modules in a layer and states their imports of each other as wires in one, at its root
+jac.toml:1:1: error[E2231]: 'main.jac' is a module of the project 'shop', and no archwire.jac governs it: a project places each of its modules and states their imports of each other as wires in one, at its root
 ```
 
 A [library](packages.md#jac-packages) and a [plugin](../apps/plugins.md) are projects too, and each has its own.
 
-The smallest `archwire.jac` names a layer for the project's modules:
+An `archwire.jac` may hold nothing: each module is then a box of its own, and modules that import
+nothing of each other need no wire. One that groups the project's modules names a layer for them:
 
 <!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
 ```jac
@@ -148,11 +149,12 @@ kind = "fixtures"
 - Each of its programs is built by its main module's path ([build](build.md#a-module-of-a-project)).
 - An `archwire.jac` in one of its directories still governs that directory and what is below it.
 - No lint rule judges it but those its `[check.lint] select` names ([Lint rules](lint.md#a-project-of-fixtures)).
+- A module's docstring is not held to the 120 characters a summary may be (E2373), so a fixture says what it tests at whatever length it needs.
 - It is neither a library nor a plugin, so no project declares it as a package.
 
 ### What is not the project's source
 
-Every file under an `archwire.jac` in a language whose imports are wires is a module of the project, and one that no layer names is an error (E2201). Some of what sits in a project's tree is not its source, and neojac leaves it out:
+Every file under an `archwire.jac` in a language whose imports are wires is a module of the project, and one that its `graph layers` block places nowhere is an error (E2201). Some of what sits in a project's tree is not its source, and neojac leaves it out:
 
 | Left out | Why |
 |---|---|
@@ -187,7 +189,8 @@ and, in each, any parts `cart.<part>.impl.jac`. `impl/` is the convention: the l
 
 ### Notes annexes
 
-A module's source carries no comments and no docstrings, and `neojac fmt --fix` deletes them. A
+A module's source carries no comments, and no docstrings but the one its declaration file opens
+with, which says what it is for; `neojac fmt --fix` deletes the others. A
 project that keeps what they said says `notes = true` under `[fmt]` in `jac.toml`, and has a
 notes annex beside `impl/` for each module that has notes:
 

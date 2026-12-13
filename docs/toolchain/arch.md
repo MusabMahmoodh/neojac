@@ -1,11 +1,12 @@
 ---
-description: neojac arch, a project's architecture drawn from its archwire.jac - the layers, one layer or module opened, the spaces under each profile, on the terminal and as SVG, PNG, Mermaid and JSON.
+description: neojac arch, a project's architecture drawn from its archwire.jac - its boxes, the modules and layers graph layers places, with what each says it is for, one layer or module opened, the spaces under each profile, on the terminal and as SVG, PNG, Mermaid and JSON.
 keywords: arch, architecture, diagram, picture, mermaid, svg, png, architecture diagram
 ---
 # arch
 
 `neojac arch` draws a project's architecture, and draws it from `archwire.jac` and nothing else.
-Its [layers](../language/modules-layers.md) are the boxes. Its [wires](../language/modules-wiring.md)
+Its boxes are the modules and the [layers](../language/modules-layers.md) its `graph layers` block
+places, each with what its docstring says it is for. Its [wires](../language/modules-wiring.md)
 are the arrows, each with the edge rule that admits it at that level of the layers beside it. Nothing in the picture is written
 down a second time anywhere, so the picture cannot say something the code does not.
 
@@ -21,36 +22,59 @@ the project of [Layers](../language/modules-layers.md), `neojac arch platform` p
 
 ```text
 platform
+What the program stands on: the clock, and the machine it runs on.
 
-               ┌─ time ──────────┐
-               │ core.clock      │
-               └─┬──────┬────────┘
-                 │ Time │ Clock
-                 │      └────────┐
-                 ▼               │
-┌─ machine ───────────────────┐  │
-│ host · posix · shared · win │  │
-└─────────┬───────────────────┘  │
-          │ Machine              │
-          └───────────────┐    ┌─┘
-                          ▼    ▼
-               ┌╌ screen ╌╌╌╌╌╌╌╌┐
-               ╎ app.view · main ╎
-               └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
+                                  ┌─ core.clock ──────────┐
+                                  │                       │
+                                  └─┬──────┬──────┬───────┘
+                                    │ Time │ Core │ Core
+                                    │      └─────┐│
+                                    │            │└────────────┐
+                                    ▼            │             ▼
+                ┌─ machine ───────────────────┐  │  ┌╌ screen ╌╌╌╌╌┐
+                │ host · posix · shared · win │  │  ╎ app.view     ╎
+                └─────────┬───────────────────┘  │  └╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
+                          │ Machine              │
+                          ▼                      ▼
+                ┌╌ main ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐
+                ╎ Where the program starts: it prints the time ╎
+                ╎ and the name of the machine.                 ╎
+                └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
+```
+
+The layer's summary is the line under its name. `neojac arch`, with no layer named, draws the
+project's own boxes:
+
+```text
+shop
+
+ ┌─ platform ─────────────────────────────────────┐
+ │ What the program stands on: the clock, and the │
+ │ machine it runs on.                            │
+ │                                                │
+ │ layers: machine                                │
+ │ core.clock                                     │
+ └─────────┬──────────────────────┬───────────────┘
+           │ Core                 │ Core
+           ▼                      ▼
+┌─ screen ─────┐    ┌─ main ───────────────────────────────────────┐
+│ app.view     │    │ Where the program starts: it prints the time │
+└──────────────┘    │ and the name of the machine.                 │
+                    └──────────────────────────────────────────────┘
 ```
 
 ## What is drawn
 
 | In the picture | Where it comes from |
 |---|---|
-| A box | A layer, with what it holds. Opened, a layer's boxes are the layers it holds, or its modules |
+| A box | A layer, with its summary and what it holds, or a module placed by name, with its summary. Opened, a layer's boxes are the boxes it holds: its layers, the modules it places by name, and the modules its patterns hold. A project with no `graph layers` block has a box for each module |
 | The bar at a box's left edge and the color of its frame, in `--svg`, `--png` and [`neojac code`](code.md) | What the box is: a layer in indigo, a module in blue, a space in orange, an app in pink. A module's box is filled with blue as well, where a layer's is plain |
 | A chevron at a box's right edge, in the same three | The box opens: a click in `neojac code` shows what it holds |
-| A module's words | The first sentence of the module's own docstring |
+| A box's words | Its summary: the first paragraph of a layer's docstring, or of the docstring a module's declaration file opens with ([What a box says it is for](../language/modules-layers.md#what-a-box-says-it-is-for)). An opened layer's summary is the line under the picture's title |
 | An arrow | The wires between the two boxes' modules, from the provider to the consumer |
 | A dotted arrow, its head hollow on the terminal (`▽`) | An arrow whose every wire is [declared](../language/modules-wiring.md#declared-wires---) (`-->`): the consumer is a file in another language, whose own source writes the import. A solid arrow has a wire that is the import (`++>`). In `--json` the arrow's `declared` says which, and each wire's `how` |
 | `a JavaScript module`, `a Python module`, `a Rust module`, `a C file`, `a C++ file`, `a C module`, `a Rust crate` in a module's box | The module is a file of the project in that language, a C module, or a crate |
-| The words beside an arrow | The edge rule that admits those wires between those two boxes: a wire has [a rule at every level](../language/modules-layers.md#a-rule-at-every-level), and each picture shows its own level's |
+| The words beside an arrow | The edge rule that admits those wires between those two boxes: a wire has [a rule at every level](../language/modules-layers.md#a-rule-at-every-level), and each picture shows its own level's. An arrow between two modules placed by name has none: no rule is stated there |
 | A dashed box | Something outside what is opened: another layer, or what the project imports from outside itself |
 | A purple box, in `--svg`, `--png` and `neojac code` | A library the project imports from outside itself: the runtime and standard library, npm, Python, C libraries, another project |
 | A teal box, in the same three | One package of such a library, in the picture of a module that imports it |
@@ -87,9 +111,9 @@ neojac arch [<layer> | <module>] --diff [--base <revision>] [<output>]
 | none | The picture, on the terminal |
 | `--svg <file>` | The same picture as an SVG. It is the same bytes each time for the same project |
 | `--png <file>` | The SVG as the browser [`neojac browse`](browse.md) drives draws it. The first use fetches that browser. `--no-sandbox` starts it without its sandbox, as [`neojac browse open`](browse.md) does: a container that gives no user namespaces, or refuses the sandbox's filters, needs it |
-| `--mermaid` | A Mermaid flowchart, for a README, an issue or a pull request, where GitHub draws it |
+| `--mermaid` | A Mermaid flowchart, for a README, an issue or a pull request, where GitHub draws it. Each box says its name, its summary and what it holds |
 | `--steps` | The steps of the project's history, one a line, or with `--json` as data: where the branch left the main branch, each commit since, each turn of an agent, and the project as it stands when that is different |
-| `--json` | What the picture is drawn from: each box and what it holds, each arrow with its wires, the names each carries, the rule that admits it at each level of the layers (`levels`), and its file and line. A file's path is spelled with `/` on every platform |
+| `--json` | What the picture is drawn from: each box and what it holds, with what its docstring says (`doc`, its summary; `body`, the rest, as Markdown; `words`, what a box shows of it), each arrow with its wires, the names each carries, the rule that admits it at each level of the layers (`levels`), and its file and line, and each rule's docstring that an arrow names (`rules`). A file's path is spelled with `/` on every platform |
 
 The layout on the terminal, of `--svg` and of `--png` is neojac's own, and all three are one layout. Mermaid
 lays its flowchart out itself, so it looks different and says the same.
@@ -140,7 +164,7 @@ So before it draws, it has held the whole project to the wiring's rules:
 
 - a wired name its module never spells, on any target (E1146);
 - an import of a project module written where a wire belongs (E1144);
-- a module in no layer (E2201);
+- a module placed nowhere (E2201), and a docstring whose summary is too long (E2373);
 - an import from outside the project with no rule, where `jac.toml` asks one for each (E2211);
 - an edge rule, or a part of one, that nothing uses (E2205, E2206, E2207), an import in a module's
   text included.

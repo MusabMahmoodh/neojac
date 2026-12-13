@@ -36,11 +36,13 @@ From then on the project keeps the rules every project keeps. Never write `kind 
 get out of them either: that is for a compiler's test programs.
 
 Every project is held to the `"clean"` rules, and that is intended: `check`, `build`, `run` and
-`test` report every comment, every docstring and every body written inline (W3050, W3051, W3055),
-and `neojac fmt --fix` rewrites the code to them, moving bodies into `impl/<module>.impl.jac` and
-deleting comments and docstrings. The steps below write bodies inline to be short: run
-`neojac fmt --fix` before `check`, or lay the project out as `starting-a-project` does. Never
-write a comment or a docstring: why the code is as it is goes in the commit message, and what a
+`test` report every comment, every docstring but the one a module's file opens with, and every
+body written inline (W3050, W3051, W3055), and `neojac fmt --fix` rewrites the code to them,
+moving bodies into `impl/<module>.impl.jac` and deleting those comments and docstrings. The steps
+below write bodies inline to be short: run `neojac fmt --fix` before `check`, or lay the project
+out as `starting-a-project` does. What a module, a layer or an edge rule is for goes in its own
+docstring, a summary of 120 characters at most and, after a blank line, whatever more a reader
+must know (`neojac docs layer`). Never write any other comment or docstring: why the code is as it is goes in the commit message, and what a
 reader must know in the project's README or docs. Where the project's `jac.toml` says
 `notes = true` under `[fmt]`, it goes in `notes/<module>.md` instead, under the declaration's
 heading, and `fmt --fix` moves what a comment or a docstring said there.
@@ -48,7 +50,8 @@ heading, and `fmt --fix` moves what a comment or a docstring said there.
 ## Steps
 
 1. **Declare a layer, a space and an app** in `archwire.jac` at the root. A layer groups
-   modules for the edge rules between layers (step 5); a space holds modules on a host; an app
+   modules for the edge rules where a wire goes into or out of it (step 5), and a module may
+   instead be placed by its name, as a box of its own (`notes;`); a space holds modules on a host; an app
    whose spaces have no `entry` serves them, and one with an `entry` serves when that code calls
    `serve()` (`neojac docs hosts`).
 
@@ -133,7 +136,9 @@ curl -X POST http://127.0.0.1:8301/__jac/spawn/api/notes/MyNotes -H "Authorizati
 5. **Add a program that calls the server** (a crossing). Give it a space with an `entry`, wire
    the server's names into it in `graph import`, and put the types both sides use in a module
    no space holds (`model.jac`, here `obj Summary { has count: int; has newest: str; }`). Each
-   new module gets a layer, and each pair of layers a wire crosses gets one edge rule:
+   new module gets a layer, and each pair of layers a wire crosses gets one edge rule. (Modules
+   placed by their names at the top, `model | notes | client;`, would need no rule: the wires
+   between them say it all, and a rule between modules alone is E2375.)
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -255,9 +260,9 @@ kill $API_PID
 | E1146 | A wired name the consuming module never uses | Drop it from the wire's payload, or use it |
 | E1182 `'Summary', which f()'s signature names, is not wired into 'client'` | The result's type is not known where it is called | Add the wire the message gives and annotate: `s: Summary = f()` |
 | E1144 | A module under the archwire writes `import` of a project module | Delete the import; add a `++>` wire |
-| E2213 | `archwire.jac` has no `graph layers` block | Add one; `layer all { *; }` holds every module |
-| E2201 | A module is in no layer | Name it in the layer it belongs to |
-| E2099 | A wire between two layers that no rule admits | Add `edge Name: source_layer --> target_layer;` |
+| E2201 | A module is placed nowhere, in an `archwire.jac` with a `graph layers` block | Name it in the layer it belongs to, or by its name at the top: `client;` |
+| E2099 | A wire into or out of a layer that no rule admits | Add the rule the message gives, `edge Name: source --> target;` |
+| E2375 | An edge rule between modules alone | Delete it: the wire says it |
 | E1211 | `:pub` or `:prot` in a module no space holds | Move it into a space's module, or drop the tag |
 | E1210 | A browser, hermes or node space calls an untagged endpoint | Tag it `:pub` or `:prot` |
 | E0013 | An app, space or function named after a keyword | Rename it |

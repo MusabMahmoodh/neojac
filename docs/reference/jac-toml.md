@@ -42,7 +42,7 @@ A package's identity, and what of its tree is its source.
 |---|---|---|---|
 | `project.name` | string | none | The package's name: the name another project declares it by ([Packages](../toolchain/packages.md#jac-packages)) |
 | `project.version` | string | none | The package's version, `MAJOR.MINOR.PATCH` as Semantic Versioning has it: E2228 for one that is not |
-| `project.kind` | string | none | `"library"` or `"plugin"`, for a package other projects declare, `"place"`, for the place a program is built for, which `--place` names ([below](#provides-a-places-own)), or `"fixtures"`, for programs written to exercise a compiler (its test corpus, programs that must fail), which no rule judges but those its `[check.lint] select` names and which needs no `archwire.jac` ([Lint rules](../toolchain/lint.md#a-project-of-fixtures)). No project declares a project of fixtures as a package. A project that is none of these has no `kind` |
+| `project.kind` | string | none | `"library"` or `"plugin"`, for a package other projects declare, `"place"`, for the place a program is built for, which `--place` names ([below](#provides-a-places-own)), or `"fixtures"`, for programs written to exercise a compiler (its test corpus, programs that must fail), which no rule judges but those its `[check.lint] select` names, whose modules' docstrings are not held to the 120 characters a summary may be, and which needs no `archwire.jac` ([Lint rules](../toolchain/lint.md#a-project-of-fixtures)). No project declares a project of fixtures as a package. A project that is none of these has no `kind` |
 | `project.neojac` | string | none | The oldest neojac the package builds with, `neojac = "0.4"`: a neojac older than that refuses it (E2229), the project's own included |
 | `project.human_mode` | boolean | `false` | `true` says the project is written by hand, and permits it to choose among the lint rules: `[check.lint] ignore` and `exclude` are legal only with it (E3059). By itself it changes nothing. Only the person who writes the project by hand writes it, never an AI agent ([Lint rules](../toolchain/lint.md#human_mode)) |
 | `project.exclude` | list of strings | `[]` | fnmatch patterns of paths, relative to the root with `/` between parts, that are not the project's source: no layer need name a file that matches, no space holds it and nothing checks it, and a directory that matches is not entered. Its entries are yours to write (a directory of example snippets a site shows as text) beside those `neojac absorb` writes (a directory whose manifest no workspace names, what git ignores) ([Projects](../toolchain/projects.md#what-is-not-the-projects-source)) |
@@ -111,7 +111,7 @@ The lint rules a project keeps beyond `"clean"`, and, in a project written by ha
 | `check.lint.ignore` | list of strings | `[]` | Only with `project.human_mode = true` (E3059 otherwise): rules taken out of what the project keeps, by name or group |
 | `check.lint.exclude` | list of strings | `[]` | Only with `project.human_mode = true` (E3059 otherwise): fnmatch patterns of file paths, relative to the root with `/` between parts, that no rule judges |
 
-Every project but one of fixtures is held to `"clean"`, less what a project written by hand takes out with `ignore` and `exclude`: `neojac check`, `build`, `run` and `test` report every comment, every docstring and every body written inline, and `neojac fmt --fix` deletes the comments and docstrings (or keeps what they said in each module's notes annex, where `fmt.notes` is `true`) and moves the bodies into each module's impl annex. `select` adds to that and never replaces it, so `select = []` adds nothing. `neojac fmt --fix` applies the fixes of the rules a file's project keeps.
+Every project but one of fixtures is held to `"clean"`, less what a project written by hand takes out with `ignore` and `exclude`: `neojac check`, `build`, `run` and `test` report every comment, every docstring but the one a module's declaration file opens with, and every body written inline, and `neojac fmt --fix` deletes those comments and docstrings (or keeps what they said in each module's notes annex, where `fmt.notes` is `true`) and moves the bodies into each module's impl annex. `select` adds to that and never replaces it, so `select = []` adds nothing. `neojac fmt --fix` applies the fixes of the rules a file's project keeps.
 
 ## [check]
 
@@ -327,7 +327,7 @@ c = "test/plug"
 exports = ["sqlite3_extension_init"]
 ```
 
-An extension module is a module of the project though no file of it is one: it is in a layer of `archwire.jac`, and a file that imports it is wired from it ([Import wiring](../language/modules-wiring.md#declared-wires---)). It is built with the Python project whose `[wheel]` its path is under ([Packages](../toolchain/packages.md#building-and-testing-a-python-project)).
+An extension module is a module of the project though no file of it is one: `archwire.jac` places it, by its name or in a layer, and a file that imports it is wired from it ([Import wiring](../language/modules-wiring.md#declared-wires---)). It is built with the Python project whose `[wheel]` its path is under ([Packages](../toolchain/packages.md#building-and-testing-a-python-project)).
 
 | Code | Cause |
 |---|---|

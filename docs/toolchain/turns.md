@@ -28,8 +28,8 @@ one is written. The client sends requests; the server answers each, and sends a 
 notification for each thing that happens, with the session it happened in.
 
 ```text
-> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":6}}
-< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":6,"role":"drive","reads":[...],"server":{...},"project":{...},"sessions":[],...}}
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":7}}
+< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":7,"role":"drive","reads":[...],"server":{...},"project":{...},"sessions":[],...}}
 > {"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"text":"Add a Clear done button"}}
 < {"jsonrpc":"2.0","id":2,"result":{"session":"20260301-101500","turn":1}}
 < {"jsonrpc":"2.0","method":"session/event","params":{"session":"20260301-101500","event":{"n":2,"kind":"turn","turn":1,...}}}
@@ -103,7 +103,7 @@ A watcher may call a method marked yes; a caller who drives may call them all.
 
 | Method | Parameters | Watcher | Does |
 |---|---|---|---|
-| `initialize` | `protocolVersion`, `clientInfo?` | yes | Answers with the server's version of the protocol, the caller's `role` and the methods a watcher may call (`reads`), the project, and what `sessions/list` answers |
+| `initialize` | `protocolVersion`, `clientInfo?` | yes | Answers with the server's version of the protocol, the caller's `role` and the methods a watcher may call (`reads`), the `project` (its `name` and its `top`), and what `sessions/list` answers. A `neojac code` that shows [the welcome](code.md#the-welcome-no-project) has no project: its `project` is `null`, and it answers `initialize` and the `agents/` methods and refuses the rest (`-32000`, `no project is open here`) |
 | `sessions/list` | `session?` | yes | Every session the project has kept, as [above](#sessions), with the agent `chosen` for a new turn, its `check` as `agents/check` answers it (`null` until one is made) and the project's `stamp`, which moves when a file the picture reads has changed; with `session`, that session's `state` too, as `session/state` answers |
 | `session/state` | `session` | yes | The session's state: its `title`, its `state` (`idle`, `starting`, `working`), its `turn`, how many seconds that turn has run (`ran`) and how many its agent has sent nothing (`quiet`), both 0 when no turn runs, the `agent`, the agent's `modes` and `options`, the revision the project `stands` at, the number of the `last` event, and the project's `stamp` |
 | `session/events` | `session`, `since?` | yes | The session's events numbered after `since`, to the end of the run of 64 that `since` falls in, with the `next` to ask from and whether the run is `whole` ([above](#sessions)): for a client that polls, and to replay a session |
@@ -122,9 +122,9 @@ A watcher may call a method marked yes; a caller who drives may call them all.
 | `project/picture` | `focus?`, `view?`, `profile?`, `diff?`, `base?`, `at?` | yes | The architecture as [`--json`](arch.md#what-it-takes) prints it, as it stands or `at` a revision, marked with what changed since `base` when `diff` is true; and `wired`, false where the project has no `archwire.jac` and so nothing is drawn |
 | `project/changes` | `base?`, `at?` | yes | What changed from `base` to `at`, or to the project as it stands: the files, lines, modules and layers, and each file with its module |
 | `project/steps` | | yes | The steps of the project's history, as `neojac arch --steps --json` prints them |
-| `agents/list` | | yes | The agents added, and the one in use; a variable by its name, never its value |
+| `agents/list` | | yes | The agents added, and the one in use; a variable by its name, never its value. `adding` lists each agent an `agents/add` is at work on, for a client that asks while it waits for that call: its `name`, the `step` it is at (`fetching`, `unpacking`, `installing`) and how far (`done` of `of`: bytes of the archive's size while a build is fetched, 0 where the size is not known, and what npm has fetched while a package is installed) |
 | `agents/registry` | `word?` | no | What the ACP registry has, and how each is run on this machine |
-| `agents/add` | `name`, `command?` | no | Adds an agent from the registry by its name, or a command of your own |
+| `agents/add` | `name`, `command?` | no | Adds an agent from the registry by its name, or a command of your own. One from the registry is fetched, or installed by npm, before the call answers |
 | `agents/use` | `name` | no | Makes it the one in use |
 | `agents/check` | `name` | no | Starts the agent, asks it and stops it, and answers as `agents/list` does with that agent's `check`: whether it is `ready`, `why` not (it cannot be started, stopped as it started, did not begin, speaks another version, is not signed in), its `version`, and the `ways` it offers to sign in, each an `id`, a `name` and what it is `about`. A later `agents/list` carries the check until the agent or one of its variables changes. A turn the agent refuses for lack of sign-in makes the check not `ready`, `it is not signed in`, until a sign-in of it is begun, one of its variables changes, or a turn of it is answered |
 | `agents/remove` | `name` | no | Removes it |

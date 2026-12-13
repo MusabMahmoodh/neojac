@@ -10,8 +10,8 @@ modules form each space, the host each space runs on, and which spaces each app 
 Nothing in a module's own source says any of it.
 
 `archwire.jac` sits at the project's root, beside `jac.toml`. Its other sections are
-`graph layers`, which groups the project's modules into the layers every archwire declares
-([Layers](../language/modules-layers.md)), and `graph import`, which declares which modules import
+`graph layers`, which places the project's modules, each by its name as a box of its own or in a
+named layer ([Layers](../language/modules-layers.md)), and `graph import`, which declares which modules import
 which and what each wire carries: see [Wiring modules](../language/modules-wiring.md)
 (`neojac docs language/modules-wiring`). A `graph spaces` block anywhere else is E2088.
 
@@ -36,7 +36,7 @@ not named with one (E0013); a module is listed by its name whatever the word.
 In a space, `entry` is the entry clause only when a module path follows it: `entry;`
 and `entry | ui;` list a module named `entry`, as any other name is listed.
 
-A complete block, below the `graph layers` block its archwire declares:
+A complete block, below a `graph layers` block:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -227,8 +227,8 @@ An `entry` decides what the program does when it starts:
 ### A space whose entry is in a subdirectory
 
 `entry` takes a dotted name as a pattern does: `entry tool.show;` is `tool/show.jac`. The same
-names and `pkg.*` patterns say which modules a layer of `graph layers` holds, and which module a
-wire of `graph import` joins. A to-do project with its server in `todos.jac`, its pages under
+names and `pkg.*` patterns say which modules `graph layers` places, and which module a wire of
+`graph import` joins. A to-do project with its server in `todos.jac`, its pages under
 `pages/`, a command-line client in `tool/show.jac`, and the type `Item` in `model.jac`, which no
 space holds:
 

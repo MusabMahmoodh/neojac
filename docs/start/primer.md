@@ -612,6 +612,10 @@ None of these is needed for a small program; each command prints where its part 
   profile); `rc` has no collector, and `nogc` proves at compile time that every value has one owner.
   Ownership (`own`, `&`, `&mut`) and regions say who holds a value. More: `neojac docs memory`,
   `neojac docs ownership`.
+- **A project's architecture.** A project's `archwire.jac` states its modules' imports of each
+  other as wires, places each module as a box of its own or in a named layer, and holds a wire into
+  or out of a layer to an edge rule; `neojac arch` draws it. More: `neojac docs archwire`,
+  `neojac docs layer`.
 - **Apps and spaces.** A project's `archwire.jac` declares its spaces (native, browser, cpython,
   ...) and the apps that run them; a page's call of a server function becomes a request. More:
   `neojac docs apps`.
@@ -640,9 +644,11 @@ fix. Once `check` is clean, build and run. `neojac docs <word>` prints the page 
 builtin, module or command, and `neojac docs search <text>` finds the rest.
 
 Every project is held to the `"clean"` lint rules, by design, in `check`, `build`, `run` and
-`test`: no comment, no docstring, and every body in its module's `impl` annex (W3050, W3051, W3055
-on a first check). What a comment would say goes in the commit message or the project's README
-or docs, and a docstring's content in the README or docs. `neojac fmt --fix` rewrites a file to
-the rules, removing its comments and docstrings; a project whose `jac.toml` says `notes = true`
+`test`: no comment, no docstring but the one a module's file opens with, and every body in its
+module's `impl` annex (W3050, W3051, W3055 on a first check). That one docstring says what the
+module is for, and is what its box shows in the project's picture. What a comment would say goes
+in the commit message or the project's README or docs, and another docstring's content in the
+README or docs. `neojac fmt --fix` rewrites a file to the rules, removing its comments and those
+docstrings; a project whose `jac.toml` says `notes = true`
 under `[fmt]` keeps what they said in each module's notes annex, `notes/<module>.md`.
 `neojac docs toolchain/lint` says how.

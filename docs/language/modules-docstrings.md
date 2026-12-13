@@ -1,5 +1,5 @@
 ---
-description: Docstrings - where a docstring is written (before the declaration it documents), the module's docstring and __doc__, and what a stray string is.
+description: Docstrings - where a docstring is written (before the declaration it documents), the module's docstring and __doc__, the one docstring a project's module keeps, which says what it is for, and what a stray string is.
 keywords: docstring
 grammar: docstring_target
 ---
@@ -18,9 +18,16 @@ A docstring is a string literal written immediately before the declaration it do
   is warned of (W0060): the program still builds.
 - A file that opens with one string followed by a declaration gives that string to the module. To
   document both, write two strings.
+- **In `archwire.jac`**, a layer and an edge rule may open with a docstring that says what it is
+  for, and nothing else there has one
+  ([What a box says it is for](modules-layers.md#what-a-box-says-it-is-for)).
 
-In a project, a module carries no docstrings (W3051): what a docstring would say goes in the
-project's README or docs, and `neojac fmt --fix` removes it. Where `jac.toml`'s `[fmt]` says
+In a project, a module keeps one docstring: the one its declaration file opens with, which says
+what the module is for. Its first paragraph is the summary its box shows in the architecture's
+picture, 120 characters at most (E2373), and what follows a blank line is Markdown, of any length
+([What a box says it is for](modules-layers.md#what-a-box-says-it-is-for)). Every other docstring
+is W3051: a declaration's, and one an impl or test annex opens with. What it would say goes in
+the project's README or docs, and `neojac fmt --fix` removes it. Where `jac.toml`'s `[fmt]` says
 `notes = true`, the fix keeps what it said in the module's notes annex, `notes/<module>.md`
 ([Lint rules](../toolchain/lint.md#the-notes-annex)). A module of a `cpython` space keeps its
 docstrings, which are the `__doc__` Python reads, and a project written by hand may take the rule

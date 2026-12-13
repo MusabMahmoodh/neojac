@@ -7,12 +7,13 @@ grammar: archwire, graph_import, wire_module_path, import_rule, import_wire, mod
 
 An `archwire.jac` file states, in one place, which module of a project imports what from which
 other module. Each import is a **wire**, and **edge rules** say which
-[layers](modules-layers.md) may feed which. The modules it governs then write no imports of each
+[layers](modules-layers.md) may feed which boxes, and which boxes may feed a layer. The modules it governs then write no imports of each
 other: the names a wire gives a module are in scope there as if the module had imported them.
 
 Every project has an `archwire.jac`, and every command holds the whole project to it
-([What a command judges](#what-a-command-judges)). It declares the project's layers too: every
-module an `archwire.jac` governs is in a layer ([Layers](modules-layers.md)). A module that is
+([What a command judges](#what-a-command-judges)). It places the project's modules too, in its
+`graph layers` block: each module it governs is a box of its own or in a layer
+([Layers](modules-layers.md)). A module that is
 of no project, and one of a project of fixtures that no `archwire.jac` governs, writes ordinary
 `import` statements instead; see [Modules](modules.md) and
 [Projects](../toolchain/projects.md#a-project-of-fixtures).
@@ -20,7 +21,7 @@ of no project, and one of a project of fixtures that no `archwire.jac` governs, 
 ## Syntax
 
 ```ebnf
-graph_import ::= "graph" "import" wire_module_path? "{" (import_rule | import_wire)* "}"
+graph_import ::= "graph" "import" wire_module_path? "{" (import_rule | STRING import_rule | import_wire)* "}"
 
 import_wire ::= "comptime"? ("include" | "type")? wire_module_path ("++>" | "-->") ("[" (wire_target ("," wire_target)* ","?)? "]" | wire_target ";"?)
 
@@ -36,7 +37,10 @@ module_pattern ::= "*" | wire_module_path ("." "*")?
 ```
 
 A `graph import` block is valid only in a file named `archwire.jac` (E2088), and that file holds
-`graph` blocks and nothing else: no statement, no declaration, no comment and no docstring (E2089).
+`graph` blocks and nothing else: no statement, no declaration, no comment and no docstring of its
+own (E2089). A layer and an edge rule may open with a docstring that says what they are for
+([What a box says it is for](modules-layers.md#what-a-box-says-it-is-for)); a wire may not
+(E0001).
 
 ## What an archwire.jac governs
 
@@ -68,15 +72,16 @@ Every command that loads a program (`neojac check`, `build`, `run` and `test`, a
 judges the `archwire.jac` of the project it runs on, and judges it whole, as
 [`neojac arch`](../toolchain/arch.md) does. What the program at hand loads makes no difference:
 
-- **Every module under the archwire is in a layer** (E2201), and every file under it in a language
-  whose imports are wires is a module: `.jac`, `.py`, the JavaScript and TypeScript extensions,
-  and the files of a crate or a C module whose table `jac.toml` holds. What is
+- **Every module under the archwire is placed** by its `graph layers` block, by its name or in a
+  layer (E2201). Every file under it in a language whose imports are wires is a module: `.jac`,
+  `.py`, the JavaScript and TypeScript extensions, and the files of a crate or a C module whose
+  table `jac.toml` holds. What is
   [not the project's source](../toolchain/projects.md#what-is-not-the-projects-source) is left
   out.
 - **Every import between the project's files is held to its wire, in both directions.** A Jac
   module the program does not load is read for the imports it writes and the names it uses; a
   file in another language is read by its own engine ([Declared wires](#declared-wires---)).
-- **Every edge rule and every layer is judged over all of it.**
+- **Every edge rule, every layer and every docstring is judged over all of it.**
 
 So a mistake in a module is reported by every command, whichever program it was run for, and an
 `archwire.jac` that one command takes, every command takes.
@@ -251,14 +256,19 @@ wire into it is the import, `++>`; a module whose imports differ by target takes
 import_rule ::= "edge" NAME ":" module_pattern ("|" module_pattern)* "-->" module_pattern ("|" module_pattern)* (wire_payload | ";")
 ```
 
-An edge rule `edge Name: sources --> targets;` permits wires from a source layer to a target layer.
+An edge rule `edge Name: sources --> targets;` permits wires from its sources to its targets.
 Rules inject nothing; they are checked against the wires.
 
-- **A rule names [layers](modules-layers.md)** (E2210). The wires say which modules; the rules say
-  which layers.
+- **A rule names [layers](modules-layers.md), and modules `graph layers` places by name** (E2210),
+  and at least one of its ends is a layer: a rule between modules alone is E2375. The wires say
+  which modules; the rules say which layers.
 - **A wire needs one rule at each level of the layers it crosses** (E2099):
-  [Rules between layers](modules-layers.md#rules-between-layers). A wire between two modules of
-  one innermost layer needs none.
+  [Rules where an end is a layer](modules-layers.md#rules-where-an-end-is-a-layer). A wire between
+  two modules placed by name, side by side, needs none, and nor does one between the modules one
+  pattern of a layer holds.
+- **A rule may open with a docstring** that says why it is there: a summary of 120 characters at
+  most (E2373), and after a blank line whatever more a reader must know
+  ([What a box says it is for](modules-layers.md#what-a-box-says-it-is-for)).
 - **A rule with a payload admits only the names it lists** (E2091). Its payload lists names without
   aliases (E0096).
 - Each rule has its own name (E2092).
@@ -268,7 +278,7 @@ Rules inject nothing; they are checked against the wires.
 A rule that admits more than the project does is a statement nobody checks, so it is an error:
 
 - **A rule nothing uses** (E2205): no wire and no import is one it admits.
-- **A layer of a rule that nothing it admits reaches** (E2206): `edge Core: core --> app | cli;`
+- **An end of a rule that nothing it admits reaches** (E2206): `edge Core: core --> app | cli;`
   when no wire lands in `cli`.
 - **A name in a rule's payload that nothing it admits carries** (E2207).
 - **A flow two rules admit** (E2208): a wire at one level of the layers it crosses, or an import
@@ -294,8 +304,8 @@ graph import {
 - `os` is `import os;` and `import from os { ... }`. A quoted source is a quoted import, as an npm
   package's is: `"react"` is `import from "react" { ... }`, and `"@radix-ui/*"` every package whose
   name begins so.
-- The rule's targets are layers, as every rule's are, and its source is the package. One rule
-  admits the import, whatever the depth of the layer it names.
+- The rule's targets are layers, or modules placed by name, as every rule's are, and its source
+  is the package. One rule admits the import, whatever the depth of the layer it names.
 - Once a rule names the package, a module of a layer no rule admits may not import it (E2090), and
   a payload admits only the names it lists (E2091).
 - A source that names no module of the project is not checked to exist. A rule over a package
@@ -430,9 +440,10 @@ neojac build cli -o main && ./main
 | E1143 | A wire from a module to itself |
 | E1145 | The provider has no such name |
 | E2097 | A scope or a consumer that names no module |
-| E2213 | An `archwire.jac` that declares no layer |
-| E2099 | A wire between two layers that no rule admits, at any level it crosses |
-| E2210 | A rule that names modules |
+| E2099 | A wire into or out of a layer that no rule admits, at any level it crosses |
+| E2210 | A rule's end that is neither a layer nor a module placed by name |
+| E2375 | A rule between modules alone |
+| E2373 | A rule's docstring whose summary is longer than 120 characters |
 | E2091 | A name crosses that the admitting rule's payload does not list |
 | E2090 | An import from outside the project that no rule admits, when a rule names its package |
 | E2211 | An import from outside the project that no rule admits, under `[check] imports = "ruled"` |
@@ -463,6 +474,6 @@ imports of the modules under its archwire.jac from wires: add `core.clock ++> ma
 the `graph import` block and delete this import
 ```
 
-`archwire.jac` also holds `graph layers` blocks, which group a project's modules
-([Layers](modules-layers.md)), and `graph spaces` blocks, which declare an app's spaces; see
+`archwire.jac` also holds `graph layers` blocks, which place a project's modules as boxes and
+group them in layers ([Layers](modules-layers.md)), and `graph spaces` blocks, which declare an app's spaces; see
 `neojac docs space`.
