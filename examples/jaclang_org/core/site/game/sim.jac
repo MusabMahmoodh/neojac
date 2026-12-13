@@ -1,3 +1,5 @@
+"""Rocket Arena's simulation at a fixed 60 Hz step: player, strafing enemies, rockets, enemy shots, sparks, and hit events."""
+
 glob TICK_DT: float = 0.016666666666666666,
      TICK_MAX_CATCHUP: float = 0.1,
      MAX_ENEMIES: int = 8,

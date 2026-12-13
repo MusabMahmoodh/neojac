@@ -153,7 +153,7 @@ In a project with an `archwire.jac` ([Projects](projects.md)), a space whose hos
 <!-- example: not checked: an archwire.jac, whose spaces need the modules main.jac and jsmain.jac -->
 ```jac
 graph layers {
-    layer all { *; }
+    main | jsmain;
 }
 
 graph spaces {
@@ -165,7 +165,7 @@ graph spaces {
 }
 ```
 
-With that `archwire.jac`, and a `main.jac` and a `jsmain.jac` that each hold a `greet` function and a `with entry` that prints `greet(...)`:
+With that `archwire.jac`, and a `main.jac` and a `jsmain.jac` that each open with a docstring and hold a `greet` function and a `with entry` that prints `greet(...)`:
 
 ```sh
 neojac emit-py tool -o out-py
@@ -190,6 +190,7 @@ hello, node
 | `_jac.py`, `@jac/` | The space's Python runtime and its manifest |
 
 ```text
+"""Where the Python tool starts: it greets Python."""
 import _jac
 
 def __jac_init__():
@@ -204,7 +205,7 @@ del __jac_init__
 ```
 
 That is `py/main.py` for a `main.jac` whose `greet` is `def greet(name: str) -> str`: its
-declarations are made where they stand in the module's code, as Python makes them, and its
+docstring is the Python module's, its declarations are made where they stand in the module's code, as Python makes them, and its
 `__dir__` leaves the names the emission needs out of `dir()` of the module.
 
 `neojac python <dir> -m <module>` runs one module of the space as `python -m` runs it, as

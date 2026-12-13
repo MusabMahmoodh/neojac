@@ -1,3 +1,5 @@
+"""Form field parts: sets, legends, groups, a field in three orientations, its label and description, and its errors."""
+
 import from "react" { useMemo }
 import from "class-variance-authority" { cva }
 

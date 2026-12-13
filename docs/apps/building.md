@@ -249,10 +249,6 @@ profiles = ["default", "local"]
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { entry web; pages.*; }
@@ -553,7 +549,7 @@ local_users = true
 An app that reaches a space it does not run, with no URL for it, does not build:
 
 ```text
-archwire.jac:10:5: error[E1212]: app 'desk' reaches space 'api' but doesn't run it: give its URL in jac.toml's [apps.desk.remote]
+archwire.jac:6:5: error[E1212]: app 'desk' reaches space 'api' but doesn't run it: give its URL in jac.toml's [apps.desk.remote]
 ```
 
 Give a placeholder and set `JAC_REMOTE_<SPACE>` where it runs if the address is known only there.

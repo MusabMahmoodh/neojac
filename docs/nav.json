@@ -1036,7 +1036,7 @@
               "page": "reference/diagnostics/e22-4.md"
             },
             {
-              "title": "E2373 to E2375: what a box says it is for, a box with no name, and a rule between modules",
+              "title": "E2373 to E2381: what a box says it is for, a box with no name, a rule between modules, and the shape of the layers",
               "page": "reference/diagnostics/e23.md"
             },
             {

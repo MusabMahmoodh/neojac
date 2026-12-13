@@ -1,30 +1,30 @@
 graph layers {
-    layer apps { app; }
-    layer auth { auth; }
-    layer bound { bound; }
-    layer byllm { by; }
-    layer codec { codec; }
-    layer cpython_space { cpython_space; }
-    layer crossing { crossing; }
-    layer desktop { desktop; }
-    layer files { files; }
-    layer graphs { graph; }
-    layer hosts { hosts; }
-    layer jobs { jobs; }
-    layer limits { limits; }
-    layer llm { llm; }
-    layer mail { mail; }
-    layer node_space { node_space; }
-    layer page_files { page_files; }
-    layer plan { plan; }
-    layer remote { remote; }
-    layer reply { reply; }
-    layer routes { routes; }
-    layer schedule { schedule; }
-    layer static_files { static_files; }
-    layer signing { signing | signing_parts; }
-    layer signing_pages { pages.*; }
-    layer apart { jsx; }
+    codec | reply | hosts | app;
+
+    """The app's plan and the host a plugin is opened with, and the plugin bound to each abstraction."""
+    layer binding { plan | bound; }
+
+    """What a program says of each abstraction, and the plugin bound for it that answers."""
+    layer abstractions {
+        auth | files | graph | jobs | limits | mail | schedule;
+
+        """`by llm()`: what a `by` call is, and the model that answers it."""
+        layer models { by | llm; }
+
+        """Calls that cross into the app: endpoints between spaces, REST routes, and a space's files by path."""
+        layer calls { remote | routes | static_files; }
+    }
+
+    """The spaces an app's program runs inside itself, and the window it shows its page in."""
+    layer hosted { cpython_space | node_space | desktop; }
+
+    """What a JS space's program runs with: its calls to other spaces, its `File`, JSX's types, and the signing pages."""
+    layer js {
+        crossing | page_files | jsx;
+
+        """The pages a program signs in by, and what they share."""
+        layer signing { signing | signing_parts | pages.*; }
+    }
 }
 
 graph spaces {
@@ -32,33 +32,14 @@ graph spaces {
 }
 
 graph import {
-    edge Auth: auth --> apps;
-    edge Bound: bound --> apps | auth | files | jobs | limits | llm | mail | remote | schedule;
-    edge By: byllm --> llm;
-    edge Codec: codec --> bound | byllm | crossing | files | graphs | jobs | plan | remote | routes;
-    edge Files: files --> apps | graphs | jobs | llm | remote | routes;
-    edge Graph: graphs --> apps | auth | remote | routes | schedule;
-    edge Hosts: hosts --> apps | cpython_space | desktop | jobs | node_space;
-    edge Jobs: jobs --> apps | cpython_space | node_space;
-    edge Limits: limits --> apps | auth;
-    edge Mail: mail --> auth;
-    edge PageFiles: page_files --> crossing;
-    edge Plan: plan --> apps
-        | auth
-        | desktop
-        | files
-        | jobs
-        | limits
-        | llm
-        | mail
-        | remote
-        | schedule;
-    edge Remote: remote --> apps | cpython_space | node_space | routes | schedule;
-    edge Reply: reply --> apps | auth | files;
-    edge Routes: routes --> apps;
-    edge Schedule: schedule --> apps;
-    edge StaticFiles: static_files --> apps;
-    edge Signing: signing --> signing_pages;
+    edge Abstractions: abstractions --> app | hosted;
+    edge Binding: binding --> abstractions | app | calls | hosted | models;
+    edge Calls: calls --> app | hosted | schedule;
+    edge Codec: codec --> abstractions | binding | calls | js | models;
+    edge Files: files --> calls | models;
+    edge Graph: graph --> calls;
+    edge Hosts: hosts --> abstractions | hosted;
+    edge Reply: reply --> abstractions;
 
     bound ++> app | auth | files | jobs | limits | mail | remote | schedule { bound }
     bound ++> llm { bound_as }

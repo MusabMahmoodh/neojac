@@ -1,3 +1,5 @@
+"""A JS space's calls to another space's endpoints, posted through `@jac/runtime`, with the files they send."""
+
 import from "@jac/runtime/core" { post, post_stream, decode_failed, file_from, file_send }
 import from jaclang.comptime { holds }
 

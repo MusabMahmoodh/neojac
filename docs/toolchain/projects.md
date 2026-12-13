@@ -57,8 +57,8 @@ made it a git repository, with its first commit: 3f2a1bc Start shelf
 | File | What it holds |
 |---|---|
 | `jac.toml` | `[project]` with the project's name |
-| `archwire.jac` | One layer that holds `main`, one native space whose entry is `main`, and the app that runs it. The three have the project's name |
-| `main.jac` | A `with entry` that prints a line |
+| `archwire.jac` | `main` at the top of `graph layers`, with no layer, one native space whose entry is `main`, and the app that runs it. The space and the app have the project's name |
+| `main.jac` | The docstring that says what the module is for, and a `with entry` that prints a line |
 | `.gitignore` | `.jac/` and `dist/`, which neojac writes ([below](#what-neojac-writes)). One that is there keeps its lines, and gains these |
 
 The app is built and run by the project's name (`neojac run shelf`), so the name is letters, digits and `_`, and begins with no digit: `my-shelf` is refused.
@@ -113,7 +113,7 @@ An `archwire.jac` governs the modules in its directory and below, up to the root
 neojac: `neojac emit-py` writes a space of the project in this directory, and there is no archwire.jac here
 ```
 
-Every project has one, but a [project of fixtures](#a-project-of-fixtures). Each command judges it whole, as [`neojac arch`](arch.md) does: every module under it is placed, whether the program at hand loads the module or not, and every import between the project's files, in Jac and in Python, JavaScript, TypeScript, Rust, C and C++, is a wire it declares ([Import wiring](../language/modules-wiring.md#what-a-command-judges)). A module of a project that no `archwire.jac` governs is refused, once for the project, at its `jac.toml`:
+Every project has one, but a [project of fixtures](#a-project-of-fixtures). Each command judges it whole, as [`neojac arch`](arch.md) does: every module under it is placed, whether the program at hand loads the module or not, and every import between the project's files, in Jac and in Python, JavaScript, TypeScript, Rust, C and C++, is a wire it declares ([Import wiring](../language/modules-wiring.md#what-a-command-judges)). It holds the project to a picture that reads, too: each layer has a docstring that says what it is for, and each Jac module opens with one (E2376, E2377), a layer groups two boxes or more and never the whole project (E2378, E2379), a level holds 10 boxes at most (E2380), layers nest no deeper than the project's size needs (E2381), and the boxes of a level do not take from each other (E2204) ([Layers](../language/modules-layers.md)). A module of a project that no `archwire.jac` governs is refused, once for the project, at its `jac.toml`:
 
 ```text
 jac.toml:1:1: error[E2231]: 'main.jac' is a module of the project 'shop', and no archwire.jac governs it: a project places each of its modules and states their imports of each other as wires in one, at its root
@@ -122,12 +122,14 @@ jac.toml:1:1: error[E2231]: 'main.jac' is a module of the project 'shop', and no
 A [library](packages.md#jac-packages) and a [plugin](../apps/plugins.md) are projects too, and each has its own.
 
 An `archwire.jac` may hold nothing: each module is then a box of its own, and modules that import
-nothing of each other need no wire. One that groups the project's modules names a layer for them:
+nothing of each other need no wire. One that places the project's modules names each at the top of
+`graph layers`, and a project of five boxes or more may group them in layers
+([Layers](../language/modules-layers.md)):
 
 <!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
 ```jac
 graph layers {
-    layer shop { main | cart; }
+    main | cart;
 }
 ```
 
@@ -150,6 +152,7 @@ kind = "fixtures"
 - An `archwire.jac` in one of its directories still governs that directory and what is below it.
 - No lint rule judges it but those its `[check.lint] select` names ([Lint rules](lint.md#a-project-of-fixtures)).
 - A module's docstring is not held to the 120 characters a summary may be (E2373), so a fixture says what it tests at whatever length it needs.
+- Its archwire is not held to the shape of a picture: a module needs no docstring, nor a layer, and no layer's size or depth is judged (E2376 to E2381); two modules of a level may take from each other, and only a cycle through a layer is E2204.
 - It is neither a library nor a plugin, so no project declares it as a package.
 
 ### What is not the project's source

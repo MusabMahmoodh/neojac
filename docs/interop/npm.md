@@ -59,6 +59,8 @@ clone, `neojac install` installs them again. `main.jac`, in that project:
 
 <!-- example: not checked: needs nanoid and lodash installed in node_modules -->
 ```jac
+"""Where the program starts: it splits a list in pairs with lodash and makes two ids with nanoid."""
+
 import from "lodash" { default as _ }
 import from "nanoid" { customAlphabet, nanoid }
 

@@ -1,3 +1,5 @@
+"""The source browser in a code window that floats when its place scrolls away, and is dragged, resized or expanded."""
+
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" { ArrowExpand01Icon, ArrowShrink01Icon, Cancel01Icon }
 

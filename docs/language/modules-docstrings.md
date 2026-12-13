@@ -18,12 +18,13 @@ A docstring is a string literal written immediately before the declaration it do
   is warned of (W0060): the program still builds.
 - A file that opens with one string followed by a declaration gives that string to the module. To
   document both, write two strings.
-- **In `archwire.jac`**, a layer and an edge rule may open with a docstring that says what it is
-  for, and nothing else there has one
+- **In `archwire.jac`**, a layer opens with a docstring that says what it owns (E2376), an edge
+  rule may open with one that says what it is for, and nothing else there has one
   ([What a box says it is for](modules-layers.md#what-a-box-says-it-is-for)).
 
-In a project, a module keeps one docstring: the one its declaration file opens with, which says
-what the module is for. Its first paragraph is the summary its box shows in the architecture's
+In a project, every Jac module opens with a docstring (E2377), and it is the one docstring the
+module keeps: the one its declaration file opens with, which says what the module is for. Its
+first paragraph is the summary its box shows in the architecture's
 picture, 120 characters at most (E2373), and what follows a blank line is Markdown, of any length
 ([What a box says it is for](modules-layers.md#what-a-box-says-it-is-for)). Every other docstring
 is W3051: a declaration's, and one an impl or test annex opens with. What it would say goes in

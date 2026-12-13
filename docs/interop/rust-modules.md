@@ -884,14 +884,17 @@ with C modules `shapes` and `geom`, a crate `tally` and a Jac module `helpers`:
 <!-- example: not checked: an archwire.jac of a project with C modules and a crate -->
 ```jac
 graph layers {
-    layer helpers { helpers; }
+    helpers;
+
+    """The project's C modules and its crate, which call each other and which the program calls."""
     layer libraries { shapes | geom | tally; }
-    layer program { main; }
+
+    main;
 }
 
 graph import {
     edge Helpers: helpers --> libraries;
-    edge Libraries: libraries --> program;
+    edge Libraries: libraries --> main;
 
     shapes ++> geom;
     geom ++> main { geom_total }

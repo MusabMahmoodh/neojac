@@ -124,6 +124,8 @@ The project's Jac programs then import the packages:
 
 <!-- example: not checked: needs numpy installed in the project's .jac/venv -->
 ```jac
+"""Where the program starts: it sums an array of numpy's, takes its norm and draws five integers."""
+
 import numpy as np;
 import from numpy.random { default_rng }
 

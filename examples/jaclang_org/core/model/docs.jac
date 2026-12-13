@@ -1,3 +1,5 @@
+"""The docs reader's data as it crosses to the browser: a page, its table of contents, the nav tree, the versions."""
+
 obj TocEntry {
     has level: int = 2,
         text: str = "",

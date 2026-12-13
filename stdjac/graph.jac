@@ -1,3 +1,5 @@
+"""A space's graph in the bound `store`: nodes brought in as reached, each caller's root, a call's changes kept or refused."""
+
 import json;
 import from jaclang.comptime { holds }
 import from common.contract { DataError, Host }

@@ -38,8 +38,8 @@ module_pattern ::= "*" | wire_module_path ("." "*")?
 
 A `graph import` block is valid only in a file named `archwire.jac` (E2088), and that file holds
 `graph` blocks and nothing else: no statement, no declaration, no comment and no docstring of its
-own (E2089). A layer and an edge rule may open with a docstring that says what they are for
-([What a box says it is for](modules-layers.md#what-a-box-says-it-is-for)); a wire may not
+own (E2089). A layer opens with a docstring that says what it owns (E2376), and an edge rule may
+open with one that says what it is for ([What a box says it is for](modules-layers.md#what-a-box-says-it-is-for)); a wire may not
 (E0001).
 
 ## What an archwire.jac governs
@@ -342,9 +342,7 @@ core/shared.jac
 <!-- example: not checked: a graph import block is valid only in a file named archwire.jac, beside the modules it wires -->
 ```jac
 graph layers {
-    layer core { core.*; }
-    layer app { app.*; }
-    layer program { main; }
+    main | app.view | core.clock | core.shared;
 }
 
 graph spaces {
@@ -354,9 +352,6 @@ graph spaces {
 }
 
 graph import {
-    edge Core: core --> app | program;
-    edge App: app --> program;
-
     core.clock ++> [
         main { now },
         app.view { Tick, now as current },
@@ -367,9 +362,15 @@ graph import {
 }
 ```
 
+Each of the four modules is a box of its own, placed by name: a project of four boxes has no
+layer ([Layers](modules-layers.md)), and a wire between modules placed by name needs no edge rule.
+Each opens with its docstring.
+
 `core/clock.jac`:
 
 ```jac
+"""The program's clock: a tick, and the time now and later."""
+
 obj Tick {
     has n: int = 0;
 }
@@ -386,6 +387,8 @@ def later -> int {
 `core/shared.jac`:
 
 ```jac
+"""What every part of the program shares: the helper that names it."""
+
 def helper -> str {
     return "shared";
 }
@@ -395,6 +398,8 @@ def helper -> str {
 
 <!-- example: not checked: Tick and current are wired in by archwire.jac -->
 ```jac
+"""The view: a tick drawn as text."""
+
 def render(n: int) -> str {
     t = Tick(n=n);
     return str(current() + t.n);
@@ -405,6 +410,8 @@ def render(n: int) -> str {
 
 <!-- example: not checked: now, clk, helper and render are wired in by archwire.jac -->
 ```jac
+"""Where the program starts: it prints the time, the shared helper and the view."""
+
 import os;
 
 with entry {

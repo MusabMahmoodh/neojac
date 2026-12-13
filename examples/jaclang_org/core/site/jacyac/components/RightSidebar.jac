@@ -1,3 +1,5 @@
+"""JacYac's right column: post search, trending hashtags, and people to follow."""
+
 import from "lucide-react" { Search, X, TrendingUp }
 
 def:pub RightSidebar(

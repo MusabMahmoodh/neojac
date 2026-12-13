@@ -1,3 +1,5 @@
+"""The explore screen: trending tags, which search the feed, and the people to follow or unfollow."""
+
 import from "@jac/mobui" { View, Text, Pressable, ScrollView }
 
 def ExploreScreen(

@@ -1,3 +1,5 @@
+"""A post: author, age, text, likes, its comments with a reply box, and deletion, confirmed, for the author's own."""
+
 import from "@jac/mobui" { View, Text, Pressable, TextInput }
 
 def time_ago(stamp: str) -> str;

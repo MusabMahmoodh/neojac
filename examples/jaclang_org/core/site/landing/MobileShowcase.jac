@@ -1,3 +1,5 @@
+"""The tech demo's mobile section: the JacYac phone app running live in a phone frame, and the one line embedding it."""
+
 import from "@jac/runtime" { Link }
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" { CheckmarkCircle01Icon, ArrowUpRight01Icon }

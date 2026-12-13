@@ -1,3 +1,5 @@
+"""What every plugin may use, whatever it fills: the `Host` it is opened with, a `Secret` by its variable, `DataError`."""
+
 obj Secret {
     has variable: str = "";
 }

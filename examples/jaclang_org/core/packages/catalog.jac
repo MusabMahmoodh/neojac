@@ -1,3 +1,5 @@
+"""The packages catalog and a package's detail, made from the registry's index and GitHub READMEs, and cached."""
+
 import datetime;
 import logging;
 import threading;

@@ -387,9 +387,9 @@ class = "jsonstore.store.JsonStore"
   ([The abstractions](#the-abstractions)). It is required (E2216 without it), and a plugin whose
   `interface_ver` is not this neojac's is E2230. When an interface's version goes up, a plugin is
   written again for the new one and published as a new version of its own, which says so.
-- The package is a project, so it has an `archwire.jac` that puts its modules in a layer
-  ([Projects](../toolchain/projects.md#archwirejac)): for this one,
-  `graph layers { layer store { store; } }`. A command run on the plugin holds the whole of it
+- The package is a project, so it has an `archwire.jac` that places its modules
+  ([Projects](../toolchain/projects.md#archwirejac)), and each of its modules opens with a
+  docstring: for this one, `graph layers { store; }`. A command run on the plugin holds the whole of it
   to its wiring; a program that takes the plugin does not judge it again.
 - The class conforms to the abstraction's interface. One that does not is refused where it is
   bound (E1281).
@@ -399,6 +399,8 @@ class = "jsonstore.store.JsonStore"
 
 <!-- example: not checked: a plugin is a package of its own, with a jac.toml that names this class -->
 ```jac
+"""A store that keeps the graph's rows in one JSON file of the app's data directory."""
+
 import json;
 import os;
 import from common.contract { Host }

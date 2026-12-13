@@ -1,3 +1,5 @@
+"""The `llm` contract: `Model`, which answers a `ModelRequest` of messages and tools with a stream of `ByEvent`s."""
+
 import from common.contract { Host }
 
 enum Effort {

@@ -1,3 +1,5 @@
+"""Alert dialog parts over Radix's: overlay, content, header, media, title, description, and action and cancel buttons."""
+
 import from "radix-ui" { AlertDialog as AlertDialogPrimitive }
 
 def:pub AlertDialog(**kwargs: any) -> JsxElement;

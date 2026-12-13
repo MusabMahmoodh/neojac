@@ -1604,6 +1604,8 @@ A C module calls a Jac function as it calls any C function, once a wire gives it
 
 <!-- example: not checked: needs the C module shapes and the archwire.jac that wires jhelp into it -->
 ```jac
+"""The Jac functions the C module shapes calls: a scaling, and the count of its calls."""
+
 glob calls: list[int] = [0];
 
 def:pub jhelp_scale(x: float, times: i32, seen: ptr[int]) -> float {
@@ -1671,6 +1673,8 @@ the one variable the Jac module does.
 
 <!-- example: not checked: needs the C module calc and the archwire.jac that wires knobs into it -->
 ```jac
+"""The bias and the scale the C module calc reads of Jac."""
+
 import from c {
     glob bias: float = 0.25;
 }

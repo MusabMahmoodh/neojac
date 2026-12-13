@@ -645,8 +645,9 @@ builtin, module or command, and `neojac docs search <text>` finds the rest.
 
 Every project is held to the `"clean"` lint rules, by design, in `check`, `build`, `run` and
 `test`: no comment, no docstring but the one a module's file opens with, and every body in its
-module's `impl` annex (W3050, W3051, W3055 on a first check). That one docstring says what the
-module is for, and is what its box shows in the project's picture. What a comment would say goes
+module's `impl` annex (W3050, W3051, W3055 on a first check). That one docstring every module of
+a project opens with (E2377): it says what the module is for, in a first paragraph of 120
+characters at most, and is what its box shows in the project's picture. What a comment would say goes
 in the commit message or the project's README or docs, and another docstring's content in the
 README or docs. `neojac fmt --fix` rewrites a file to the rules, removing its comments and those
 docstrings; a project whose `jac.toml` says `notes = true`

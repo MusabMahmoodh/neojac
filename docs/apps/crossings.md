@@ -13,11 +13,6 @@ spaces:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer service { notes; }
-    layer client { client; }
-}
-
 graph spaces {
     space api: native { notes; }
     space cli: native { entry client; }
@@ -27,8 +22,6 @@ graph spaces {
 }
 
 graph import {
-    edge Calls: service --> client;
-
     notes ++> client { AddNote, greet }
 }
 ```
@@ -36,6 +29,8 @@ graph import {
 `notes.jac`, in the space `api`:
 
 ```jac
+"""The notes a caller adds, and a greeting."""
+
 node Note {
     has text: str;
 }
@@ -58,6 +53,8 @@ walker:pub AddNote {
 
 <!-- example: not checked: its names come from another space through the archwire's wires -->
 ```jac
+"""Where the command-line client starts: it greets and adds a note on the server."""
+
 import from stdjac { RemoteError }
 
 with entry {
@@ -99,16 +96,7 @@ both spaces wire in, which suits types several spaces share:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer shared { types; }
-    layer service { notes; }
-    layer client { client; }
-}
-
 graph import {
-    edge Types: shared --> service | client;
-    edge Calls: service --> client;
-
     types ++> notes { Summary }
     types ++> client { Summary }
     notes ++> client { count_notes }

@@ -110,7 +110,10 @@ modules.
   anywhere is seen by every module that imported `counter`.
 - **Modules may import each other.** A cycle of imports is allowed. A class may derive from a
   class of a module that imports its own module, and every class of both modules is set up before
-  either module's `with entry` code runs.
+  either module's `with entry` code runs. In a project, the wires may not go round a cycle of the
+  boxes of one level, modules placed by name among them (E2204); the modules one pattern of a
+  layer holds may still take from each other
+  ([Layers](modules-layers.md)).
 - **Imports are written at the top level**, anywhere among the declarations: an import after a
   class is as good as one at the top of the file. An import in a function's body is its own, and
   starts its module where it runs ([below](#an-import-in-a-code-body)).
@@ -135,7 +138,7 @@ True
 main.jac
 ```
 
-A project of several modules. `main.jac`:
+A program of several modules. `main.jac`:
 
 <!-- example: not checked: needs the files util.jac and pkg/part.jac beside it -->
 ```jac
@@ -206,8 +209,8 @@ A module keeps its file's name though the stem is no identifier (`sqlite-error.j
 JavaScript package names its files), and is imported by its path, quoted, from the importing
 file's directory and without the extension: `import from "./sqlite-error" { SqliteError }`. The
 quoted path stands wherever a module's path does: in an import in a code body, in `include from`,
-and in a wire and a layer's item, from the archwire's directory
-(`"lib/sqlite-error" ++> main { SqliteError }`, `layer errors { "lib/sqlite-error"; }`). A
+and in a wire and in `graph layers`, from the archwire's directory
+(`"lib/sqlite-error" ++> main { SqliteError }`, `"lib/sqlite-error";`). A
 stem that holds a dot is no identifier either: `types.gen.jac` is imported as
 `import from "./types.gen" { Row }`, since `.types.gen` would name `gen` in a package `types`, and
 its wire names it so too: `"gen/types.gen" ++> main { Row }`. Its variant files keep their tags
@@ -675,8 +678,9 @@ These are names inside the module. `othermodule.__name__` is not a member (E1145
 ## Docstrings
 
 A docstring is a string literal written immediately before the declaration it documents; a string
-that opens the file is the module's `__doc__`. In a project, that is the one docstring a module
-keeps, and it says what the module is for. The rules are in [Docstrings](modules-docstrings.md)
+that opens the file is the module's `__doc__`. In a project, every module opens with one (E2377):
+it is the one docstring a module keeps, and it says what the module is for, in a first paragraph
+of 120 characters at most. The rules are in [Docstrings](modules-docstrings.md)
 (`neojac docs docstring`).
 
 ## Annexes

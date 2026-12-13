@@ -1,3 +1,5 @@
+"""`jobs` each run in a copy of the program, which writes its notes and its result to a log this one reads."""
+
 import json;
 import os;
 import subprocess;

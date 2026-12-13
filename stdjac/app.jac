@@ -1,3 +1,5 @@
+"""How an app's program starts and serves: its data opened, each request dispatched, its scheduled work, a window or a job."""
+
 import datetime;
 import json;
 import os;

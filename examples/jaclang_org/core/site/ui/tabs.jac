@@ -1,3 +1,5 @@
+"""Tab parts over Radix's: the tab list in its default or line style, its triggers, and each tab's content."""
+
 import from "radix-ui" { Tabs as TabsPrimitive }
 import from "class-variance-authority" { cva }
 

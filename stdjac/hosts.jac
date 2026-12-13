@@ -1,3 +1,5 @@
+"""Where the hosts of a space, of the window and of the server register, so that the app's program finds each."""
+
 import from schedule.contract { Scheduled }
 
 obj:pub SpaceHost {

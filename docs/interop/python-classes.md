@@ -15,10 +15,6 @@ The examples on this page are the module `main` of a project whose `archwire.jac
 
 <!-- example: not checked: a project's archwire.jac, which names main.jac beside it -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space s: cpython { entry main; }
 
@@ -26,7 +22,8 @@ graph spaces {
 }
 ```
 
-and each prints what is shown under it with `neojac run s`.
+and each prints what is shown under it with `neojac run s`, written in `main.jac` below the
+docstring that every module of a project opens with.
 
 ## Classes Python makes
 

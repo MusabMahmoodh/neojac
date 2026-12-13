@@ -41,7 +41,13 @@ A complete block, below a `graph layers` block:
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
 graph layers {
-    layer all { *; }
+    """The site: where its page starts, its pages and the components they share."""
+    layer site { web | pages.* | ui.*; }
+
+    """The reports, which run on CPython."""
+    layer reporting { reports.*; }
+
+    core.orders | core.stock | cli;
 }
 
 graph spaces {
@@ -229,21 +235,24 @@ An `entry` decides what the program does when it starts:
 `entry` takes a dotted name as a pattern does: `entry tool.show;` is `tool/show.jac`. The same
 names and `pkg.*` patterns say which modules `graph layers` places, and which module a wire of
 `graph import` joins. A to-do project with its server in `todos.jac`, its pages under
-`pages/`, a command-line client in `tool/show.jac`, and the type `Item` in `model.jac`, which no
-space holds:
+`pages/` and the site's entry in `web.jac`, a command-line client in `tool/show.jac`, and the type
+`Item` in `model.jac`, which no space holds:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
 graph layers {
-    layer shared { model; }
-    layer service { todos; }
-    layer pages { pages.*; }
+    model | todos;
+
+    """The site: where its page starts, and its pages."""
+    layer pages { web | pages.*; }
+
+    """The command-line client."""
     layer tool { tool.*; }
 }
 
 graph spaces {
     space api: native { todos; }
-    space site: browser { pages.*; }
+    space site: browser { entry web; pages.*; }
     space cli: native { entry tool.show; }
 
     app api { run api; serve site; }
@@ -251,8 +260,8 @@ graph spaces {
 }
 
 graph import {
-    edge Shared: shared --> service | pages | tool;
-    edge Calls: service --> pages | tool;
+    edge Shared: model --> pages | tool;
+    edge Calls: todos --> pages | tool;
 
     model ++> todos | pages.index | tool.show { Item }
     todos ++> pages.index { add_item, list_items, mark_done }
@@ -370,11 +379,6 @@ way.
 
 <!-- example: not checked: an archwire is one file of a library, beside its jac.toml -->
 ```jac
-graph layers {
-    layer tools { greet; }
-    layer pages { look_main | pages.*; }
-}
-
 graph spaces {
     space look: browser { entry look_main; pages.*; }
 }
@@ -429,10 +433,6 @@ into apps.
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space orders: native { core.orders; }
     space stock: native { core.stock; }

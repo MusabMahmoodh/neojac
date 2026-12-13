@@ -826,11 +826,16 @@ Each ecosystem answers for its own:
 
 ### The archwire it writes
 
-Where the project has no `archwire.jac`, `absorb` writes one with a single layer,
-`layer all { *; }`: nothing of the project's layering is known yet. It then writes a wire for
-every import between the project's files, as each language's own engine reads them
-([Declared wires](../language/modules-wiring.md#declared-wires---)), which is what
+Where the project has no `archwire.jac`, `absorb` writes one with no `graph layers` block:
+nothing of the project's layering is known yet, so each module is a box of its own, at the top
+([A project with no layers](../language/modules-layers.md#a-project-with-no-layers)). It then
+writes a wire for every import between the project's files, as each language's own engine reads
+them ([Declared wires](../language/modules-wiring.md#declared-wires---)), which is what
 `neojac fmt --fix archwire.jac` does.
+
+A level holds 10 boxes at most, so a repository of more than 10 modules reports E2380 until its
+layers are drawn: `absorb` prints it among what still stands (below), and the layers that group
+the modules are yours to write ([Layers](../language/modules-layers.md)).
 
 It declares a space for each npm tree that is a program's
 ([A space of a tree](../apps/archwire.md#a-space-of-a-tree)), named for its package, in the
@@ -872,7 +877,7 @@ spamlib is a Python project (pyproject.toml) and a Rust package (Cargo.toml)
 
   jac.toml     [pypi."."]   pyproject.toml, as it stands
                [cargo."."]  Cargo.toml, as it stands
-  archwire.jac one layer, and a wire for every import between its files
+  archwire.jac each module a box at its top, and a wire for every import between its files
 
 open items
    1  setup.py: a program that builds this project: no manifest says what it compiles, or into which module

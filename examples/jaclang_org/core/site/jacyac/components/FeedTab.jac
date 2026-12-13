@@ -1,3 +1,5 @@
+"""JacYac's Home tab: the welcome banner, the composer, and the feed of posts."""
+
 import from "lucide-react" { Inbox }
 
 def:pub FeedTab(

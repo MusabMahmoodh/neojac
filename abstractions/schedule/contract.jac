@@ -1,3 +1,5 @@
+"""The `schedule` contract: `Scheduler`, which runs each `Scheduled` function every so many seconds on the program's loop."""
+
 import from common.contract { Host }
 
 obj Scheduled {

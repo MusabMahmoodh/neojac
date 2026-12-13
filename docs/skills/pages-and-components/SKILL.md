@@ -44,16 +44,19 @@ browser spaces").
 
 ## Steps
 
-1. **Add the browser space and serve it** in `archwire.jac`. Put its modules in layers, and wire
-   each server function a page calls into that page, with one edge rule for each pair of layers a
-   wire crosses:
+1. **Add the browser space and serve it** in `archwire.jac`. Place each of its modules by its
+   name in `graph layers`, a page or a component you add later too (E2201), and wire each server
+   function a page calls into that page: a wire between modules placed by name needs no edge
+   rule. Keep the shape every project is held to: a project of four boxes or fewer has no layer;
+   a layer holds two boxes or more, a level ten at most, and each layer opens with a docstring
+   that says what it owns; a project of 5 to 16 boxes has layers at the top only. A pattern such
+   as `pages.*` is one box, which only a layer may hold (E2374), so a small project names its
+   pages:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
 graph layers {
-    layer service { svc; }
-    layer ui { ui.*; }
-    layer pages { web | pages.*; }
+    svc | web | ui.counter | pages.index | pages.item | pages.layout;
 }
 
 graph spaces {
@@ -64,15 +67,14 @@ graph spaces {
 }
 
 graph import {
-    edge Calls: service --> pages;
-    edge Ui: ui --> pages;
-
     svc ++> pages.index { greet, AddItem }
     ui.counter ++> pages.index { Counter }
 }
 ```
 
 Every function or walker a page calls is `:pub` or `:prot` in `svc.jac` (E1210 otherwise).
+Every module the steps below write opens with a docstring that says what it owns, in a first
+paragraph of 120 characters at most (E2377).
 
 2. **Add the page's packages and its bundler's two files.** Copy the `[npm."eco/web"]` tables into
    `jac.toml`, and `vite.config.ts` and `index.html` into `eco/web/`, exactly from
@@ -93,6 +95,8 @@ without it.
 
 <!-- example: not checked: an entry is a module of a browser space, with JSX -->
 ```jac
+"""The site's entry: its style sheet, and the main element every page is shown in."""
+
 import "./styles/site.css";
 
 def:pub app(children: any) -> JsxElement {
@@ -105,6 +109,8 @@ def:pub app(children: any) -> JsxElement {
 
 <!-- example: not checked: a component is a module of a browser space, with JSX -->
 ```jac
+"""A button that counts its clicks by a step, and shows the count doubled and in the page's title."""
+
 def:pub Counter(step: int = 1, label: str = "count") -> JsxElement {
     has count: int = 0;
 
@@ -126,6 +132,8 @@ def:pub Counter(step: int = 1, label: str = "count") -> JsxElement {
 
 <!-- example: not checked: a page is a module of a browser space, with JSX and crossings -->
 ```jac
+"""The home page: the server's greeting, a counter, and a form that adds items to a list."""
+
 def:pub page -> JsxPage {
     has text: str = "...";
     has draft: str = "";
@@ -172,6 +180,8 @@ def:pub page -> JsxPage {
 
 <!-- example: not checked: a page is a module of a browser space, with JSX -->
 ```jac
+"""The layout around every page: links home and to an item, and the page below them."""
+
 import from "@jac/runtime" { Link, Outlet }
 
 def:pub layout -> JsxLayout {
@@ -235,6 +245,8 @@ Close the browser session and stop the server before you finish.
 | E1215 | `has` inside an `if` or loop | Move it to the top of the body |
 | E1216 | A plain statement (`print(...)`) in a component's body | Move it into an effect |
 | E1225 | An effect reads state its list leaves out | Add it: `can with [count, other] entry` |
+| E2201 | A page or a component `graph layers` places nowhere | Name it there, as step 1 does |
+| E2377 | A module whose file does not open with a docstring | Open it with what the module owns |
 | E1227 | A file under `pages/` with no `page` function | Add `def:pub page -> JsxPage`, or move the file out of `pages/` |
 | E1228 | A `page` parameter that is not `name: str` or `*rest: str` | Take `str` and convert inside |
 | E1219 | A package another `ui` plugin owns (`solid-js` under React) | Use the packages of the space's own `ui` plugin |

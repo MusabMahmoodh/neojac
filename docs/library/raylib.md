@@ -167,12 +167,14 @@ Drawing, textures, fonts and text measuring need the window `InitWindow` opens.
 ## A desktop program and a page
 
 One module is both, as two spaces of a project that each name it as their `entry`
-([Hosts](../apps/hosts.md#a-program-in-a-page), `neojac docs wasm`):
+([Hosts](../apps/hosts.md#a-program-in-a-page), `neojac docs wasm`). In the project, `main.jac`
+opens with a docstring that says what it is, as every module of a project does
+(`"""The hopper: a rectangle the arrow keys move."""`), and `archwire.jac` is:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
 graph layers {
-    layer game { main; }
+    main;
 }
 
 graph spaces {

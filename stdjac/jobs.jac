@@ -1,3 +1,5 @@
+"""`@job`: a job started through the bound `jobs` plugin and read as it runs, and a job run when the program is asked one."""
+
 import sys;
 import time;
 import from jaclang.comptime { apply, args_type, note, noted, params, restore, set_field }

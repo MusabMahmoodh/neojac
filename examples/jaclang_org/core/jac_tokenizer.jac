@@ -1,3 +1,5 @@
+"""Lines of Jac or TOML split into tokens by kind (keyword, type, literal, string, comment) for a code block's colors."""
+
 obj Token {
     has text: str = "",
         kind: str = "plain";

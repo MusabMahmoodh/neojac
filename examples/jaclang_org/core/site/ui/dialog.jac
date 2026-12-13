@@ -1,3 +1,5 @@
+"""Dialog parts over Radix's: overlay, content with a close button, header, footer, title and description."""
+
 import from "radix-ui" { Dialog as DialogPrimitive }
 
 import from "@hugeicons/react" { HugeiconsIcon }

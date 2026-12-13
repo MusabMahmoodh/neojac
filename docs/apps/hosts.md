@@ -45,10 +45,6 @@ address and writes nothing.
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space tool: native { entry tool; svc; }
     space site: browser { entry web; pages.*; }
@@ -61,6 +57,8 @@ graph spaces {
 
 <!-- example: not checked: it is one module of an app's program -->
 ```jac
+"""Where the tool starts: it prints the count of notes, serves the app, or shows its page in a window."""
+
 import sys;
 import from stdjac { serve, show }
 
@@ -142,12 +140,6 @@ A page loads a library and calls its functions as it calls any other space's, wi
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer service { svc; }
-    layer calc { calc; }
-    layer pages { web | pages.*; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { entry web; pages.*; }
@@ -157,8 +149,6 @@ graph spaces {
 }
 
 graph import {
-    edge Calls: calc --> pages;
-
     calc ++> pages.sum { add }
 }
 ```
@@ -166,6 +156,8 @@ graph import {
 `calc.jac`:
 
 ```jac
+"""The arithmetic the page calls, run in the browser as WebAssembly."""
+
 def:pub add(a: int, b: int) -> int {
     return a + b;
 }
@@ -175,6 +167,8 @@ def:pub add(a: int, b: int) -> int {
 
 <!-- example: not checked: a page is a module of a browser space, with JSX and a crossing -->
 ```jac
+"""The page of a sum: the two numbers its URL gives, and their total."""
+
 def:pub page(a: str, b: str) -> JsxPage {
     has total: int = 0;
 
@@ -294,10 +288,6 @@ page:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer game { main; }
-}
-
 graph spaces {
     space desktop: native { entry main; }
     space web: wasm { entry main; }
@@ -311,6 +301,8 @@ graph spaces {
 
 <!-- example: not checked: it opens a window -->
 ```jac
+"""The game's loop: a line of text drawn each frame until the window is closed."""
+
 import from raylib {
     BeginDrawing,
     ClearBackground,
@@ -394,6 +386,8 @@ graph spaces {
 
 <!-- example: not checked: a module of a browser space, in an app that serves a wasm space -->
 ```jac
+"""The game's page: the canvas the program runs on, and what it says when the program ends."""
+
 import from "@jac/runtime" { mount }
 import from "@jac/wasm_host" { canvas_host, program_files, run_program }
 
@@ -463,6 +457,8 @@ modules and the project's npm packages:
 
 <!-- example: not checked: a module of a node space, with npm imports -->
 ```jac
+"""A greeting, and the platform the server runs on."""
+
 import from "node:path" { join }
 import from "node:os" { platform }
 
@@ -605,10 +601,6 @@ directory):
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space api: native { front; }
     space ml: cpython { model; }
@@ -691,10 +683,6 @@ An app that **runs** a browser space is a desktop app: the space in a window of 
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { entry web; pages.*; }
@@ -763,10 +751,6 @@ the archwire, and `profiles` in `jac.toml` puts them in one artifact
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { entry web; pages.*; }

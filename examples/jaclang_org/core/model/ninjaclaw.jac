@@ -1,3 +1,5 @@
+"""ninjaclaw's data as it crosses between spaces: an ask, a job and its steps, a reply, tutorials and its activity."""
+
 obj AskInput {
     has ask_key: str = "",
         tweet_id: str = "",
