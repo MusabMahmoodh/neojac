@@ -173,9 +173,10 @@ def:pub import_all(batches: list[list[str]]) -> Iterator[int] {
 ```
 
 Each batch is kept before its count is sent: a server stopped while the stream runs has every
-batch whose count it sent. A write compares everything in memory with what was read, so its cost
-grows with what the app has reached: commit at a milestone, not at each item of a stream. In a
-program that keeps no graph, `commit()` does nothing.
+batch whose count it sent. A write compares what the call reached, what the program still holds (in a
+global, say), and every node with a field that can change in place, such as a list, so its cost
+grows with those: commit at a milestone, not at each item of a stream. In a program that keeps no
+graph, `commit()` does nothing.
 
 Every node and edge has an id, `jid(x)`: 32 hex digits given when it is made, kept with it and given
 back when it comes from the store. An id names the same node across restarts, so a client can hold one.

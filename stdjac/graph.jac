@@ -1,5 +1,5 @@
 import json;
-import from jaclang.comptime { fields, get_field, holds, kind, Kind }
+import from jaclang.comptime { fields, get_field, holds, kind, Kind, type_args }
 import from common.contract { DataError, Host }
 import from store.contract { Changed, Row, Store, StoreConflict, Writing }
 
@@ -40,6 +40,7 @@ obj NodeType {
         fill: Callable[[Node, dict[str, any]], None],
         plain: bool,
         same: Callable[[Node, list[any]], bool],
+        rests: bool,
         files: Callable[[dict[str, any]], list[str]] | None = None;
 }
 
@@ -53,12 +54,15 @@ obj EdgeType {
         fits: Callable[[dict[str, any]], None],
         plain: bool,
         same: Callable[[any, list[any]], bool],
+        rests: bool,
         files: Callable[[dict[str, any]], list[str]] | None = None;
 }
 
 glob _node_types: list[NodeType] = [],
      _edge_types: list[EdgeType] = [];
 comptime def plain_fields(t: any) -> bool;
+comptime def settled(t: any) -> bool;
+comptime def settled_fields(t: any) -> bool;
 def same_fields[T](v: T, was: list[any]) -> bool;
 def:pub keep_node[N](name: str) -> bool;
 def:pub keep_edge[E](name: str) -> bool;
@@ -102,6 +106,11 @@ glob _store: dyn Store | None = None,
      _ends: dict[str, tuple[str, str]] = {},
      _edges_at: dict[str, dict[str, bool]] = {},
      _bringing: dict[str, bool] = {},
+     _awake: dict[str, bool] = {},
+     _awake_edges: dict[str, bool] = {},
+     _degree: dict[str, int] = {},
+     _inward: dict[str, int] = {},
+     _unheld: list[int] = [],
      _removed: dict[str, bool] = {},
      _mark: list[int] = [0],
      _shapes: dict[str, str] = {},
@@ -118,6 +127,10 @@ def take_edge(r: Row) -> any;
 def forget(id: str);
 def edges_here(n: Node) -> dict[str, bool];
 def bring_edges(n: Node);
+def count_edge(src: str, dst: str, step: int);
+def open_edges(n: Node);
+def wake(nid: str, opened: bool = False);
+def wake_edge(eid: str);
 def reach(n: Node);
 def node_kept(id: str) -> Node | None;
 def:pub jobj(name: str) -> any;
@@ -195,6 +208,21 @@ def still_held(n: Node, were: dict[str, bool]) -> bool;
 def node_text(n: Node, nid: str) -> str;
 def root_ids -> dict[str, bool];
 def write_changes;
+def out_count(n: Node) -> int;
+def in_count(n: Node) -> int;
+def node_holders(table: dict[str, Node], nid: str) -> int;
+def edge_holders(table: dict[str, any], eid: str) -> int;
+def learn_holders;
+def node_rests(nid: str, fewer_out: int, fewer_in: int) -> bool;
+def edge_rests(eid: str) -> bool;
+def seats -> dict[str, bool];
+def seated(nid: str) -> Node;
+def recount(nid: str);
+def new_edges(nid: str, n: Node, fewer: int = 0) -> list[any];
+def opened_edges -> dict[str, bool];
+def loose_edges(read: dict[str, bool]) -> dict[str, bool];
+def write_awake(opened: list[str]);
+def to_rest(quiet: list[str], loose: dict[str, bool]);
 def note_shape(w: Writing, kind: str);
 def fields_changed(nid: str) -> bool;
 def edge_changed(eid: str, seen_at: dict[str, dict[str, bool]]) -> bool;
