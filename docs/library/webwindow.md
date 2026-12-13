@@ -1,6 +1,6 @@
 ---
-description: The webwindow module, which shows pages in windows of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - each with the menus the program declares, tells a page what was chosen, keeps where a window was, asks for a directory with the desktop's chooser, hears the files and folders dropped on a window by path, hears what the system asks the program to open and tells it what the program opened lately, and tells its windows to a tool that shows them where one is named.
-keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.Window, webwindow.Menu, webwindow.Item, webwindow.run, webwindow.later, webwindow.quit, webwindow.choose_directory, webwindow.asked_to_open, webwindow.lately, dropped, drag and drop, dropped files, dropped folder, file drop, open with, open event, Dock icon, Dock menu, recent documents, recent items, jump list, menu bar, menus, menu item, menu key, keyboard shortcut, mnemonic, several windows, second window, window position, window size, zoom, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page, window shown by a tool, window in a frame, postMessage webwindow
+description: The webwindow module, which shows pages in windows of the platform's own web view - WKWebView on macOS, WebKitGTK on Linux, WebView2 on Windows - each with the menus the program declares, tells a page what was chosen, keeps where a window was, asks for a directory with the desktop's chooser, lets a page draw the window's bar in place of the platform's title bar and menu bar, hears the files and folders dropped on a window by path, hears what the system asks the program to open and tells it what the program opened lately, and tells its windows to a tool that shows them where one is named.
+keywords: WebView2, Edge WebView2 runtime, Win32 window, webwindow, webwindow.show, webwindow.Window, webwindow.Menu, webwindow.Item, webwindow.run, webwindow.later, webwindow.quit, webwindow.choose_directory, page_bar, title bar, custom title bar, frameless window, window controls, webwindow-say, bar-key, app-region, webwindow.asked_to_open, webwindow.lately, dropped, drag and drop, dropped files, dropped folder, file drop, open with, open event, Dock icon, Dock menu, recent documents, recent items, jump list, menu bar, menus, menu item, menu key, keyboard shortcut, mnemonic, several windows, second window, window position, window size, zoom, folder chooser, directory chooser, web view, webview, WKWebView, WebKitGTK, native window, desktop window, window of a page, window shown by a tool, window in a frame, postMessage webwindow
 ---
 # Windows that show pages
 
@@ -74,11 +74,11 @@ with entry {
 | Name | Meaning |
 |---|---|
 | `webwindow.show(url: str, title: str, width: int, height: int, min_width: int, min_height: int, icon: str = "", titled_by_page: bool = False, identifier: str = "")` | Opens one window, named `main`, with the standard menus, and returns once it is closed: `Window(...).open()` and then `run()` |
-| `webwindow.Window(url: str, title: str, width: int = 1100, height: int = 720, min_width: int = 480, min_height: int = 320, icon: str = "", titled_by_page: bool = False, name: str = "", menus: list[Menu] \| None = None, chosen: Callable[[Window, str], None] \| None = None, closing: Callable[[Window], bool] \| None = None, dropped: Callable[[Window, list[str]], None] \| None = None)` | A window that shows the page at `url`: its content is `width` by `height` points and no smaller than `min_width` by `min_height`. Nothing is shown until `open` |
+| `webwindow.Window(url: str, title: str, width: int = 1100, height: int = 720, min_width: int = 480, min_height: int = 320, icon: str = "", titled_by_page: bool = False, page_bar: bool = False, name: str = "", menus: list[Menu] \| None = None, chosen: Callable[[Window, str], None] \| None = None, closing: Callable[[Window], bool] \| None = None, dropped: Callable[[Window, list[str]], None] \| None = None)` | A window that shows the page at `url`: its content is `width` by `height` points and no smaller than `min_width` by `min_height`. Nothing is shown until `open` |
 | `webwindow.run()` | Runs the desktop's loop, and returns once the last open window is closed, at once where none is open. Raises `OSError` where a window that was opened could then not show its page |
 | `webwindow.later(does: Callable[[], None])` | Asks the thread that runs the windows to call `does`, soon. It is what every other thread says to a window with |
 | `webwindow.quit()` | Closes every window, asking none of them, so that `run` returns |
-| `webwindow.choose_directory(prompt: str, over: Window \| None = None) -> str \| None` | Asks for a directory with the desktop's own chooser, under the line `prompt`, and gives its path, or `None` when the chooser is dismissed. A directory may be made in the chooser. With `over` the chooser belongs to that window. Raises `OSError` as `open` does |
+| `webwindow.choose_directory(prompt: str, over: Window \| None = None, start: str = "") -> str \| None` | Asks for a directory with the desktop's own chooser, under the line `prompt`, and gives its path, or `None` when the chooser is dismissed. A directory may be made in the chooser. With `over` the chooser belongs to that window. With `start` the chooser opens in that directory, or in the nearest directory above it that exists: what a field already holds, a `~` in it read as the home directory. Raises `OSError` as `open` does |
 | `webwindow.asked_to_open(heard: Callable[[list[str]], None] \| None = None) -> list[str]` | Gives the paths the system started the program to open, and has `heard` called with those it is asked to open while it runs ([What a program is asked to open](#what-a-program-is-asked-to-open)) |
 | `webwindow.lately(opened: list[str])` | Tells the system the paths the program opened lately, the newest first, for it to offer them again ([What a program opened lately](#what-a-program-opened-lately)) |
 | `webwindow.standard_menus() -> list[Menu]` | The menus a window has when it is given none: Edit, View and Window |
@@ -111,6 +111,8 @@ A `Window`'s methods:
   ([Installing a desktop app](../apps/installing.md#what-names-the-app)).
 - With `titled_by_page` the window takes the page's title (`<title>`, `document.title`) each time
   the page sets one, and keeps `title` until it does.
+- With `page_bar` the window has no title bar and no menu bar of the platform's, and its page
+  draws them ([A bar the page draws](#a-bar-the-page-draws)).
 - The page is whatever the URL gives. A page the program itself serves is on a loopback
   address, which the web view takes as a secure context, as a browser does.
 - The window is not a browser: it has no address bar, no tabs and no way back. A page that needs
@@ -210,6 +212,77 @@ where it wants those as well, as the example above does.
 A menu that cannot be is a `ValueError` that says what is wrong with it, raised by `open` and
 `set_menus` before anything is shown: a key that is no key, a role that is none, an item with
 both a role and something it tells, an item that is no line and has no title.
+
+## A bar the page draws
+
+With `page_bar` a window has no title bar and no menu bar of the platform's. Its page fills the
+window to its top edge and draws the bar itself, in its own colours, as an editor does. In
+everything else the window stays the desktop's own: it is resized by its edges, it snaps and
+maximizes as other windows do, and its items' keys go on working.
+
+| Platform | The window | What the page draws |
+|---|---|---|
+| Windows | No caption and no menu bar. Its frame, its shadow and its edges stay | The menus, and the buttons that minimize, maximize and close |
+| Linux | No header and no menu bar | The menus, and the buttons that minimize, maximize and close |
+| macOS | A title bar with nothing drawn in it, over the top of the page, with the close, minimize and zoom buttons where they are. The menus stay in the menu bar at the top of the screen | Nothing of the window's: it leaves the buttons their room |
+
+The window tells its page what to draw as `tell` tells it anything: a `webwindow` event whose
+`what` is `bar`, sent when the page says it is ready and again whenever any of it changes. Its
+`value`:
+
+| Member | Meaning |
+|---|---|
+| `key` | What the page gives back with everything it says to the window |
+| `menus` | The window's menus, each `{"title", "opens", "role", "items"}` with its items as [a tool is told them](#shown-by-a-tool); `opens` is the character Alt opens the menu with. Empty where the platform shows the menus itself |
+| `laid` | The number of this layout of the menus |
+| `controls` | Whether the page draws the buttons that minimize, maximize and close |
+| `left` | The points the platform's own buttons take at the bar's left |
+| `tall` | How tall the platform's bar is, in points, and 0 where the page chooses |
+| `large`, `full` | Whether the window is maximized, and whether it is in full screen |
+
+A page says something to its window by an event of its own, `webwindow-say`, on its `window`:
+
+```js
+const say = (said) => window.dispatchEvent(new CustomEvent("webwindow-say", { detail: said }));
+let bar = null;
+window.addEventListener("webwindow", (e) => {
+  if (e.detail.what === "bar") bar = e.detail.value;
+});
+say({ does: "ready" });
+document.querySelector("#close").onclick = () => say({ key: bar.key, does: "act", role: "close" });
+```
+
+| `detail` | Does |
+|---|---|
+| `{does: "ready"}` | Asks for the `bar` event. A page says it once it listens |
+| `{key, does: "chosen", laid, at}` | Chooses an item from a menu: `at` is its place, the number of its menu and then of the item, and of each item below it, in the layout `laid` numbers. An item of a layout the window no longer has, one that is off and a gap are chosen by no one |
+| `{key, does: "act", role}` | Acts on a role, as `act` does: `minimize`, `maximize` and `close` for the buttons |
+| `{key, does: "drag"}` | Begins moving the window with the pointer. A page says it when the first button is pressed on its bar, and not on a menu or a button in it |
+
+- **A page neojac compiled says it by the event.** Any other page gives the web view the same
+  object as JSON text: `window.chrome.webview.postMessage(text)` on Windows, and
+  `window.webkit.messageHandlers.webwindow.postMessage(text)` on macOS and Linux.
+- **What is said with another `key` is not heard,** nor anything from a window with no
+  `page_bar`.
+- **On Windows an element styled `app-region: drag` moves the window too;** `app-region:
+  no-drag` marks what lies in it and is no part of the bar. Elsewhere the page says `drag`. A
+  double click on the bar is the page's to hear, and it asks for `maximize`.
+- **The keys that go to a menu bar are told to the page,** on Linux and Windows: a `webwindow`
+  event whose `what` is `bar-key` and whose `value` is the character of the menu Alt was pressed
+  with, or nothing for F10, and on Windows for Alt alone. The page opens that menu, or its first.
+- **`large` and `full` say when the window fills the screen,** where a page draws its maximize
+  button as the one that puts the window back. In full screen the bar is the page's to keep or
+  to put away.
+
+What differs from a window with the platform's bar:
+
+- **Windows offers its snap layouts from a window's own maximize button** when the pointer rests
+  on it. A page's button maximizes and restores, and the layouts stay at Win+Z and at the
+  screen's edges.
+- **A page that does not load draws no bar.** The window is closed by the platform's own way
+  (Alt+F4, the taskbar, the Dock), and its edges resize it.
+- **On Linux under X11 with no compositor a window with no header has no edges to resize it
+  by.** It is resized from the keyboard, as the window manager offers.
 
 ## Closing
 
@@ -357,22 +430,24 @@ tool that shows the program's windows itself, as
 [`neojac code`](../toolchain/code.md#a-programs-windows) does in its App card: `<port>:<token>`,
 a listener at `127.0.0.1` and the token the program sends it first, on a line of its own. The
 program is the one that runs on a desktop. `open`, `run`, `later`, a window's menus, what it
-hears and `choose_directory` do what they do there, each carried by a line of JSON.
+hears, what its page says to it and `choose_directory` do what they do there, each carried by a
+line of JSON.
 
 | The program says | When |
 |---|---|
-| `{"window": <id>, "does": "shown", ...}` | A window opens, and again when what it says of the window changes. It says the window's `url`, `title`, `width`, `height`, `min_width`, `min_height`, `titled_by_page` and `name`, its `menus` and the number of their layout (`laid`), its `zoom`, and whether it is in full screen (`full`), maximized (`large`) or minimized (`away`) |
+| `{"window": <id>, "does": "shown", ...}` | A window opens, and again when what it says of the window changes. It says the window's `url`, `title`, `width`, `height`, `min_width`, `min_height`, `titled_by_page`, `page_bar` and `name`, its `menus` and the number of their layout (`laid`), its `zoom`, and whether it is in full screen (`full`), maximized (`large`) or minimized (`away`) |
 | `{"window": <id>, "does": "gone"}` | The window closed |
 | `{"window": <id>, "does": "front"}` | The window is brought to the front |
 | `{"window": <id>, "does": "tell", "what": ..., "value": ...}` | `tell`: the tool gives it to the window's page |
 | `{"window": <id>, "does": "act", "role": ...}` | A role that is the page's to act on: `undo`, `redo`, `cut`, `copy`, `paste`, `select-all`, `reload` |
-| `{"asks": <n>, "does": "directory", "prompt": ..., "window": <id>}` | `choose_directory`, which waits for the answer. `window` is 0 where it is over none |
+| `{"asks": <n>, "does": "directory", "prompt": ..., "start": ..., "window": <id>}` | `choose_directory`, which waits for the answer. `start` is the directory it is to open in, empty for none. `window` is 0 where it is over none |
 
 | The tool says | And the program |
 |---|---|
 | `{"window": <id>, "heard": "chosen", "laid": <n>, "at": [<menu>, <item>, ...]}` | Does what the item does when it is chosen from its menu. `at` is the item's place, a number for the menu and one for each menu below it, in the layout `laid` numbers. An item of a layout the window no longer has, one that is off and a gap are chosen by no one |
 | `{"window": <id>, "heard": "act", "role": <role>}` | Acts on the role as `act` does: `close` asks the window, `quit` asks each |
 | `{"window": <id>, "heard": "front"}` | Brings the window to the front, out of being minimized |
+| `{"window": <id>, "heard": "said", "said": <text>}` | Hears what the window's page said to it, as JSON text ([A bar the page draws](#a-bar-the-page-draws)) |
 | `{"asks": <n>, "answer": <path>}` | Returns the path from `choose_directory`, and `None` for `null` |
 
 A menu is said as `{"title", "role", "items"}` and an item as `{"gap", "title", "role", "key",
@@ -391,11 +466,14 @@ it, by `postMessage`, each message an object under the key `webwindow`:
 | The tool | `{"does": "act", "role": ...}` | An edit the page makes where its keyboard is |
 | The page | `{"does": "title", "title": ...}` | Its title, whenever it changes |
 | The page | `{"does": "key", "at": [...], "laid": <n>}` | A key of an item, pressed in the page |
+| The page | `{"does": "says", "said": <text>}` | What it says to its window (`webwindow-say`), as JSON text |
 | The page | `{"does": "refused", "role": "paste"}` | That the browser gave it no clipboard to paste from |
 
 What differs from a window of the desktop:
 
 - **Nothing is dropped on the window:** `dropped` is never called.
+- **A window with `page_bar` is told `bar` as on a desktop,** with the menus and the buttons
+  for its page to draw, and the tool draws no bar of its own over it. `drag` moves nothing.
 - **The system asks nothing and is told nothing:** `asked_to_open` gives no paths, and `lately`
   tells no one.
 - **Where a window was is not kept.** A `name` is said to the tool, which places the window.
@@ -428,7 +506,8 @@ On macOS the program becomes an app while a window is open, with an icon in the 
 On Linux and Windows:
 
 - Alt with a menu's character opens that menu, and F10 goes to the menu bar. On Windows Alt
-  alone does too.
+  alone does too. A window whose page draws its bar tells the page of those keys
+  ([A bar the page draws](#a-bar-the-page-draws)).
 - The `quit` item's title is Quit on Linux and Exit on Windows, unless it is given one.
 - In full screen the menu bar is put away with the window's frame, and the items' keys go on
   working.

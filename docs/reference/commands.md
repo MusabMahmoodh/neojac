@@ -1015,6 +1015,7 @@ neojac agent [--json]
 neojac agent add <name> [--env <NAME>[=<value>]]... [-- <command>...]
 neojac agent use <name>
 neojac agent remove <name>
+neojac agent signin <name> [<way>]
 neojac agent registry [<word>] [--json]
 ```
 
@@ -1026,7 +1027,7 @@ neojac agent registry [<word>] [--json]
 
 An agent is a program that speaks the Agent Client Protocol: `neojac code` starts it in the project, sends it what is asked for in its page, and shows what it does on the picture. add takes one the ACP registry lists by its name there, fetched and checked against the digest the registry pins, or a command of your own after `--`. With no command, agent lists the ones that are added, the one in use marked.
 
-An agent signs in by itself and keeps its own credentials. One that takes a key from its environment is given it with --env; the agents and their variables are kept in a file only you can read, in neojac's configuration directory, never in the project.
+An agent signs in by itself and keeps its own credentials. signin lists the ways the agent offers to be signed in, and with a way signs it in by that one: the agent's own sign-in command run here, or the agent asked to sign in, which shows what it says while it does, as a browser it opens is answered. One that takes a key from its environment is given it with --env; the agents and their variables are kept in a file only you can read, in neojac's configuration directory, never in the project.
 
 | Example | What it does |
 |---|---|
@@ -1034,6 +1035,8 @@ An agent signs in by itself and keeps its own credentials. One that takes a key 
 | `neojac agent add claude-acp --env ANTHROPIC_API_KEY` | Add one from the registry, with the key this shell has |
 | `neojac agent add mine -- ./my-agent --acp` | Add a command of your own |
 | `neojac agent use mine` | Work with that one |
+| `neojac agent signin codex-acp` | The ways Codex offers to sign in |
+| `neojac agent signin codex-acp chatgpt` | Sign it in by that one |
 
 Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
 

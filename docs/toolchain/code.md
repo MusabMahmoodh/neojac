@@ -110,6 +110,10 @@ neojac code --welcome --window       # in a window of the app's
   conversation, as [the page's list of projects](#what-it-opens) does.
 - **New project makes one,** by the same dialog, which starts in the directory that holds the
   project opened last, or in your home directory where there is none.
+- **A directory a field asks for is chosen with the desktop's own chooser** in a window of the
+  app's: **Browse...** beside the field, in the dialog that makes a project and beside the
+  directory a repository is cloned into. What is chosen is written in the field. In a browser
+  there is no chooser, and the directory is typed.
 - **A folder is opened** by the desktop's own chooser in a window of the app's (**Open a
   folder**), and by its full path in a browser. A folder that is no project yet is opened as one
   that is to become one.
@@ -121,8 +125,9 @@ neojac code --welcome --window       # in a window of the app's
   cannot read here.
 - **Agents says which agents are added and which are ready.** The agent in use is checked when
   the welcome opens. **Agents...** opens the same sheet a project's page has
-  ([Working with an agent](#working-with-an-agent)): it adds an agent from the registry, signs
-  one in on a terminal, and sets its variables, with no project open.
+  ([Working with an agent](#working-with-an-agent)): it adds an agent, Claude, Codex and
+  Antigravity first and the registry's others below, signs one in, and sets its variables, with
+  no project open.
 - **Documentation opens [the docs](#the-docs)** over the welcome, which is there again when the
   reader is closed.
 - **It answers nothing of a project.** The picture, the code, the sessions, the language server
@@ -316,7 +321,8 @@ A page in a window carries its window's name in its address (`window=`), beside 
 it asks of its window (that it close, that the app restart, what its menus should check) it
 asks its own server, as it asks everything ([`window_told`](#what-the-page-asks)), and the server
 asks the app by the key in `app.json`. The welcome asks the same way for the desktop's folder
-chooser, whose folder the app then opens. The app tells a page what a menu's item chose by the
+chooser, whose folder the app then opens, and a field with **Browse...** for the chooser, whose
+folder the app tells the page (`picked`). The app tells a page what a menu's item chose by the
 `webwindow` event
 ([webwindow](../library/webwindow.md#menus)). A page in a browser carries no window's
 name and hears none of it.
@@ -503,14 +509,16 @@ keeps it for every name under that domain, so one choice holds across the host's
 ## Working with an agent
 
 The page is also where a coding agent is put to work on the project. An agent is a program that
-speaks the [Agent Client Protocol](https://agentclientprotocol.com): Claude Code, Gemini CLI,
-Codex and the others its registry lists, or one of your own.
+speaks the [Agent Client Protocol](https://agentclientprotocol.com): Claude, Codex,
+Antigravity and the others its registry lists, or one of your own.
 
 ```sh
 neojac agent registry claude                           # what the registry has by that word
 neojac agent add claude-acp --env ANTHROPIC_API_KEY    # add one, with the key this shell has
 neojac agent add mine -- ./my-agent --acp              # or a command of your own
 neojac agent                                           # the ones added, the one in use marked
+neojac agent signin codex-acp                          # the ways it offers to be signed in
+neojac agent signin codex-acp chatgpt                  # sign it in by one of them
 ```
 
 - **`neojac agent add <name>`** takes the agent the registry lists by that name: it fetches the
@@ -520,6 +528,11 @@ neojac agent                                           # the ones added, the one
   since. npm installs the package when the agent is added, so that its first start fetches
   nothing; a package npm cannot install is not added, and the add says what npm said. After
   `--`, the agent is the command given, started as written, with no shell.
+- **Agents in the page leads with three:** Claude, Codex and Antigravity, each a tile with the
+  mark the registry gives it, what it is, and **Add**, or **Added** once it is. The registry's
+  other agents are under **Other agents**, with a field that finds one by a word. An agent that
+  is added carries its mark on its card. The marks are fetched from the registry, kept in
+  neojac's store, and drawn in the page's own colour; nothing in one is run.
 - **An agent that is being added says how far it is.** The command says what it is doing
   (`fetching claude-acp`, `installing codex-acp`). In the page, Agents shows it above the list
   while the registry's **Add** works: `Fetching Claude Agent: 12.4 of 48.0 MB` with a bar for a
@@ -541,11 +554,24 @@ neojac agent                                           # the ones added, the one
   | **Not checked** | Nothing has asked yet. The round arrow checks it; the agent in use is checked when Agents opens, and one just added once it is fetched |
 
   A check starts the agent, asks it, and stops it again: a few seconds. An agent that offers a
-  way to sign in has a button for each (**Sign in: Claude Subscription**). It runs the agent's own
-  sign-in command on a terminal in Agents, which you see and type into, and the agent is checked
-  again when the command ends. neojac passes nothing of it on and keeps nothing of it: the
-  credentials are the agent's, where the agent keeps them. A turn that fails because its agent is
-  not signed in says so, with **Sign in** beside it.
+  way to sign in has a button for each (**Sign in: Claude Subscription**), whatever kind the way
+  is:
+
+  | A way that is | Is taken by |
+  |---|---|
+  | The agent's own sign-in command | Running it on a terminal in Agents, which you see and type into |
+  | The agent's to carry out, when asked | Asking it, with what it says meanwhile shown on that terminal: the address it opens in your browser, a code to enter there. It is given a quarter of an hour |
+  | A key in a variable of its environment | A field for each variable the way names, with where the key comes from. The key is kept with the agent's variables, as `--env` keeps it, and is never sent back to the page |
+
+  The agent is checked again when the way is done. neojac passes nothing of a sign-in on and
+  keeps nothing of it but a key you give it: the credentials are the agent's, where the agent
+  keeps them. A turn that fails because its agent is not signed in says so, with **Sign in**
+  beside it.
+
+  `neojac agent signin <name>` lists the same ways, each with its id and the variables it
+  takes, and `neojac agent signin <name> <way>` takes one on the terminal it is run on. A way
+  that takes a key says which variable to give the agent, with the `neojac agent add` that
+  gives it.
 
   Some agents open a session without being signed in and refuse only what is asked of them. A
   check finds such an agent ready; its first turn fails as above, and from then its card says
