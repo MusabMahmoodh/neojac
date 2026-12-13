@@ -112,7 +112,8 @@ neojac code --welcome --window       # in a window of the app's
   project opened last, or in your home directory where there is none.
 - **A directory a field asks for is chosen with the desktop's own chooser** in a window of the
   app's: **Browse...** beside the field, in the dialog that makes a project and beside the
-  directory a repository is cloned into. What is chosen is written in the field. In a browser
+  directory a repository is cloned into. The chooser opens in the directory the field names, or
+  the nearest above it that exists, and what is chosen is written in the field. In a browser
   there is no chooser, and the directory is typed.
 - **A folder is opened** by the desktop's own chooser in a window of the app's (**Open a
   folder**), and by its full path in a browser. A folder that is no project yet is opened as one
@@ -224,10 +225,21 @@ Neojac [<folder>]...
   ([Install](../start/install.md#the-app-on-macos)); the Linux package installs that link, as
   `/usr/bin/neojac`, and on Windows it is `bin\neojac.exe`.
 
-### The app's menus
+### The app's bar and menus
 
-Each window has the app's menu bar: on macOS at the top of the screen, on Windows and Linux in
-the window. `Ctrl` below is `Cmd` on macOS.
+A window of the app's has no title bar of the platform's: the page's own bar is the window's,
+in the page's theme, dark or light ([webwindow](../library/webwindow.md#a-bar-the-page-draws)).
+
+- **On Windows and Linux the bar holds the menus,** after the app's mark, and at its right the
+  buttons that minimize, maximize and close the window. The window is moved by the bar, and a
+  double click on it maximizes the window or puts it back.
+- **The menus are opened by a click, by Alt with a menu's first letter, and by F10;** on
+  Windows by Alt alone too. The arrow keys go from one menu and one item to the next, Enter
+  chooses, and Escape closes.
+- **On macOS the menus are at the top of the screen,** and the window's close, minimize and
+  zoom buttons stay where they are, over the left of the bar.
+
+`Ctrl` below is `Cmd` on macOS.
 
 | Menu | Item | What it does |
 |---|---|---|
@@ -321,8 +333,10 @@ A page in a window carries its window's name in its address (`window=`), beside 
 it asks of its window (that it close, that the app restart, what its menus should check) it
 asks its own server, as it asks everything ([`window_told`](#what-the-page-asks)), and the server
 asks the app by the key in `app.json`. The welcome asks the same way for the desktop's folder
-chooser, whose folder the app then opens, and a field with **Browse...** for the chooser, whose
-folder the app tells the page (`picked`). The app tells a page what a menu's item chose by the
+chooser, whose folder the app then opens, and a field with **Browse...** for the chooser opened
+on the directory it names, whose folder the app tells the page (`picked`). What the page says
+to the window itself (an item chosen from the bar's menus, a button of the bar, that the bar is
+dragged) it says to the web view, and no server hears it. The app tells a page what a menu's item chose by the
 `webwindow` event
 ([webwindow](../library/webwindow.md#menus)). A page in a browser carries no window's
 name and hears none of it.
