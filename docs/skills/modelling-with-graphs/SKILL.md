@@ -1,6 +1,6 @@
 ---
 name: modelling-with-graphs
-description: Use when designing or changing a Jac program whose data is things joined by relationships (people and teams, tasks and dependencies, pages and links, syntax trees): choosing between a graph and plain objects, declaring nodes and typed edges, building from root, and querying with walkers, abilities, visit, report and edge references.
+description: Use when designing or changing a Jac program whose data is things joined by relationships (people and teams, tasks and dependencies, pages and links, syntax trees): choosing between a graph and plain objects, declaring nodes and typed edges, building from root, querying with walkers, abilities, visit, report and edge references, and keeping a served app's calls fast as its graph grows.
 ---
 # Modelling with graphs
 
@@ -128,6 +128,78 @@ The program's main code is in `with entry:__main__`, which runs when the program
 - **`report x;` adds to the walker's reports and carries on; `disengage;` ends the walk; `skip;` ends this node's abilities.** A second spawn of the same walker adds to the same reports.
 - **A walker has one set of fields for the whole walk.** Keep per-node values in a `dict` keyed by `jid`.
 - **`root` is new in every run of a native program.** Nothing persists between runs unless an app's served space keeps it.
+
+## An app's graph that grows
+
+A served app keeps its graph (`building-an-app`), and each call ends by comparing what may have
+changed: the nodes it reached, the nodes the program still holds, and every node in memory with a
+field that can change in place (`neojac docs apps/data`, "When the graph is written"). Model it so
+that a call's time is set by what the call does, not by how much the app has kept:
+
+- **A node per record, linked by an edge from what owns it:** a message under its room, an order
+  under its customer. Never many records packed into one node's field.
+- **What grows is nodes, not a list.** A node with a `list`, `dict` or `obj` field is compared
+  after every call, whichever nodes the call used.
+- **A global that finds nodes holds their ids.** `dict[str, Room]` holds every room, and each is
+  compared after every call. `dict[str, str]` of `jid(room)` holds none, and `jobj(id)` gives the
+  node. It is for finding a node by its name. A relationship is still an edge, never a list of ids.
+- **Start a query at the owner.** `[room ->:Said:->]` reaches one room's messages. A filter on
+  `[root.shared -->]` reaches everything under it first.
+- **Keep a count or a total in a field**, changed by the call that adds the record. Counting the
+  records reaches all of them.
+
+```jac
+"""Rooms found by name, and the messages said in each."""
+
+import threading;
+import from stdjac { jobj }
+
+node Room {
+    has name: str,
+        said: int = 0;
+}
+
+node Message {
+    has text: str;
+}
+
+edge Said: Room --> Message {}
+
+glob room_ids: dict[str, str] = {},
+     guard: threading.Lock = threading.Lock();
+
+def room(called: str) -> Room | None {
+    if not room_ids {
+        room_ids.update({r.name: jid(r) for r in [root.shared --> [?:Room]]});
+    }
+    found = jobj(room_ids.get(called, ""));
+    return found if isinstance(found, Room) else None;
+}
+
+def:pub say(where: str, text: str) -> int {
+    with guard {
+        r = room(where);
+        if r is None {
+            r = Room(name=where);
+            root.shared ++> r;
+            room_ids[where] = jid(r);
+        }
+        r +>:Said:+> Message(text=text);
+        r.said += 1;
+        return r.said;
+    }
+}
+
+def:pub heard(where: str) -> list[str] {
+    r = room(where);
+    return [m.text for m in [r ->:Said:->]] if r is not None else [];
+}
+```
+
+`room_ids` is filled by the first call after a start, and by `say` after that. An instance does not
+see the rooms another instance makes after it filled its own: with several on one store, look again
+under `root.shared` before making a room. An id whose node is gone gives `None`, which `room`
+answers as no room.
 
 ## What a correct result looks like
 
