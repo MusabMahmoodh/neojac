@@ -1,6 +1,6 @@
 ---
 description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS, Linux and Windows - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, its apps run where they can be seen, and neojac's documentation beside them, dark or light; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
-keywords: code, workbench, viewer, desktop, neojac desktop, open projects, close a project, switch project, sidebar, welcome, --welcome, first start, no project, clone a repository, open a folder, install progress, adding an agent, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, new project, make this a repository, git init, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
+keywords: code, workbench, viewer, desktop, neojac desktop, open projects, close a project, switch project, sidebar, welcome, --welcome, first start, no project, clone a repository, open a folder, install progress, adding an agent, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, WSL, Windows Subsystem for Linux, WSL project, Open in WSL, wsl.localhost, NEOJAC_WSL_NEOJAC, coding agent, agent session, history slider, running app, empty project, blank project, new project, make this a repository, git init, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
 
@@ -153,6 +153,9 @@ neojac code --welcome --window       # in a window of the app's
   no project open.
 - **Documentation opens [the docs](#the-docs)** over the welcome, which is there again when the
   reader is closed.
+- **On Windows it offers the projects in each WSL distribution,** in a window of the app's:
+  **Projects in Ubuntu (WSL)...** shows that distribution's own welcome
+  ([Projects in WSL](#projects-in-wsl)).
 - **It answers nothing of a project.** The picture, the code, the sessions, the language server
   and the App card are a project's, and the welcome's server refuses each in one sentence: `No
   project is open here: the welcome lists the projects, makes and opens them, reads the
@@ -294,7 +297,8 @@ in the page's theme, dark or light ([webwindow](../library/webwindow.md#a-bar-th
 | File | New Project... (`Ctrl+N`) | The page's dialog that makes a project ([above](#what-it-opens)), which this window then shows |
 | | Open... (`Ctrl+O`) | The desktop's folder chooser; this window shows the folder chosen |
 | | Open Recent | The projects opened last, each by its name and its path; this window shows the one chosen |
-| | Welcome | [The welcome](#the-welcome-no-project), in this window. Off where the window shows it |
+| | Open in WSL | On Windows, where there is a WSL distribution: each one by its name, with a check on the one this window is in; this window shows the welcome of the one chosen ([Projects in WSL](#projects-in-wsl)) |
+| | Welcome | [The welcome](#the-welcome-no-project), in this window: Windows' own, from a distribution's too. Off where the window shows it |
 | | New Window (`Ctrl+Shift+N`) | Another window on this window's project: two views of it, two of its sessions, or, once one of them goes to another project, two projects side by side. Off where the window shows the welcome |
 | | Close Window (`Ctrl+W`) | Closes the window |
 | Edit | | Undo, Redo, Cut, Copy, Paste, Select All, in the page |
@@ -367,6 +371,64 @@ is, and the projects it opened last. A neojac built from source tells nothing.
   dropped on the app's icon in the Dock is opened. Its recent projects are in the menu of its
   icon in the Dock, and under Recent Items in the Apple menu.
 
+### Projects in WSL
+
+On Windows the app opens, makes and clones projects in the Linux distributions of the Windows
+Subsystem for Linux, as it does projects on Windows itself. There is nothing to install in a
+distribution first.
+
+- **The app finds the distributions** registered for you: the WSL 2 ones that are installed,
+  the default one first. Docker Desktop's own are left out. Where there is none, nothing of
+  this is shown.
+- **The welcome offers each one:** **Projects in Ubuntu (WSL)...** takes the window to that
+  distribution's own welcome, which lists the projects opened there, makes one, clones one and
+  opens a folder, all by Linux's paths. **Projects on Windows...** there goes back. **File >
+  Open in WSL** does the same from any page.
+- **A project in a distribution is served by a neojac in the distribution:** a `neojac code`
+  of Linux's, which the app starts there with `wsl.exe`. Its builds, its git, its agents and
+  its language server are Linux's, with the tools the distribution has, on Linux's own file
+  system: none of them reads the project through `\\wsl.localhost`. The window shows that
+  server's page, at an address on `127.0.0.1` that WSL forwards.
+- **A folder in a distribution is such a project however it is opened:**
+  `\\wsl.localhost\Ubuntu\home\you\proj`, or the same under `\\wsl$`, chosen with **File >
+  Open...**, opened with Neojac from Explorer, given to `neojac desktop`, or clicked under
+  Recent, where Windows' welcome lists it beside the projects on Windows.
+- **The app puts its own release for Linux into the distribution,** the first time a project
+  or the welcome of that distribution is opened, and again once the app is a newer release.
+  It is the app's own version, so the two are never different releases. The app fetches
+  `neojac-<version>-linux-<machine>.gz` from its release, checks it against the release's
+  `.sha256`, and writes it to `~/.local/share/neojac/app/<version>/neojac` in the distribution
+  (under `$XDG_DATA_HOME` where that is set), taking away the version it put there before.
+- **Every window says how far that is,** under its bar, with a bar that fills: `Starting
+  Ubuntu...`, `Fetching neojac <version> for Ubuntu: 120.0 of 310.4 MB`, then `Putting neojac
+  <version> into Ubuntu: ...`. It is fetched in parts, each tried again where the connection
+  fails, and kept in [the store](store.md) on Windows, so a second distribution, or the same
+  one again, is given it without a second fetch.
+- **A project in a distribution is opened while you go on.** What asked for it is answered at
+  once, and the window goes to the project when its server is up; `neojac code --window` run in
+  such a folder prints `Neojac is opening it, in a distribution of the Windows Subsystem for
+  Linux.` and ends.
+- **Nothing is needed in the distribution but its shell,** with `cat`, `chmod`, `mv` and `wc`:
+  no `curl`, and no neojac of its own. A neojac you installed there is neither used nor
+  changed, and the app's is on no `PATH`.
+- **What cannot be done is said under the window's bar,** and nothing is started: a folder
+  that is not there, a distribution on a machine neojac has no Linux release for, one that
+  cannot run the release (`Alpine cannot run neojac <version>: ...`, as a distribution built on
+  musl cannot), a release that cannot be fetched.
+- **Windows' welcome makes and clones on Windows.** A directory of a distribution named there
+  is refused, with where to do it: `<directory> is in Ubuntu, a distribution of the Windows
+  Subsystem for Linux: a project is made or cloned there from Ubuntu's own welcome, which File
+  > Open in WSL shows.`
+- **A folder chosen from a distribution's page is one of that distribution.** The chooser is
+  Windows' own, opened on the distribution's files, and what is chosen is told to the page as
+  Linux names it. A folder of Windows, or of another distribution, is refused: `<folder> is not
+  in Ubuntu: what Ubuntu's page asks for is a folder of Ubuntu's.`
+- **The servers in a distribution end with the app,** as its others do, and a distribution's
+  welcome ends when no window shows it.
+- **A Neojac built from source has no release to fetch,** and says so.
+  [`NEOJAC_WSL_NEOJAC`](../reference/environment.md#read-by-neojac) names a neojac in the
+  distribution for it to start instead.
+
 ### What the app keeps
 
 In neojac's configuration directory, beside the list of projects:
@@ -381,6 +443,12 @@ In neojac's configuration directory, beside the list of projects:
 A Neojac whose windows a tool shows keeps its own three, named for the tool (`app-<port>.lock`,
 `.json`, `.log`), and takes them away as it ends. What one that was ended before it could left
 there, the next Neojac to start takes away.
+
+A `neojac code` the app starts in a WSL distribution ([Projects in WSL](#projects-in-wsl)) reads
+no `app.json`, which is Windows': it is started with pipes for its standard input and output
+([`NEOJAC_CODE_FOR=pipe`](../reference/environment.md#set-by-neojac-for-what-it-runs)), says on
+them what it serves, asks the app through them what any server asks it, and ends when they
+close. The app's key never enters the distribution.
 
 A page in a window carries its window's name in its address (`window=`), beside the key. What
 it asks of its window (that it close, that the app restart, what its menus should check) it
