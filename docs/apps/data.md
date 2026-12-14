@@ -95,11 +95,12 @@ The calls a server answers at once work on one graph in memory. It is written:
 - **When an endpoint returns, a stream ends or is closed because its client has gone, or a
   scheduled function ends.** What is in memory is compared with what was read, and what changed is written: each node and edge whose fields
   changed, and each made since that a kept node leads to. The comparison is made at the end of
-  every call, one that changed nothing included. Its time grows with the nodes the call reached,
-  the nodes the program still holds (in a global, say), and the nodes in memory with a field that
-  can change in place, such as a list or an object; a saved node that is none of these is not
-  compared again until a call reaches it. The write is of everything in memory, so
-  it takes with it what a call still running has changed so far. If that call is then run again
+  every call, one that changed nothing included: such a call writes nothing, but takes the time
+  of the comparison. That time grows with the nodes the call reached, the nodes the program still
+  holds (in a global, say), and the nodes in memory with a field that can change in place, such as
+  a list or an object. A saved node that is none of these is not compared again until a call
+  reaches it. The write is of every change in memory, so it
+  takes with it what a call still running has changed so far. If that call is then run again
   ([below](#several-instances-on-one-store)), what was written of it is in what it starts on, and
   that much of its work is done twice; if it fails instead, that much of it is kept.
 - **Where the program calls `commit()`**, from `stdjac`: the same write, now. It is for a
@@ -175,10 +176,10 @@ def:pub import_all(batches: list[list[str]]) -> Iterator[int] {
 ```
 
 Each batch is kept before its count is sent: a server stopped while the stream runs has every
-batch whose count it sent. A write compares what the call reached, what the program still holds (in a
-global, say), and every node with a field that can change in place, such as a list, so its cost
-grows with those: commit at a milestone, not at each item of a stream. In a program that keeps no
-graph, `commit()` does nothing.
+batch whose count it sent. A write compares what the call reached and what the program still holds,
+and every node with a field that can change in place, such as a list, so its cost grows with those:
+commit at a milestone, not at each item of a stream. In a program that keeps no graph, `commit()`
+does nothing.
 
 Every node and edge has an id, `jid(x)`: 32 hex digits given when it is made, kept with it and given
 back when it comes from the store. An id names the same node across restarts, so a client can hold one.
