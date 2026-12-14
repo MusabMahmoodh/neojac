@@ -790,13 +790,21 @@ it back:
   the turn ended (a turn an earlier neojac kept has no count); **Review** marks that on the
   picture and steps through it in the code, and **Undo** puts the files back as they stood
   before the turn. What is put back is kept too, under `refs/neojac/undone/`. An agent cannot be
-  made to forget a turn, so after an undo the next turn starts the agent again and tells it what
-  was said and what was undone.
+  made to forget a turn, so after an undo the next turn starts the agent again, in a new session
+  of its own, and tells it what was said and what was undone.
 - **The conversations are the project's.** Each session is kept in `.jac/arch/`, which git is told
   to ignore. A `neojac code` started again lists them all, shows the one worked in last and goes on from
   it, and a page loaded again shows the session it was on. A session an earlier neojac kept is
   shown too while its events are the ones this neojac reads; one that is not is listed, greyed,
   and can only be deleted.
+- **An agent started again goes on with what it knew, where it can.** A session's agent is
+  stopped when its `neojac code` stops and when the session is put away, and is started again by
+  the next thing asked in it. An agent that can take up a session of its own again, as Claude
+  can, is asked for the one it was in, and answers knowing all of it: what it read, what it
+  ran, what it decided. The conversation says so at that turn, *took up its own session
+  again*. One that cannot begins anew and is told what was said, in short, and the conversation
+  says that instead. A turn that was running when `neojac code` stopped is not taken up: it is
+  shown as failed, and is yours to ask again.
 
 An agent is given the project's directory, what was asked, one paragraph that says the
 project is Jac, that `archwire.jac` is its wiring, and how neojac is run here, and neojac's own

@@ -28,8 +28,8 @@ one is written. The client sends requests; the server answers each, and sends a 
 notification for each thing that happens, with the session it happened in.
 
 ```text
-> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":7}}
-< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":7,"role":"drive","reads":[...],"server":{...},"project":{...},"sessions":[],...}}
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":8}}
+< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":8,"role":"drive","reads":[...],"server":{...},"project":{...},"sessions":[],...}}
 > {"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"text":"Add a Clear done button"}}
 < {"jsonrpc":"2.0","id":2,"result":{"session":"20260301-101500","turn":1}}
 < {"jsonrpc":"2.0","method":"session/event","params":{"session":"20260301-101500","event":{"n":2,"kind":"turn","turn":1,...}}}
@@ -38,7 +38,7 @@ notification for each thing that happens, with the session it happened in.
 > {"jsonrpc":"2.0","id":3,"method":"session/answer","params":{"session":"20260301-101500","request":"ask5","option":"yes"}}
 ```
 
-- **The protocol has a version,** now 7, which `initialize` answers with. `neojac turns --schema`
+- **The protocol has a version,** now 8, which `initialize` answers with. `neojac turns --schema`
   prints the version, each method with its `params` and whether a watcher may call it (`watch`),
   and each event with its fields, as JSON; a name ending in `?` may be left out. Its `eventsSince`
   is the oldest version whose events are the ones this version declares ([below](#sessions)).
@@ -74,9 +74,18 @@ its log. A project has as many as are begun, and any number of them work at the 
 - **A session is kept in the project,** as its log, `.jac/arch/<session>.jsonl`. A server started
   again lists every one, and holds open the one worked in last. Another is opened by the first
   call that names it, posted by one who drives: its log is read, and an agent is started for it
-  at its next turn and told what was said. A watcher reads a session without opening it.
-  `session/close` puts an idle one away again, and `session/remove` deletes its log and the
-  images kept with it.
+  at its next turn. A watcher reads a session without opening it. `session/close` puts an idle
+  one away again, and `session/remove` deletes its log and the images kept with it.
+- **An agent started again takes up its own session where it can.** An agent keeps a session of
+  its own, with all it was told and all it did, and the log says which one a session's agent was
+  in (its `agent` events). At the first turn after the agent was stopped (the server was started
+  again, the session was put away, the agent stopped by itself), the agent is asked for that
+  session again: by ACP's `session/resume` where it says it resumes one, by `session/load` where
+  it says it loads one, and what it says again as it loads makes no events. It then goes on
+  knowing what it knew, and is sent what is asked and nothing more. Where it does neither, or
+  refuses the session, or the turn is asked of another agent than the one that kept it, the agent
+  begins a new session and is told what was said, in short. The turn's `agent` event says which
+  it was.
 - **A session's events are read in runs of 64:** `session/events` answers the events numbered
   after `since` up to the end of the run `since` falls in (events 1 to 64, 65 to 128, ...), with
   `next`, the `since` to ask with next, and `whole`, true once every event of the run is made. A
@@ -86,7 +95,8 @@ its log. A project has as many as are begun, and any number of them work at the 
   event says the version it was kept under, and a server reads one from `eventsSince` up to its
   own. Any other is listed with `reads` false, is refused by every method but `session/remove`,
   and is left as it is. An event keeps the fields its version gave it: the `end` of a turn kept
-  under a version before 5 has no counts.
+  under a version before 5 has no counts. A session kept under a version before 8 has no `agent`
+  event, so its agent begins a new session of its own and is told what was said.
 - **Sessions share the project's files.** There is one working tree, and each agent is told when
   another is at work in it. So a turn's checkpoints, its `changed` events and what
   `project/changes` counts between them are what changed in the project in that time, whoever
@@ -95,7 +105,9 @@ its log. A project has as many as are begun, and any number of them work at the 
 - **`session/undo` puts the whole project back,** as it stood before that turn, so what any
   session changed since then is put back with it. It is refused while a turn runs in any session.
   Every open session that worked after that time is sent a `restored` event that names the session
-  the undo was asked in (`by`) and the turn (`of`), and its agent is told at its next turn.
+  the undo was asked in (`by`) and the turn (`of`), and its agent is told at its next turn. The
+  agent of the session the undo was asked in knows a turn that is no longer so: it is stopped,
+  and at the next turn begins a new session of its own, told what was said and what was undone.
 
 ### Methods
 
@@ -140,6 +152,7 @@ were sent, one a line, the first of them `opened`.
 |---|---|---|
 | `opened` | `protocol`, `session` | A session began, by this id, its events those of this version of the protocol |
 | `turn` | `text`, `scope`, `before`, `agent`, `how`, `images`, `queued?` | A turn began: what was asked, the revision the project stood at, and `how` (`""`, `plan`, or `build:<turn>`). Each of its `images` is its `mime` and the `file` it is kept in, under `.jac/arch/<session>/`; [`session/image`](#methods) gives one back. `queued` is the ids of what had waited and is asked with it |
+| `agent` | `name`, `id`, `how` | The session of its own that the agent is in for the turns from this one on: the agent's `name`, the `id` the agent knows that session by, and `how` it came to be in it. `new`: it began with this session. `resumed` and `loaded`: it is the one the agent was in before it was stopped, taken up again with all it knew, by ACP's `session/resume` or its `session/load`. `retold`: it is a new one, in which the agent was told what was said, the earlier one being one it could not take up. `lost`, with an empty `id`: the agent stopped as it took the earlier one up, so the turn failed, and that one is not asked for again |
 | `queued` | `id`, `text`, `scope`, `how`, `images` | What was asked while a turn ran, waiting by its `id`; its `images` are their `mime`s |
 | `handed` | `id` | What waited by that id was given to the agent, which takes it up when it can; it can no longer be taken back |
 | `withdrawn` | `id` | What waited by that id was taken back, or was left waiting when its server stopped |
