@@ -284,6 +284,8 @@ in the page's theme, dark or light ([webwindow](../library/webwindow.md#a-bar-th
 - **On Windows and Linux the bar holds the menus,** after the app's mark, and at its right the
   buttons that minimize, maximize and close the window. The window is moved by the bar, and a
   double click on it maximizes the window or puts it back.
+- **In a narrow window the search box lies under the bar's row,** across the window, so the
+  menus, **Code**, **Swarm** and **Docs**, and the window's buttons stay where they are pressed.
 - **The menus are opened by a click, by Alt with a menu's first letter, and by F10;** on
   Windows by Alt alone too. The arrow keys go from one menu and one item to the next, Enter
   chooses, and Escape closes.
