@@ -84,7 +84,7 @@ What a tool writes again and again as a project is worked on is not a thing with
 
 | In the project | What it is |
 |---|---|
-| `.jac/roots/` | One file for each output a command made (a build's program, a check's program, the language server's programs, an `emit-js` or `emit-py` directory, a virtual environment), and one for the last successful run of each other command, naming what of the store it used or made ([below](#what-holds-a-thing)) |
+| `.jac/roots/` | One file for each output a command made (a build's program, a check's program, the language server's programs, an `emit-js` or `emit-py` directory, a virtual environment), and one for the last successful run of each other command (per tool and target for Rust), naming what of the store it used or made ([below](#what-holds-a-thing)) |
 | `.jac/build/` | The record of what each build read ([below](#when-a-build-has-nothing-to-do)), and what an app's build gives you, in `.jac/build/<app>/` ([Building apps](../apps/building.md)) |
 | `.jac/build/<builder>/` | What one neojac keeps of the project: `<builder>` names it by its file, what it carries and its store. Its `state/` holds what a tool keeps and changes over time: rustc's incremental directories, cargo's plans, each build script's output directory (its `OUT_DIR`), what a build recorded of the project's Rust modules and C files, the units' plan (`units/`, [below](#a-units-entry)), and the language server's index (`index/`, [lsp](lsp.md#which-program-a-file-is-checked-in)). Beside it is the work of each app's build, and the logs of what that build ran |
 
@@ -372,8 +372,21 @@ Apps follow the same rule, step by step: a space is compiled again only when som
 
 A thing in the store is kept while something holds it, and by nothing else:
 
-- **A project's latest builds and checks, and the last successful run of each other command in it.** When a command succeeds in a project, it writes one file in the project's `.jac/roots/` for what it made (`build <out>`, `build --carried`, `check <program>`, `emit-js <dir>` and `emit-py <dir>`, `editor <program>` for each program the language server or `neojac query` made) or, for any other command, for the command alone, naming everything of the store it took or made. The file is named by that and by the neojac that ran the command (its file, what it carries and its store), and replaces the file the last such command of the same neojac wrote: a `--release` build of `-o main` replaces what a plain build of `-o main` held, and the TypeScript a `neojac port` fetched is held by the project's file for `port`, which the next `port` there replaces. Another neojac keeps a file of its own beside it, so neither lets go of what the other holds. A command that fails leaves the last one's file as it was.
+- **A project's latest builds and checks, and its other successful commands.** The project keeps
+  a file in `.jac/roots/` naming everything a command used or made in the store. A build has a
+  file for each output (`build <out>`, `build --carried`, `emit-js <dir>`, `emit-py <dir>`). A check
+  has one per program, as do the language server and `neojac query`. The Rust tools keep a file
+  for each tool and target. Other commands keep one file per command.
+  Each neojac has its own set of files, identified by its executable, what it carries and its store.
+  A successful run replaces the file for that run. For example, a `--release` build of `-o main`
+  replaces what a plain build of `-o main` held. The TypeScript a `neojac port` fetched stays
+  held until the next successful `port` in that project. A failed command leaves the previous
+  file as it was.
 - **You.** The browser `neojac browse` drives, each agent fetched from the registry and the JDK an Android build fetched are held in `kept/`, for whichever project uses them; removing an agent lets it go. So is what the last successful run of each command outside a project used or made, for each neojac.
+- **Rust tools and targets.** Inside or outside a project, `neojac rustc`, `neojac rustdoc` and
+  `neojac cargo` each keep a separate record for every target. Without `--target`, the tool
+  uses the host target. Asking `rustc --print sysroot` for a second target leaves the first
+  target's standard library available after collection.
 - **A neojac that stands as it was.** Each neojac holds what it wrote out of itself (`carried/<id>/`), its `names/<id>/`, the store it carries, which it wrote into yours, and the CPython and Node it linked of its parts. Replaced (by `neojac update`, or an install over it) or deleted, it holds nothing.
 - **A program built with a path into the store, while it stands as it was built**, by its size and time: a plain build's program that loads its Rust modules' library from the store ([build](build.md#--release)), and one that reads Python's standard library where neojac wrote it out. Deleting the program, or building another over it, lets them go. An app's program is recorded where the build placed it: in its artifact, or at what `-o` names. A copy of the program, or the program moved elsewhere, holds nothing: once what it reads is collected it does not start until it is built again. A program built with `--release` or for a place holds what it needs itself, and reads nothing here.
 - **A command running now**, for everything it has named in the store, from the moment it names it.

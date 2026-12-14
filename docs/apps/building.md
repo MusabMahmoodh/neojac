@@ -418,14 +418,19 @@ what the change reaches (above), then:
 | Changed only the page a dev server serves (below) | Leaves the program running |
 | Failed | Prints the diagnostics and leaves what is running as it was |
 
+The running program has standard input to itself. While it waits for input, you can edit
+its source and let `neojac dev` rebuild it. If the program restarts, what you type next goes
+to the new program.
+
 A build writes the artifact while the last one's program runs. On Windows, where a program that is
 running cannot be replaced or removed but can be renamed, the program and each library it loaded
 are first moved aside beside themselves, as `.<name>.<pid>.was`, and removed by a later build once
 no process runs them.
 
-- **What is watched.** Every file under the project's root but those in `dist/` there, and in any
-  `.jac/`, `node_modules/` or `.git/`. neojac looks ten times a second. `jac.toml` and `jac.lock`
-  are watched, so a package added with `neojac install --npm` is noticed as it is added.
+- **What is watched.** neojac checks the project ten times a second. It skips the root's
+  `dist/`, every `.jac/`, `node_modules/` and `.git/` directory, and the paths that `exclude`
+  under `[project]` in `jac.toml` lists. It watches `jac.toml` and `jac.lock`, so it sees a
+  package added with `neojac install --npm`.
 - **A build that fails** shows what is wrong, wherever it is: in a module, in the app, or in an
   `archwire.jac` that cannot be read. While it stays wrong, each build shows it again.
 - **`--fresh`** applies to the first start only ([An app's data](data.md#a-fresh-start)).
