@@ -613,7 +613,8 @@ opens [the welcome](#the-welcome-no-project) and no project.
   is. A click marks its other uses in the file; a click with Ctrl or Cmd held, or a double click, goes to its
   definition, and from there to its declaration: on a function whose body is in an impl annex, it
   goes back and forth between the declaration and the impl. The list at the right of the file's
-  name is its outline: what the file declares. Names are colored by what they are, and a diagnostic is underlined where it is. When the code is of another module than the picture's,
+  name is its outline: what the file declares. Names are colored by what they are, and a diagnostic is underlined where it is. The code's text is selected by a drag and copied as any text is, without
+  its line numbers, and the click that ends a drag marks nothing. When the code is of another module than the picture's,
   **Show ... in the picture** opens that module.
 - **The page follows the project.** It asks the server each second whether a file it read has
   changed, and the server reads the project again when one has.
