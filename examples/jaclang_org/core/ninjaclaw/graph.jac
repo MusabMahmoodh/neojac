@@ -1,3 +1,5 @@
+"""ninjaclaw's graph: its hub, jobs, tutorials and gaps, the job queue with leases and a daily budget, sweeps and PRs."""
+
 import from stdjac { jobj, grant, AccessLevel }
 import os;
 import re;

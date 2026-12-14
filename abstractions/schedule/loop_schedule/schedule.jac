@@ -1,3 +1,5 @@
+"""`schedule` kept by a thread of its own, which hands each function that is due to the program's loop to run."""
+
 import threading;
 import time;
 import from common.contract { Host }

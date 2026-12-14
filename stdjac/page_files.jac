@@ -1,3 +1,5 @@
+"""`File` in a JS space: one made of a page's bytes, or one the server holds, read and addressed through `@jac/runtime`."""
+
 import from "@jac/runtime/core" { file_address, file_bytes, file_local }
 
 glob OCTETS: str = "application/octet-stream";

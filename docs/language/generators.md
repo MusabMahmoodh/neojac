@@ -26,6 +26,11 @@ or `Generator[Y, S, R]`, which also names what it is sent (`S`, [Sending values 
 and what it returns (`R`). `yield` in a function declared otherwise is an error (E1202), and each
 yielded value must be a `T` (E1001).
 
+A function that asks a question of the whole program as it compiles (`subclasses()`, `noted()`,
+`holds()`, [Reflection](reflection.md#as-the-program-compiles)) is a generator when its body holds a
+`yield` of its own, whichever of its `comptime` branches the answer keeps: one whose every `yield`
+sits in a branch the answer drops yields nothing.
+
 1. Calling the function creates the generator; the body has not started.
 2. Each time an item is asked for (`next(g)`, a pass of a `for` loop), the body runs from where it
    paused to the next `yield`, whose value is the item.

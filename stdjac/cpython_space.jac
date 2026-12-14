@@ -1,3 +1,5 @@
+"""A cpython space run inside the app's program: its modules loaded by its runtime, its calls carried in process, its jobs."""
+
 import json;
 import sys;
 import importlib;

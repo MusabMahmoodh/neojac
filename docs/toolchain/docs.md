@@ -1,6 +1,6 @@
 ---
-description: neojac docs and neojac skills - the map of the pages, a section, a page, what a word names, search, the pages read in neojac code, the pages written as HTML for a site with --html, --json, --path and --check, where the pages are, and listing, printing and installing skills.
-keywords: documentation, neojac docs, docs search, docs --html, skill, skills install, SKILL.md, nav.json
+description: neojac docs and neojac skills - the map of the pages, a section, a page, what a word names, search, the pages read in neojac code, --json, --path and --check, where the pages are, and listing, printing and installing skills.
+keywords: documentation, neojac docs, docs search, skill, skills install, SKILL.md, nav.json
 ---
 # docs and skills
 
@@ -13,7 +13,6 @@ neojac docs language/walkers    # one page
 neojac docs visit               # the page that defines a word
 neojac docs E1307               # what an error code means, and the fix
 neojac docs search edge filter  # the pages that mention a text
-neojac docs --html site/docs    # the pages as HTML, for a site to serve
 neojac skills                   # the skills
 ```
 
@@ -129,17 +128,15 @@ Run `neojac docs search walkrs` to search the pages for it, or `neojac docs` for
 
 ## Search
 
-`neojac docs search <text>` finds the pages that mention the text's words, best first. Each word is matched on its own, ignoring case, anywhere in a word of the page: `search build cache` finds the pages that hold both `build` and `cache`, and when no page holds every word, those that hold any. A word weighs most in a page's title or path, then in its keywords, then in its description, then in its text.
+`neojac docs search <text>` finds the pages that mention the text's words, best first. Each word is matched on its own, ignoring case, anywhere in a word of the page: `search store collect` finds the pages that hold both `store` and `collect`, and when no page holds every word, those that hold any. A word weighs most in a page's title or path, then in its keywords, then in its description, then in its text.
 
 ```sh
-neojac docs search build cache -n 3
+neojac docs search store collect -n 1
 ```
 
 ```text
-toolchain/cache: The build cache
-    line 3: A build compiles each module on its own and keeps what it compiles in the build cache: a directory of your own, shared by every build you run. A rebuild compiles only what an edit changed, and a build with nothing changed does nothing at all.
-toolchain/build: build
-    line 24 (under "What a build does"): 3. Generates code, compiles each module on its own (reusing what the [build cache](cache.md) holds), and links.
+toolchain/store: The store
+    line 18: The store keeps more than compiled code: what neojac fetches (a target's Rust standard library, the browser `neojac browse` drives, an agent from the registry), and what it writes out of itself for a tool that opens a file by its path ([below](#what-neojac-writes-out-of-itself)). Each thing is kept while something holds it, and taken out by a collection once nothing does ([What holds a thing](#what-holds-a-thing)). Nothing is kept or taken out for its size or its age.
 
 `neojac docs <page>` prints one of them.
 ```
@@ -151,65 +148,6 @@ Each result is the page, its title, and the line that holds most of the words, w
 [`neojac code`](code.md#the-docs) shows the same pages beside a project: **Docs** in its top bar
 opens them in place of the picture, with the map beside the page and one box that searches the
 pages and answers a word.
-
-## As a site: --html
-
-`neojac docs --html <dir>` writes the pages for a web site to serve, and exits:
-
-```sh
-neojac docs --html site/docs
-neojac docs --html site/docs --under /reference   # the links to a page under another path
-```
-
-```text
-259 pages are written as HTML in site/docs
-```
-
-It writes, under `<dir>`, nothing but:
-
-- **`<page>.html` for each page**: the page's article as HTML, with no document around it, for the
-  site to put in its own (`language/walkers.html`, `start/index.html`). Its headings carry their
-  ids, its Jac is colored by neojac's own lexer as `<span>`s of the classes `k` (a keyword), `s` (a
-  string), `n` (a number), `c` (a comment) and `t` (a tag), and each link to another page is written
-  under `--under` (`/docs` when not given): `/docs/language/walkers`, and into a page
-  `/docs/language/walkers#spawning`. A link within the page is the heading's id alone,
-  `#spawning`.
-- **`nav.json`**, what a site needs to show and search the pages without neojac:
-
-```json
-{
-  "home": "start/index",
-  "sections": [
-    {
-      "title": "Start here",
-      "pages": [
-        {
-          "page": "start/index",
-          "title": "What neojac is",
-          "description": "What neojac is, what one download contains, ...",
-          "headings": [{"id": "one-command", "text": "One command", "level": 2}]
-        }
-      ]
-    }
-  ],
-  "words": {
-    "E1307": {"page": "reference/diagnostics/e13-1", "sect": "e1307", "says": "The diagnostic's entry"},
-    "visit": {"page": "language/visit", "sect": "", "says": "The page that defines it"}
-  }
-}
-```
-
-| Field | Says |
-|---|---|
-| `home` | The first page of the map |
-| `sections` | The map's sections in order, a section within another after it, then `Other pages` when a page is in none |
-| `page` | A page's address under `--under`: its path in the docs with no `.md`, a section's first page as it is named (`start/index`) |
-| `headings` | The page's own second- and third-level headings, each with the id its HTML gives it |
-| `words` | Every word `neojac docs <word>` answers with a page (a page's path or the last part of it, a diagnostic's code, a keyword, a command with a guide, a rule of the grammar): the page, the heading's id where it leads into one (`sect`, empty otherwise), and what it is (`says`) |
-
-Each file is written whole or not at all, and the same pages write the same bytes. Run again
-into the directory it wrote, it replaces each file and takes away a page that is no longer
-there. It refuses a directory that holds anything else, and writes nothing there.
 
 ## --json
 
@@ -244,12 +182,12 @@ neojac docs E1030 --json
 
 ## Where the pages are
 
-The pages are Markdown files in a directory `docs/`, which neojac finds as it finds its runtime ([build](build.md#how-the-runtime-is-found)): a release carries them inside its one file, and a neojac built from source reads the `docs/` of the directory `NEOJAC_STORE` names.
+The pages are Markdown files in a directory `docs/`, which neojac finds as it finds its runtime ([build](build.md#how-the-runtime-is-found)): a release carries them inside its one file, and a neojac built from source reads the `docs/` of the directory `NEOJAC_CARRIED` names.
 
 | neojac | Its pages |
 |---|---|
-| A release | Inside it, and written out as `store/<id>/docs/` in its cache the first time a command reads them ([The build cache](cache.md#what-neojac-writes-out-of-itself)) |
-| Built in a checkout, run with `NEOJAC_STORE=build/store` | The checkout's `docs/` |
+| A release | Inside it, and written out as `carried/<id>/docs/` in its store the first time a command reads them ([The store](store.md#what-neojac-writes-out-of-itself)) |
+| Built in a checkout, run with `NEOJAC_CARRIED=build/carried` | The checkout's `docs/` |
 
 `neojac docs --path` prints the directory, for tools that read the files themselves:
 
@@ -339,9 +277,4 @@ A name that is no skill is an error (`there is no skill '<name>'`), with the nea
 | `there is no section '<heading>'` | No section of the map has that heading. `neojac docs` prints them |
 | `it has no option '--jsn' (did you mean '--json'?)` | A mistyped option |
 | `no documentation found: ...` | This neojac has no `docs/` beside its `bin/` or above it |
-| `--json is an option of the pages printed, and --html writes them as HTML` | `--html` with `--json`, `--path`, `--check` or `-n` |
-| `--html writes every page: it takes no page or word` | `neojac docs <word> --html <dir>` |
-| `--under is the path --html writes the pages' links under` | `--under` without `--html` |
-| `<dir> holds <file>, which is not a page --html writes` | `--html` into a directory that holds other files |
-| `<dir> is not a directory` | `--html` given a file |
 | `there is no skill '<name>'` | `neojac skills <name>` or `skills install <name>` with a name no skill has |

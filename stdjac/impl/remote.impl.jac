@@ -56,7 +56,7 @@ impl call_endpoint(space: str, module: str, name: str, spawns: bool, args: dict[
     endpoint = module + "." + name;
     text = "";
     if space in _in_process {
-        (_, raw) = _in_process[space](path, body, current_caller(), True);
+        (_, raw) = _in_process[space](path, body, caller(), True);
         text = raw.decode("utf-8");
     } else {
         text = carried_reply(space, path, endpoint, body);
@@ -182,7 +182,7 @@ impl stream_opened(raw: bytes) -> str {
 
 impl carried_items(space: str, endpoint: str, path: str, body: bytes) -> Iterator[any] {
     port = _in_process[space];
-    (_, raw) = port(path, body, current_caller(), True);
+    (_, raw) = port(path, body, caller(), True);
     id = stream_opened(raw);
     if id == "" {
         reply_data(space, endpoint, raw.decode("utf-8"));
@@ -191,7 +191,7 @@ impl carried_items(space: str, endpoint: str, path: str, body: bytes) -> Iterato
     ended = False;
     try {
         forever {
-            (_, got) = port("/__jac/stream/" + id, b"", current_caller(), True);
+            (_, got) = port("/__jac/stream/" + id, b"", caller(), True);
             reply: dict[str, any] = {};
             try {
                 reply = json.loads(got.decode("utf-8"));
@@ -210,7 +210,7 @@ impl carried_items(space: str, endpoint: str, path: str, body: bytes) -> Iterato
         }
     } finally {
         if not ended {
-            port("/__jac/stream/" + id + "/close", b"", current_caller(), True);
+            port("/__jac/stream/" + id + "/close", b"", caller(), True);
         }
     }
 }

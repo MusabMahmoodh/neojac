@@ -18,14 +18,7 @@ In a project, a space's host says it ([the archwire](archwire.md)):
 
 <!-- example: not checked: an archwire, with the modules it names -->
 ```jac
-graph layers {
-    layer program { main; }
-    layer platform { sys; }
-}
-
 graph import {
-    edge Uses: platform --> program;
-
     sys ++> main { show, leave }
 }
 

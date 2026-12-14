@@ -1,3 +1,5 @@
+"""Text of a post and a profile as shown: a handle from a username, an initial, a counted label, links and mentions."""
+
 def handle_of(username: str) -> str;
 
 def initial_of(name: str) -> str;

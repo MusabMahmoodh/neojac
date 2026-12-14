@@ -44,11 +44,11 @@ element ::=
     | decorated
     | async_element
 
-graph_import ::= "graph" "import" wire_module_path? "{" (import_rule | import_wire)* "}"
+graph_import ::= "graph" "import" wire_module_path? "{" (import_rule | STRING import_rule | import_wire)* "}"
 
 graph_spaces ::= "graph" "spaces" NAME? "{" (space_decl | app_decl | package_decl)* "}"
 
-graph_layers ::= "graph" "layers" "{" layer_decl* "}"
+graph_layers ::= "graph" "layers" "{" (layer_decl | STRING layer_decl | module_pattern ("|" module_pattern)* ";")* "}"
 
 type_alias ::= "type" access_tag (KEYWORD | NAME) ("[" type_params "]")? (":=" | "=") pipe ";"
 
@@ -99,7 +99,9 @@ app_decl ::= "app" NAME "{" (NAME "has" NAME ("." NAME)* ("," NAME ("." NAME)*)*
 
 package_decl ::= "package" NAME "{" ("ship" name_list)* "}"
 
-layer_decl ::= "layer" NAME "{" (layer_decl | module_pattern ("|" module_pattern)* ";")* "}"
+layer_decl ::= "layer" NAME "{" (layer_decl | STRING layer_decl | module_pattern ("|" module_pattern)* ";")* "}"
+
+module_pattern ::= "*" | wire_module_path ("." "*")?
 
 access_tag ::= (":" ("prot" | "pub" | "priv"))?
 
@@ -156,8 +158,6 @@ impl_target_name ::=
 block_rest ::= stmts "}"
 
 wired_name ::= ARCHWIRE_KEYWORD | NAME
-
-module_pattern ::= "*" | wire_module_path ("." "*")?
 
 wire_payload ::= "{" (("*" | any_word | wired_name) ("as" wired_name)? ("," ("*" | any_word | wired_name) ("as" wired_name)?)* ","?)? "}"
 

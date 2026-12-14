@@ -1,3 +1,5 @@
+"""UTC timestamps in ISO form, and the seconds or days since one."""
+
 import datetime;
 
 def now_dt -> datetime.datetime;

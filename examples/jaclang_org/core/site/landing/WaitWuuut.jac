@@ -1,3 +1,5 @@
+"""The Wait, Wuuut?! page: this site's language features in four groups, each shown in its live source, and a lexicon."""
+
 glob GROUPS: list[dict[str, any]] = [
          {
              "key": "synechic",

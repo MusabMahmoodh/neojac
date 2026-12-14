@@ -1,3 +1,5 @@
+"""A question answered as a background job: classified, matched to a doc, or a verified tutorial written, and replied."""
+
 import os;
 import time;
 import from stdjac { decode, JobFailed }

@@ -85,7 +85,10 @@ builds a program, and takes its options:
 | `--target <platform>` | Build the program for another platform, into `dist/<app>-<platform>`; a desktop app, what that platform installs, which for macOS is built on a Mac ([Installing a desktop app](installing.md)) |
 | `--cpu`, `--memory`, `--gui`, `--monitor` | As a program's build takes them |
 | `--emit-ir <file>` | Also write the program's LLVM IR. One app's |
-| `--verify-reuse` | Check each module an earlier build made against what its sources make now |
+| `--explain` | Say what each program of the app the build made, what it took from the store, and why: a block for each, headed `build <program> <out>`, after the paths of what it built ([The store](../toolchain/store.md#a-projects-and-an-apps-report)) |
+| `--program` | Build a [desktop app](hosts.md#desktop-apps) as its program, the artifact an app with no window has, and nothing its platform installs. With `-o`, the program is written there |
+| `--with-program <file>` | Build what a desktop app's platform installs with that file as its program: one `--program` made, and what was done to it since ([A build given its program and its version](installing.md#a-build-given-its-program-and-its-version)) |
+| `--app-version <version>` | The version of what a desktop app's platform installs, in place of `jac.toml`'s |
 
 `neojac run <app>` takes those a program's run takes: `-o`, `--release`, `--cpu`, `--gui`,
 `--monitor` and `--memory`. `--lib` and `--c-archive` make a library of one module, and are no
@@ -117,9 +120,12 @@ For each app, from its archwire:
    `.jac/build/<app>/app-<platform>/`, and what its platform installs is made of it in `dist/`
    ([Installing a desktop app](installing.md)).
 
-The work in between is in `.jac/build/<app>/` in the project, and a JavaScript space's in its npm
-tree's, `.jac/build/<app>/` in the tree's directory; compiled modules are in neojac's
-build cache, shared by every project (see [build](../toolchain/build.md)).
+The work in between is the neojac's that builds the app, in `.jac/build/<builder>/<app>/` in the
+project ([What neojac writes](../toolchain/projects.md#what-neojac-writes)), and a JavaScript
+space's in its npm tree's, `.jac/build/<builder>/<app>/<space>/` in the tree's directory; compiled
+modules are in neojac's [store](../toolchain/store.md), shared by every project. What the build
+gives you stays in `.jac/build/<app>/`: a desktop app's program, `calls.json` and `openapi.json`,
+whichever neojac built it.
 
 ### What of an app can be called
 
@@ -173,7 +179,7 @@ where the call needs one and `x-jac-key` where it is the project's own.
 | The app | Its artifact |
 |---|---|
 | Native spaces and the pages they serve | `dist/<app>-<platform>`: one program, with every page it serves inside it |
-| A window: a [desktop app](hosts.md#desktop-apps) | What its platform installs: `dist/<app>-<platform>.deb` on Linux, `dist/<app>-<platform>-setup.exe` on Windows, `dist/<app>-<platform>.dmg` on macOS ([Installing a desktop app](installing.md)). Its program, with every page it shows inside it, is in `.jac/build/<app>/app-<platform>/`, where `neojac run` and `neojac dev` run it |
+| A window: a [desktop app](hosts.md#desktop-apps) | What its platform installs: `dist/<app>-<platform>.deb` on Linux, `dist/<app>-<platform>-setup.exe` on Windows, `dist/<app>-<platform>.dmg` on macOS ([Installing a desktop app](installing.md)). Its program, with every page it shows inside it, is in `.jac/build/<app>/app-<platform>/`, where `neojac run` and `neojac dev` run it. `neojac build <app> --program` writes the program as the artifact, as the rows of an app with no window say, and no installable |
 | Native spaces that run a cpython or node space, or use npm or Python packages, or load shared libraries | `dist/<app>-<platform>/`: the program `<app>` and what it reads, beside it |
 | One node space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its modules, Node and the project's npm packages |
 | One cpython space | `dist/<app>/`: the launcher `<app>`, and in `@app/` its code with the pages it serves, CPython and its home |
@@ -243,10 +249,6 @@ profiles = ["default", "local"]
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { entry web; pages.*; }
@@ -338,7 +340,8 @@ A script or a test that only runs an app, and has built it, can start the built 
 It is `dist/<app>-<platform>` for an app that is one program, the pages it serves inside it, and
 `dist/<app>-<platform>/<app>` for one whose artifact is a directory (an app that runs a cpython or
 node space, uses npm or Python packages, or loads shared libraries).
-A desktop app's `dist/` holds what its platform installs, so it is run with `neojac run`:
+A desktop app's `dist/` holds what its platform installs, so it is run with `neojac run`, or built
+with `--program`, which writes its program there in place of the installable:
 
 ```sh
 neojac build web
@@ -364,6 +367,8 @@ A build does only what a change reaches:
 - Each part of the artifact is copied again only when what it is made from has changed.
 
 With nothing changed, `neojac build` runs nothing, and on a terminal says `✓ web is up to date`.
+
+`neojac build web --explain` says, for each program of the app, which of its units were made and why, and each program that had nothing to do as `unchanged <out>` ([A project's and an app's report](../toolchain/store.md#a-projects-and-an-apps-report)).
 
 What a bundler read is in `bundle-read.json`, which it writes in its work directory:
 
@@ -455,7 +460,8 @@ app. The program `neojac dev` builds does not carry the page the dev server serv
 - **A desktop app's** window opens the dev server's page, and closes when its app is stopped or
   started again.
 - **A phone app** (one hermes space) is served by Expo's dev server, Metro, to a device or an
-  emulator, at the port of `--listen` (8000 without it).
+  emulator, at the port of `--listen` (8000 without it), and to a browser at that address where
+  the space has the packages Expo's web form takes ([UI bindings](ui-bindings.md#expo)).
 
 An app with no page a dev server serves runs as `neojac run` starts it, at its own address, or at
 `--listen` when that is given.
@@ -473,8 +479,8 @@ Two more are for a tool that runs `neojac dev` and shows the app itself, as
 
 | Variable | Is |
 |---|---|
-| `JAC_DEV_FRAMED` | Set to anything: `show()` opens no window and starts no server of its own, and the program serves its page itself, for the tool to frame |
-| `NEOJAC_DEV_TO` | A file `neojac dev` appends what it does to, a JSON object a line: `{"at": "building"}`, `{"at": "built", "changed": <bool>}` or `{"at": "failed"}` for each build, `{"at": "serving", "space": ..., "page": ...}` when a dev server starts, `{"at": "started", "listen": ...}` when the program does and `{"at": "ended", "status": <int>}` when it ends |
+| `JAC_DEV_FRAMED` | The tool that shows the program's windows, as `<port>:<token>`: every window the program opens, `show()`'s among them, is told to the tool in place of being opened on the desktop ([webwindow](../library/webwindow.md#shown-by-a-tool)) |
+| `NEOJAC_DEV_TO` | A file `neojac dev` appends what it does to, a JSON object a line: `{"at": "building"}`, `{"at": "built", "changed": <bool>}` or `{"at": "failed"}` for each build, `{"at": "serving", "space": ..., "page": ..., "browses": <bool>, "lacks": [...]}` when a dev server starts, `{"at": "started", "listen": ...}` when the program does and `{"at": "ended", "status": <int>}` when it ends. `browses` is whether a browser shows the dev server's page: a browser space's always, and a phone app's where its bundler serves it to a browser too and the space has the packages that takes, which `lacks` names when it has not |
 
 ## Deployment values
 
@@ -533,7 +539,7 @@ local_users = true
 | Table | Keys | Page |
 |---|---|---|
 | `[apps.<app>]` | `profiles` | [Above](#several-arrangements-in-one-artifact) |
-| `[apps.<app>]` | A desktop app's `name`, `identifier`, `version`, `publisher` and `icon` | [Installing a desktop app](installing.md#what-names-the-app) |
+| `[apps.<app>]` | A desktop app's `name`, `identifier`, `version`, `publisher`, `icon` and `command` | [Installing a desktop app](installing.md#what-names-the-app) |
 | `[apps.<app>.remote]` | A URL for each space the app reaches and does not run | [Crossings](crossings.md#where-the-other-space-is) |
 | `[apps.<app>.window]` | `title`, `width`, `height`, `min_width`, `min_height` | [Hosts](hosts.md#desktop-apps) |
 | `[spaces.<space>]` | `base`, `npm`, `files` | [UI plugins and bundlers](ui-bindings.md#choosing-a-spaces-plugins), [Packages](../toolchain/packages.md#which-tree-a-spaces-imports-use) |
@@ -543,7 +549,7 @@ local_users = true
 An app that reaches a space it does not run, with no URL for it, does not build:
 
 ```text
-archwire.jac:10:5: error[E1212]: app 'desk' reaches space 'api' but doesn't run it: give its URL in jac.toml's [apps.desk.remote]
+archwire.jac:6:5: error[E1212]: app 'desk' reaches space 'api' but doesn't run it: give its URL in jac.toml's [apps.desk.remote]
 ```
 
 Give a placeholder and set `JAC_REMOTE_<SPACE>` where it runs if the address is known only there.
@@ -551,9 +557,9 @@ Give a placeholder and set `JAC_REMOTE_<SPACE>` where it runs if the address is 
 ### A page its host puts anywhere
 
 A browser space's `base` is the path an app serves it at, and its document names its files from
-there: `base = "/page/"` writes `<script src="/page/__entry.js">`. A page that no app serves,
-whose files another program serves wherever it wants (one for each release of a tool, say), takes
-a relative `base` instead, with no `/` before it. Its document then names its files relative to
+there: `base = "/page/"` writes `<script src="/page/__entry.js">`. A page whose files another
+program serves wherever it wants (one for each release of a tool, say) takes a relative `base`
+instead, with no `/` before it. Its document then names its files relative to
 its own address:
 
 ```toml
@@ -564,8 +570,12 @@ base = "page/"
 `neojac emit-js code` writes `index.html` with `<script src="page/__entry.js">`. Served at
 `https://tools.example/r/0.5.8/`, the page loads `https://tools.example/r/0.5.8/page/__entry.js`,
 and served at `/`, it loads `/page/__entry.js`. Its modules import each other relative to
-themselves already. An app serves a space at a path from `/`, so an app that serves a space with
-a relative base is refused (E2347), and so is a library's space (E2341).
+themselves already.
+
+An app may serve such a space too, and serves it at `/`: its document there, and its files beside
+it as the base names them (`/page/__entry.js`). So one page is both the app's own and the one a
+host puts elsewhere, built once. A library's space is served at a path from `/`, and one with a
+relative base is refused (E2341).
 
 An app of pages alone (one that runs no space) is built for the path another program serves all of
 it under with `--under <path>`: each page the app serves is served below that path, a space whose

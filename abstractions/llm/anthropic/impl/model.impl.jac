@@ -264,13 +264,14 @@ impl Anthropic.read_events(r: any) -> Iterator[ByEvent] {
 }
 
 impl Anthropic.ask(request: ModelRequest) -> Iterator[ByEvent] {
+    asked = request.model or self.model;
     system = request.system;
     wrapped = strict_result(request.result_schema) if request.result_schema is not None else None;
     if wrapped is None and not request.live {
         system += " Reply with only a JSON value, with no other text.";
     }
     body: dict[str, any] = {
-        "model": self.model,
+        "model": asked,
         "max_tokens": request.max_tokens,
         "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
         "messages": [api_message(m) for m in request.messages],
@@ -334,7 +335,7 @@ impl Anthropic.ask(request: ModelRequest) -> Iterator[ByEvent] {
     } elif reason == "tool_use" {
         stop = Stop.TOOLS;
     }
-    used = usage_of(reply, self.model);
+    used = usage_of(reply, asked);
     used.cost = cost_of(used, self.rates);
     yield ByEvent(kind=ByEventKind.DONE, value=ModelReply(message=said, stop=stop, usage=used));
 }

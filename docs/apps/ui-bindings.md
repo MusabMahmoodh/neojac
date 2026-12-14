@@ -169,7 +169,7 @@ config = "demos/solid.vite.config.ts"
 | `[spaces.<space>.ui]` `plugin` | The host's standard `ui` plugin | The `ui` plugin the space's components are compiled for: one neojac ships, or one `[packages]` declares |
 | `[spaces.<space>.bundler]` `plugin` | The bundler the space's `ui` plugin names | The `bundler` plugin that bundles the space: one neojac ships (`vite`, `expo`), or one `[packages]` declares |
 | `[spaces.<space>.bundler.<plugin>]` | none | The settings of the space's bundler, under its name. `vite` has one, `config`: its configuration file, from the project's root, which Vite takes as `--config` |
-| `[spaces.<space>]` `base` | `/` | The URL path the app serves the space's bundle at; also the base the bundler writes its URLs for, and the path its pages' routes are under ([Pages](pages.md#routes)). A base with no `/` before it is relative, for a page no app serves ([Building apps](building.md#a-page-its-host-puts-anywhere)) |
+| `[spaces.<space>]` `base` | `/` | The URL path the app serves the space's bundle at; also the base the bundler writes its URLs for, and the path its pages' routes are under ([Pages](pages.md#routes)). A base with no `/` before it is relative, for a page a host puts at any path, which an app serves at `/` ([Building apps](building.md#a-page-its-host-puts-anywhere)) |
 
 - **`[ui]` and `[bundler]`, with no space named, are every JavaScript space's** that has no table
   of its own: `[ui]` `plugin = "preact"` for a project whose browser spaces are all Preact's.
@@ -373,7 +373,7 @@ A hermes space's packages are its npm tree's (`[spaces.<space>] npm` in `jac.tom
 message when the space has no tree or its packages are not installed.
 
 The entry module's `app` function is the phone app's root component. The bundler writes the
-Expo project around it in the space's work directory (`<the tree's directory>/.jac/build/<app>/<space>/`) and runs
+Expo project around it in the space's work directory (`<the tree's directory>/.jac/build/<builder>/<app>/<space>/`) and runs
 `expo export` for Android and iOS into `dist/<app>/`. The URLs of the spaces the app calls are
 written into the bundle from `[apps.<app>.remote]`. See [Hosts](hosts.md).
 
@@ -383,7 +383,7 @@ directory's `android/`) built by Gradle with the bundle inside, so it needs no d
 server, and signed with the project's development key.
 
 - **The SDK** is the one `ANDROID_HOME` names, or the one neojac fetched: `neojac install`
-  fetches it into neojac's cache once `jac.toml` accepts its licenses, and the build fetches the
+  fetches it into neojac's [store](../toolchain/store.md) once `jac.toml` accepts its licenses, and the build fetches the
   platform, build tools and NDK the app asks for. It is built with a JDK: the one `JAVA_HOME`
   names, or the one `neojac install` fetches with the SDK (Eclipse Temurin 21). Both are pinned
   releases, checked against their digests. With no SDK the build makes the bundles alone, and
@@ -409,6 +409,25 @@ server, and signed with the project's development key.
   libraries, and compiles the native side. Later builds reuse them, and a build with nothing
   changed runs nothing. Gradle is run without its daemon, so no build leaves a process behind.
 - **An `.ipa`** needs macOS and Xcode: run `expo run:ios` in the work directory.
+
+**The app as a page.** Under `neojac dev`, Expo's dev server serves the app to a browser too, at
+the address it serves a phone at, once the space's npm tree has the two packages Expo's web
+form is made of: `react-dom`, at the version of the tree's `react`, and `react-native-web`, at
+the version Expo's release goes with (`~0.21.0` with Expo 54).
+
+```toml
+[npm."mobile".dependencies]
+expo = "~54.0.0"
+react = "19.1.0"
+react-native = "0.81.5"
+react-dom = "19.1.0"
+react-native-web = "~0.21.0"
+```
+
+[`neojac code`](../toolchain/code.md#a-phone-app) draws the app so, at a phone's size. It is the
+app's web form: `sys.platform` and React Native's `Platform.OS` are `web`, each element is drawn
+by `react-native-web`, and a package that is native code alone has nothing behind it there. The
+two packages are no part of the app a phone installs.
 
 ### A project's own bundler
 
@@ -481,6 +500,13 @@ with three more fields:
 
 It serves the compiled modules in `src`, which neojac writes again as their sources change. A
 bundler with no `serve` bundles under `neojac dev` as it does in a build.
+
+A bundler of a space that is no browser's says when what it serves is a page a browser shows
+too, with `web`: the npm packages that takes of the space's tree, none (`web = []`) where it
+takes none. `neojac dev` then says whether the space has them
+([`NEOJAC_DEV_TO`](building.md#working-on-an-app)), and a tool that runs it shows the app as that
+page, as [`neojac code`](../toolchain/code.md#a-phone-app) does a phone app. Expo's is
+`web = ["react-dom", "react-native-web"]`.
 
 ## What is rejected
 

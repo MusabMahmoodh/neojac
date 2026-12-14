@@ -1,3 +1,5 @@
+"""`by llm()`: the model the bound `llm` plugin answers with, asked in rounds of tool calls, with its usage reported."""
+
 import json;
 import time;
 import from llm.contract {
@@ -23,8 +25,7 @@ enum IterationAction {
     ABORT_WITH_SUMMARY = "abort",
 }
 
-glob _model: list[dyn Model] = [];
-def model -> dyn Model;
+glob _models: dict[str, dyn Model] = {};
 
 obj IterationContext {
     has iteration: int = 0,
@@ -44,7 +45,8 @@ obj LLM(By, ByStreams, ByChooser) {
         system_prompt: str = "",
         conversation: list[Message] | None = None,
         select: any = 1,
-        intent: str = "";
+        intent: str = "",
+        model: str = "";
 
     def invoke(call: ByCall) -> any;
     def stream(call: ByCall) -> Iterator[ByEvent];
@@ -65,7 +67,9 @@ def llm(
     conversation: list[Message] | None = None,
     select: any = 1,
     intent: str = "",
+    model: str = "",
 ) -> LLM;
+def model_of(asker: LLM) -> dyn Model;
 def kind_most(kinds: dict[str, int], ctype: str) -> int;
 def shown_files(call: ByCall, reads: Reads, names: list[str]) -> list[Part];
 def kept_message(m: Message) -> Message;

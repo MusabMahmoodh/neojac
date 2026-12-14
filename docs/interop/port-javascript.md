@@ -82,7 +82,7 @@ which converts an operand as JavaScript does.
 | `new C(a)` of a class JavaScript keeps: a package's, or a file's that stays JavaScript | `new(C, a)` |
 | `typeof x === "string"`, `"boolean"`, `"number"`, `"undefined"`, `"function"`, `"object"` | `isinstance(x, str)`, `isinstance(x, bool)`, `(isinstance(x, float) or globalThis.Number.isInteger(x))`, `x is None`, `callable(x)`; of any other name `js_typeof(x) == "object"`, JavaScript's `typeof` |
 | `typeof x` but compared with a string literal | `js_typeof(x)` |
-| `delete o.p`, `delete o[k]`, in a module or a strict script | `js_delete(o, "p")`, JavaScript's `delete`, of a table's key too |
+| `delete o.p`, `delete o[k]`, in a module or a strict script, of an object of no class port writes as an `obj` | `js_delete(o, "p")`, JavaScript's `delete`, of a table's key too |
 | `void e` | `[e, None][1]`; `e;` as a statement |
 | `a, b` (the comma operator); `x++`, `++x`, `o.p++`, `++o[k]` used as a value, of an untyped `x` or a property of a name or `this` | `[a, b][1]`; `a;` and `b;` as a statement; `[js_number(x), (x := js_inc(x))][0]`, `(x := js_inc(x))`, `[(old := js_number(js_item(o, "p"))), js_set_item(o, "p", js_inc(old))][0]`, `js_set_item(o, k, js_inc(js_item(o, k)))`, of `js`: JavaScript's value of each |
 | `x instanceof C`, `k in o`, `a === b` of values TypeScript does not type, `` `n=${n}` `` of a number | `isinstance(x, C)`, `globalThis.Reflect.has(o, k)`, `a is b`, `"n=" + globalThis.String(n)` |
@@ -111,6 +111,8 @@ construct in the table whose Jac would mean something else (E4005):
 - **A property a method binds that the constructor does not.**
 - **A step after `?.` in one chain, and `?.()` of a function that is more than a name.**
 - **`delete` in a script that is not strict.** It gives false there where a module throws.
+- **`delete` of a property of a class port writes as an `obj`, or of one of its objects.** A
+  Jac object has exactly the fields its class declares, each always there.
 - **`arguments` in a class method whose JavaScript `length` counts a parameter** (one before
   the first with a default or `...`). A method's `length` is its class's to give.
 - **A class's `length`, `name` and the other properties JavaScript's Function gives it.**

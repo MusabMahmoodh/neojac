@@ -1,3 +1,5 @@
+"""Rocket Arena run on a canvas: the wasm bound to the WebGL host, a frame per animation frame, its HUD values, its stop."""
+
 import from "@jac/wasm_host" { bind_na_host }
 
 obj Shim(WebGLHost) {

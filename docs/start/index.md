@@ -6,6 +6,8 @@ keywords: neojac, release, platform
 
 neojac is a native-first implementation of the Jac language. Its compiler is written in Jac and compiles itself. It compiles a program, with neojac's own runtime, into one native executable through LLVM; nothing has to be installed where that executable runs.
 
+It is installed as an app, Neojac, on Windows, macOS and Linux, which is [`neojac code`](../toolchain/code.md) in a window of its own: a project worked on with coding agents, its architecture and its code beside them. The app is the command `neojac` too, and the command is installed alone where no window is wanted ([Install](install.md)).
+
 ```sh
 echo 'with entry { print("hello from neojac"); }' > hello.jac
 neojac build hello.jac -o hello
@@ -25,7 +27,7 @@ Everything is a subcommand of `neojac`. `neojac` alone, or `neojac help` (`--hel
 | Group | Commands | What they do |
 |---|---|---|
 | Learn | `docs`, `skills` | Print this documentation, and playbooks for common tasks |
-| Build and run | `create`, `build`, `run`, `dev`, `check`, `test`, `fmt`, `port`, `precommit`, `launch` | Make a new project, compile a program or a project's apps, run an app, work on one as it rebuilds, check for errors, run tests, format source, translate source in another language, check a commit, and launch an app on the hosting platform |
+| Build and run | `create`, `build`, `run`, `dev`, `check`, `test`, `fmt`, `port`, `precommit`, `login`, `publish`, `cloud` | Make a new project, compile a program or a project's apps, run an app, work on one as it rebuilds, check for errors, run tests, format source, translate source in another language, check a commit, sign in to neojac's cloud, publish an app there, and keep a project in it |
 | Packages | `install`, `remove`, `absorb`, `packages`, `npm`, `npx` | A project's packages of every ecosystem, a repository's manifests taken into `jac.toml`, and npm on neojac's Node |
 | Runtimes and toolchains | `python`, `node`, `cc`, `c++`, `cargo`, `rustc`, `git`, ... | The CPython, Node, Clang and LLD, Rust and git that neojac carries |
 | Inspect | `lsp`, `query`, `browse`, `arch`, `parse`, `grammar`, `emit-js`, `emit-py` | The language server and its answers, a browser it drives, a project's architecture drawn, syntax trees, the grammar, and what a space compiles to |
@@ -79,7 +81,7 @@ The file is the executable, and inside it, compressed, everything the executable
 | `lib/rust` | Rust's standard library, for the `rustc` that is neojac |
 | `VERSION` | The release's version, the commit it was built from, and where its release is fetched from |
 
-Each of them is in the file once. neojac reads Clang's headers out of itself as it compiles; the rest it writes out, a part at a time, into its cache the first time something has to open that part as a file, and reads there from then on ([The build cache](../toolchain/cache.md#what-neojac-writes-out-of-itself)). The cache can be deleted at any time: the next command writes out again what it needs.
+Each of them is in the file once. neojac reads Clang's headers out of itself as it compiles; the rest it writes out, a part at a time, into its store the first time something has to open that part as a file, and reads there from then on ([The store](../toolchain/store.md#what-neojac-writes-out-of-itself)). The store can be deleted whenever no command is running: the next command writes out again what it needs.
 
 What is for another platform (its C libraries, its CPython, its Node) is inside that platform's neojac. The first build for another platform fetches that file from the same release, checks it against the release's checksum, and reads those parts out of it.
 

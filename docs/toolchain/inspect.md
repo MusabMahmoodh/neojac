@@ -136,20 +136,24 @@ neojac grammar compiler/parsing/parser.jac --page -o docs/reference/grammar.md
 ## emit-js and emit-py
 
 ```sh
-neojac emit-js <space> -o <dir> [--app <app> [--profile <profile>] [--place <directory>]]
-neojac emit-py <space> -o <dir> [--app <app> [--profile <profile>] [--place <directory>]]
+neojac emit-js <space> -o <dir> [--app <app> [--profile <profile>] [--place <directory>]] [--explain]
+neojac emit-py <space> -o <dir> [--app <app> [--profile <profile>] [--place <directory>]] [--explain]
 ```
 
 With `--app`, the space is written as that app's build writes it: under the archwire's profile
 `--profile` names, and for the place `--place` names
-([Plugins](../apps/plugins.md#the-place-a-program-is-built-for)).
+([Plugins](../apps/plugins.md#the-place-a-program-is-built-for)). With `--explain`, it ends by
+saying which units of the space it made and which it took from the store, and why, as `build
+--explain` does ([The store](store.md#what---explain-says)): a space that is not native is made
+whole, so every unit of it is made, for that cause. An app's build runs these commands for its
+spaces, and its own `--explain` gathers what they say.
 
 In a project with an `archwire.jac` ([Projects](projects.md)), a space whose host is not native compiles to another language: a `node`, `browser` or `hermes` space to JavaScript modules, a `cpython` space to Python code. These commands check one space's modules and write what an app's build would write for it, so you can read it, run it, or hand it to your own tools. Run them from the project's root.
 
 <!-- example: not checked: an archwire.jac, whose spaces need the modules main.jac and jsmain.jac -->
 ```jac
 graph layers {
-    layer all { *; }
+    main | jsmain;
 }
 
 graph spaces {
@@ -161,7 +165,7 @@ graph spaces {
 }
 ```
 
-With that `archwire.jac`, and a `main.jac` and a `jsmain.jac` that each hold a `greet` function and a `with entry` that prints `greet(...)`:
+With that `archwire.jac`, and a `main.jac` and a `jsmain.jac` that each open with a docstring and hold a `greet` function and a `with entry` that prints `greet(...)`:
 
 ```sh
 neojac emit-py tool -o out-py
@@ -186,6 +190,7 @@ hello, node
 | `_jac.py`, `@jac/` | The space's Python runtime and its manifest |
 
 ```text
+"""Where the Python tool starts: it greets Python."""
 import _jac
 
 def __jac_init__():
@@ -200,7 +205,7 @@ del __jac_init__
 ```
 
 That is `py/main.py` for a `main.jac` whose `greet` is `def greet(name: str) -> str`: its
-declarations are made where they stand in the module's code, as Python makes them, and its
+docstring is the Python module's, its declarations are made where they stand in the module's code, as Python makes them, and its
 `__dir__` leaves the names the emission needs out of `dir()` of the module.
 
 `neojac python <dir> -m <module>` runs one module of the space as `python -m` runs it, as

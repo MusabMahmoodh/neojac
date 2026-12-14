@@ -1,3 +1,5 @@
+"""The form a user edits a profile by: display name, bio, location, GitHub username and website."""
+
 import from "lucide-react" { AlertCircle }
 
 def:pub ProfileEditor(

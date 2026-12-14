@@ -1,5 +1,5 @@
 graph layers {
-    layer game { shooter | shooter_headless; }
+    shooter | shooter_headless;
 }
 
 graph spaces {

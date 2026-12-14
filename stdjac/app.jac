@@ -1,3 +1,5 @@
+"""How an app's program starts and serves: its data opened, each request dispatched, its scheduled work, a window or a job."""
+
 import datetime;
 import json;
 import os;
@@ -14,6 +16,8 @@ import from transport.contract { CannotListen, Claim, Request, Response, Tick, j
 glob _relaunch: list[bool] = [],
      _again: list[Callable[[], None]] = [],
      _serving: list[bool] = [],
+     _served: list[bool] = [],
+     _window: list[str] = [],
      _work: list[list[Scheduled]] = [];
 def app_route(r: Request) -> Response;
 def shown_path(path: str) -> str;
@@ -59,13 +63,19 @@ obj ThreadTurns(Turns) {
 
 def start;
 def:pub serve(at: str = "", listening: Callable[[str], None] | None = None);
-def served(
-    window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
-);
+def:pub stop_serving;
+def served(at: str, listening: Callable[[str], None] | None);
 def serving(
-    window: bool, at: str, listening: Callable[[str], None] | None, again: Callable[[], None] | None
+    window: bool,
+    at: str,
+    listening: Callable[[str], None] | None,
+    told: Callable[[str], None] | None,
+    again: Callable[[], None] | None,
 );
-def serve_window(told: str);
+def heard_at(
+    url: str, host: str, listening: Callable[[str], None] | None, told: Callable[[str], None] | None
+);
+def serve_window(told: str, listening: Callable[[str], None] | None);
 def told_window(link: any, said: str);
 def starter_gone(link: any);
 def stopped_as_asked;
@@ -74,12 +84,8 @@ def readied -> list[Scheduled];
 
 glob _server_host: bool = register_server_host(
     ServerHost(
-        served=lambda (
-            window: bool,
-            at: str,
-            listening: Callable[[str], None] | None,
-            again: Callable[[], None] | None,
-        ) { served(window, at, listening, again); },
+        served=lambda { served("", None); },
+        serves_window=lambda -> bool { return len(_window) > 0; },
     ),
 );
 

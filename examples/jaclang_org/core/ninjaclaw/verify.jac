@@ -1,3 +1,5 @@
+"""A tutorial's Jac blocks checked, and run when they are programs, by the jac command in a sandbox, each with its result."""
+
 import os;
 import re;
 import shutil;

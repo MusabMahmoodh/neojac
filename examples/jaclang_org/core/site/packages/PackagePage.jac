@@ -1,3 +1,5 @@
+"""A package's page in the jac-index: its install command and source link, and README, API and Versions tabs."""
+
 import from "@jac/runtime" { Link }
 
 glob TABS: list[list[str]] = [["readme", "README"], ["api", "API"], ["versions", "Versions"]];

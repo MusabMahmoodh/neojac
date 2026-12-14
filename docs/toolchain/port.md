@@ -173,7 +173,7 @@ project that builds, and modules that import each other as one group that ports 
 place (`jac.toml`, `archwire.jac`, and every manifest written from `jac.toml`: a crate's
 `Cargo.toml`, a C module's `cmodule.toml`, a tree's `package.json` or `pyproject.toml`) is put back with its text and its times of
 change, so a build or another check after it finds nothing changed, and a second check of a
-crate takes cargo's plan of it from the build cache.
+crate takes cargo's plan of it from the project's `.jac/build/<builder>/state/`.
 
 ```text
 $ neojac port --check shop
@@ -196,7 +196,10 @@ together.
 
 - writes its Jac beside it, under its name, laid out as the project's lint rules want it: the
   declarations in the module and the bodies in its annex, `impl/`, with no comment and no
-  docstring (a module of a `cpython` space keeps its docstrings). Where the project says
+  docstring but the one the module opens with (a module of a `cpython` space keeps its
+  docstrings). That one is the source's own, a Python module's docstring; where the source has
+  none, it names the source, `"""Ported from use.py."""`, for its author to write what the module
+  owns in its place. Where the project says
   `notes = true` under `[fmt]`, what its comments and docstrings say is written whole in its
   notes annex, `notes/<module>.md`;
 - moves the source to `replaced-by-neojac/`, at its path in the project;

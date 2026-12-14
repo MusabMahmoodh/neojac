@@ -1,60 +1,71 @@
 impl page -> JsxPage {
     has user: str = "";
-    has count: int = 0;
-    has cv: Ref[any] = Ref(None);
-    has raf: Ref[any] = Ref(None);
+    has draft: str = "";
+    has error: str = "";
+    has posts: list[PostView] = [];
 
-    async def refresh {
+    async can with entry {
         user = await signed_in_as();
-        if user != "" {
-            count = await my_count();
+    }
+
+    async can with entry {
+        try {
+            async for now in watch_posts() {
+                posts = now;
+            }
+        } except RemoteError {
+            error = "The live updates stopped. Reload the page.";
         }
     }
 
     async def enter {
         if await sign_in() {
-            await refresh();
+            user = await signed_in_as();
         }
     }
 
     async def leave {
         await sign_out();
         user = "";
+        error = "";
     }
 
-    async def add {
+    async def send(e: any) {
+        e.preventDefault();
+        error = "";
         try {
-            count = await bump();
-        } except RemoteRejected {
-            user = "";
+            made = await add_post(draft);
+            if made is None {
+                error = "Write 1 to 200 characters.";
+            } else {
+                draft = "";
+            }
+        } except RemoteError as err {
+            error = err.detail;
         }
     }
 
-    async can with entry {
-        ctx: any = cv.current.getContext("2d");
-        x: list[float] = [0.0];
-        def frame(ts: float) {
-            x[0] = (x[0] + 2.0) % float(WIDTH - SIZE);
-            ctx.clearRect(0, 0, WIDTH, HEIGHT);
-            ctx.fillRect(x[0], (HEIGHT - SIZE) / 2, SIZE, SIZE);
-            raf.current = requestAnimationFrame(frame);
-        }
-        raf.current = requestAnimationFrame(frame);
-        await refresh();
-    }
-
-    can with exit {
-        cancelAnimationFrame(raf.current);
-    }
-
-    return <main>
-        <canvas ref={cv} width={WIDTH} height={HEIGHT}></canvas>
-        {<p>
-            {user}
-            <button onClick={add}>{count}</button>
-            <button onClick={leave}>sign out</button>
-        </p>
+    return <section>
+        <h1>Web app</h1>
+        {<div>
+            <p>Signed in as <b data-testid="user">{user}</b> <button
+                    onClick={leave}
+                >Sign out</button></p>
+            <form onSubmit={send}>
+                <input
+                    name="text"
+                    aria-label="Text"
+                    value={draft}
+                    onInput={lambda (e: any) { draft = e.target.value; }}
+                />
+                <button type="submit">Post</button>
+            </form>
+        </div>
             if user != ""
-            else <button onClick={enter}>sign in</button>}
-    </main>;
+            else <button onClick={enter}>Sign in</button>}
+        {<p class="error" role="alert">{error}</p> if error != "" else None}
+        <ul data-testid="posts">
+            {[<li key={p.n}><b>{p.author}</b> {p.text}</li> for p in posts]}
+        </ul>
+    </section>;
 }

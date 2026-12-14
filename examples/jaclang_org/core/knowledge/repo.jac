@@ -1,3 +1,5 @@
+"""A sparse checkout of the Jac repository's docs, skills and examples, at the release tag nearest the served version."""
+
 import os;
 import re;
 import json;

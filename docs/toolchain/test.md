@@ -60,6 +60,7 @@ neojac test <file.jac> -o <runner> [<option>...]
 | `-k <text>` | Run only the tests whose names contain `<text>`; a module with none is not built |
 | `-j <jobs>` | Run on this many processors, which the runners' builds, the tests and the builds a test starts share (default: one for each core, and no more runners building at once than memory has room for: [the memory a run has](#the-memory-a-run-has)). No more than `<jobs>` builds and tests run at once, and a build a test starts compiles on the processors nothing else is using ([the processors a run shares](#the-processors-a-run-shares)). A test is also told it has `<jobs>` processors ([`PYTHON_CPU_COUNT`](../reference/environment.md#set-by-neojac-for-what-it-runs)) |
 | `-o <runner>` | Build the one module's test runner, and do not run it |
+| `--explain` | With `-o`: say what the runner's build made and why, as `build --explain` does ([The store](store.md#what---explain-says)). A test run refuses it |
 | `--target <platform>` | Build the runners for another platform ([build](build.md#--target-building-for-another-platform)) |
 | `--place <directory>` | The place the runners are built for, which provides a plugin for each abstraction the project leaves open ([Plugins](../apps/plugins.md#the-place-a-program-is-built-for)) |
 | `--diagnostics <form>` | How diagnostics and test results are written on stderr: `human` (the default), or `json`, one record a line ([check](check.md#diagnostics-as-json)) |
@@ -139,7 +140,7 @@ Beside each runner are `<runner>.build.log`, what its build printed; `<runner>.t
 
 ### A test's own directory
 
-Tests of one module run at the same time, so a test that writes files writes them where no other test does: in the directory `NEOJAC_TEST_DIR` names. It is there when the test starts, it is the test's alone, and it is the same directory each run, under `<runner>.tests/` and named by the test's name, so what a test leaves there (a project it built, with that project's own build cache) is there the next time. `neojac test` empties nothing in it: a test that needs a directory empty makes it so. On Windows a tree that holds read-only files, as a git repository's objects are, is removed as [Files and directories](../library/files.md) shows. The directory of a test that is renamed or removed is deleted.
+Tests of one module run at the same time, so a test that writes files writes them where no other test does: in the directory `NEOJAC_TEST_DIR` names. It is there when the test starts, it is the test's alone, and it is the same directory each run, under `<runner>.tests/` and named by the test's name, so what a test leaves there (a project it built, with that project's own `.jac/`) is there the next time. `neojac test` empties nothing in it: a test that needs a directory empty makes it so. On Windows a tree that holds read-only files, as a git repository's objects are, is removed as [Files and directories](../library/files.md) shows. The directory of a test that is renamed or removed is deleted. Two runs of `neojac test` that take one module take turns on it, so that neither changes those directories under the other: the second says `neojac test: <module> waits for another run of its tests to end`, and runs when the first has ended.
 
 ```jac
 import os;
@@ -351,7 +352,7 @@ E   AssertionError: expected no cents
 2 passed, 1 failed
 ```
 
-This is how to build runners for a platform the tests cannot run on here, and to run a test under a debugger.
+This is how to build runners for a platform the tests cannot run on here, and to run a test under a debugger. With `--explain`, the build of the runner says what it made and took from the store, and why ([The store](store.md#what---explain-says)): `neojac test tests/prices.jac -o prices-tests --explain`. A test run, which builds its runners only to run them, refuses `--explain`.
 
 ## Exit statuses
 
@@ -519,6 +520,7 @@ backend/pyproject.toml: pytest tests
 | `[test] is not a table` | `test` is a key with a value, not a table |
 | `[test] exclude must be a list of strings` | `exclude` is not a list of strings |
 | `-j takes how many modules to build and run at once: -j 4` | `-j` without a positive number |
+| `--explain says what one runner's build made: name its module and the runner, -o <runner>` | `--explain` given to a test run, which builds its runners only to run them |
 | `<module>: the test runner failed to build` | The module, or its tests, has errors. They are shown above the line; `neojac check <module>` reports the same |
 | `neojac: its build was killed for memory (limit <size>)` | The run reached the memory it may use while the runner was building ([a build killed for memory](#a-build-killed-for-memory)). Run with the `-j` the line names, or give the run more memory |
 | `neojac: its build was ended by signal <n>` | Something killed the runner's build: the signal is all that is known |

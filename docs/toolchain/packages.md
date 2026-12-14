@@ -109,7 +109,7 @@ numpy = ">=2"
   one binding it makes is of its own browser space's `ui`, to a plugin neojac ships.
 - **A library may hold pages: browser spaces its own `archwire.jac` declares**, each served at the
   `base` its `jac.toml` gives it. Every app whose program loads a module of the library builds
-  them into the project's `.jac/build/` and carries them inside its program, as it carries the
+  them into the project's `.jac/build/<builder>/` and carries them inside its program, as it carries the
   library's code, and serves them; no app names them
   ([A package's browser spaces](../apps/archwire.md#a-packages-browser-spaces)). stdjac's sign-in
   pages are such a space.
@@ -269,7 +269,7 @@ grid 1.4.0: a library, found, in eco/jac/grid, which 'jacpm' installed
 cells: a package, missing, in eco/jac/cells
     the library 'grid' asks for version 0.3 or later, below 0.4.0: not met
 
-Interfaces: auth 4, bundler 1, files 2, jobs 1, limits 1, llm 1, mail 1, schedule 1, store 1, transport 2, ui 1
+Interfaces: auth 4, bundler 1, files 2, jobs 1, limits 1, llm 2, mail 1, schedule 1, store 1, transport 3, ui 1
 
 eco/jac/grid/jac.toml:7:1: error[E5161]: the package 'cells' is not installed as the library 'grid' asks, version 0.3 or later, below 0.4.0: nothing is at 'eco/jac/cells'
 ```
@@ -431,9 +431,9 @@ shop/
   ```
 
   `.jac/` is ignored as the project's own is.
-- **A JavaScript space is compiled there**, into `<directory>/.jac/build`, so that its modules
+- **A JavaScript space is compiled there**, into `<directory>/.jac/build/<builder>/`, so that its modules
   find the tree's packages and its `tsconfig.json` as any file of the tree does.
-- **`eco/` is not the project's source**: a file under it is in no layer of `archwire.jac`
+- **`eco/` is not the project's source**: a file under it is no module `archwire.jac` places
   ([Projects](projects.md#what-is-not-the-projects-source)). A tree anywhere else stands among
   the project's files, and its JavaScript and TypeScript are modules of the project.
 
@@ -826,11 +826,16 @@ Each ecosystem answers for its own:
 
 ### The archwire it writes
 
-Where the project has no `archwire.jac`, `absorb` writes one with a single layer,
-`layer all { *; }`: nothing of the project's layering is known yet. It then writes a wire for
-every import between the project's files, as each language's own engine reads them
-([Declared wires](../language/modules-wiring.md#declared-wires---)), which is what
+Where the project has no `archwire.jac`, `absorb` writes one with no `graph layers` block:
+nothing of the project's layering is known yet, so each module is a box of its own, at the top
+([A project with no layers](../language/modules-layers.md#a-project-with-no-layers)). It then
+writes a wire for every import between the project's files, as each language's own engine reads
+them ([Declared wires](../language/modules-wiring.md#declared-wires---)), which is what
 `neojac fmt --fix archwire.jac` does.
+
+A level holds 10 boxes at most, so a repository of more than 10 modules reports E2380 until its
+layers are drawn: `absorb` prints it among what still stands (below), and the layers that group
+the modules are yours to write ([Layers](../language/modules-layers.md)).
 
 It declares a space for each npm tree that is a program's
 ([A space of a tree](../apps/archwire.md#a-space-of-a-tree)), named for its package, in the
@@ -872,7 +877,7 @@ spamlib is a Python project (pyproject.toml) and a Rust package (Cargo.toml)
 
   jac.toml     [pypi."."]   pyproject.toml, as it stands
                [cargo."."]  Cargo.toml, as it stands
-  archwire.jac one layer, and a wire for every import between its files
+  archwire.jac each module a box at its top, and a wire for every import between its files
 
 open items
    1  setup.py: a program that builds this project: no manifest says what it compiles, or into which module
@@ -1017,7 +1022,7 @@ neojac writes these from jac.toml and jac.lock now, and git still tracks them
   ([A lock another tool wrote](#a-lock-another-tool-wrote)). One neojac does not read stays.
 - **The folder is no part of the project.** A manifest in it is no tree, a program in it is no
   source and has no wire, `neojac port` reads nothing there, and
-  [`neojac launch`](launch.md#launching-an-app) does not send it: the platform builds an
+  [`neojac publish`](publish.md#publishing-an-app) does not send it: the platform builds an
   extension module from its `[extensions]` table alone, so its `recorded` must name the
   platform's machines (E5172 otherwise).
 - **`--check` moves nothing** and lists what an absorb would move. `--json` has `replaced`, each

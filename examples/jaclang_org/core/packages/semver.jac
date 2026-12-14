@@ -1,3 +1,5 @@
+"""Semantic versions: parsing, ordering, and ranges (`^`, `~`, comparators) as sets of versions."""
+
 import re;
 
 glob VERSION_RE: re.Pattern = re.compile(

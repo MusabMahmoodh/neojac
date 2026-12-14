@@ -10,8 +10,8 @@ modules form each space, the host each space runs on, and which spaces each app 
 Nothing in a module's own source says any of it.
 
 `archwire.jac` sits at the project's root, beside `jac.toml`. Its other sections are
-`graph layers`, which groups the project's modules into the layers every archwire declares
-([Layers](../language/modules-layers.md)), and `graph import`, which declares which modules import
+`graph layers`, which places the project's modules, each by its name as a box of its own or in a
+named layer ([Layers](../language/modules-layers.md)), and `graph import`, which declares which modules import
 which and what each wire carries: see [Wiring modules](../language/modules-wiring.md)
 (`neojac docs language/modules-wiring`). A `graph spaces` block anywhere else is E2088.
 
@@ -36,12 +36,18 @@ not named with one (E0013); a module is listed by its name whatever the word.
 In a space, `entry` is the entry clause only when a module path follows it: `entry;`
 and `entry | ui;` list a module named `entry`, as any other name is listed.
 
-A complete block, below the `graph layers` block its archwire declares:
+A complete block, below a `graph layers` block:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
 graph layers {
-    layer all { *; }
+    """The site: where its page starts, its pages and the components they share."""
+    layer site { web | pages.* | ui.*; }
+
+    """The reports, which run on CPython."""
+    layer reporting { reports.*; }
+
+    core.orders | core.stock | cli;
 }
 
 graph spaces {
@@ -227,23 +233,26 @@ An `entry` decides what the program does when it starts:
 ### A space whose entry is in a subdirectory
 
 `entry` takes a dotted name as a pattern does: `entry tool.show;` is `tool/show.jac`. The same
-names and `pkg.*` patterns say which modules a layer of `graph layers` holds, and which module a
-wire of `graph import` joins. A to-do project with its server in `todos.jac`, its pages under
-`pages/`, a command-line client in `tool/show.jac`, and the type `Item` in `model.jac`, which no
-space holds:
+names and `pkg.*` patterns say which modules `graph layers` places, and which module a wire of
+`graph import` joins. A to-do project with its server in `todos.jac`, its pages under
+`pages/` and the site's entry in `web.jac`, a command-line client in `tool/show.jac`, and the type
+`Item` in `model.jac`, which no space holds:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
 graph layers {
-    layer shared { model; }
-    layer service { todos; }
-    layer pages { pages.*; }
+    model | todos;
+
+    """The site: where its page starts, and its pages."""
+    layer pages { web | pages.*; }
+
+    """The command-line client."""
     layer tool { tool.*; }
 }
 
 graph spaces {
     space api: native { todos; }
-    space site: browser { pages.*; }
+    space site: browser { entry web; pages.*; }
     space cli: native { entry tool.show; }
 
     app api { run api; serve site; }
@@ -251,8 +260,8 @@ graph spaces {
 }
 
 graph import {
-    edge Shared: shared --> service | pages | tool;
-    edge Calls: service --> pages | tool;
+    edge Shared: model --> pages | tool;
+    edge Calls: todos --> pages | tool;
 
     model ++> todos | pages.index | tool.show { Item }
     todos ++> pages.index { add_item, list_items, mark_done }
@@ -370,11 +379,6 @@ way.
 
 <!-- example: not checked: an archwire is one file of a library, beside its jac.toml -->
 ```jac
-graph layers {
-    layer tools { greet; }
-    layer pages { look_main | pages.*; }
-}
-
 graph spaces {
     space look: browser { entry look_main; pages.*; }
 }
@@ -403,7 +407,7 @@ Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'sel
   page routes, with the headers the library gave it, as a project's own space is served
   ([Pages](pages.md)). An app with no browser space of its own serves them too.
 - **They are built into the depending project, and travel inside its program.** The space is
-  compiled to JavaScript under the project's `.jac/build/<app>/@held/<library>.<space>/`, never
+  compiled to JavaScript under the project's `.jac/build/<builder>/<app>/@held/<library>.<space>/`, never
   in the library's directory (stdjac is in a read-only install), and its files are linked into
   the program that loads the library, as the project's own pages are: an app that was one file
   stays one file ([Building an app](building.md#what-the-artifact-holds)).
@@ -429,10 +433,6 @@ into apps.
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space orders: native { core.orders; }
     space stock: native { core.stock; }

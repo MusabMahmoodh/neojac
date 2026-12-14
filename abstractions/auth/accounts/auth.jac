@@ -1,3 +1,5 @@
+"""`auth` as accountbook's accounts and sessions, over a book kept in a SQLite file of the app's data directory."""
+
 import os;
 import secrets;
 import threading;

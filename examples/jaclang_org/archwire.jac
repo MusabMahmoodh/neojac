@@ -1,10 +1,19 @@
 graph layers {
-    layer cli { cli; }
+    cli;
+
+    """Everything below the entries: the site's components, JacYac, ninjaclaw, docs, packages, the game, the servers' code."""
     layer core { core.*; }
+
+    """The UI demo's entries, a browser space for each UI library it is rendered with."""
     layer demos { demos.*; }
+
+    """The phone app's entry, the root of JacYac's mobile client."""
     layer mobile { mobile.*; }
+
+    """The site's routes: a module for each address, each drawing a component of core."""
     layer pages { pages.*; }
-    layer apart { web; }
+
+    web;
 }
 
 graph spaces {

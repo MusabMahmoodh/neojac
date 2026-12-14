@@ -1,3 +1,5 @@
+"""The bottom tab bar: Home, Explore, Channels, ninjaclaw and Profile, the active one highlighted."""
+
 import from "@jac/mobui" { View, Text, Pressable }
 
 obj Tab {

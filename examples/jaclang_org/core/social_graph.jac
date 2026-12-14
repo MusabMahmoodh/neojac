@@ -1,3 +1,5 @@
+"""JacYac's social graph: profiles, follows, posts, channels, likes and comments as walkers, and ninjaclaw's help desk."""
+
 import re;
 import datetime;
 import os;

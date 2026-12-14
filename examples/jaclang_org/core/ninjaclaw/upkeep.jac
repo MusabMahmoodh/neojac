@@ -1,3 +1,5 @@
+"""The one background chore at a time, with its progress, and the sweep that verifies tutorials again on a new release."""
+
 import threading;
 import from uuid { uuid4 }
 

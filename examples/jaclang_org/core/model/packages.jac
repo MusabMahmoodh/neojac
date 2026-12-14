@@ -1,3 +1,5 @@
+"""The packages pages' data: a package's summary, its versions, its API modules with their members, and its README."""
+
 obj ApiParam {
     has name: str = "",
         kind: str = "normal",

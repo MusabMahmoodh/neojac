@@ -1,3 +1,5 @@
+"""The `llm` contract: `Model`, which answers a `ModelRequest` of messages and tools with a stream of `ByEvent`s."""
+
 import from common.contract { Host }
 
 enum Effort {
@@ -45,7 +47,8 @@ obj ModelRequest {
         max_tokens: int = 4000,
         effort: Effort = Effort.DEFAULT,
         answer_now: bool = False,
-        live: bool = False;
+        live: bool = False,
+        model: str = "";
 }
 
 enum Stop {

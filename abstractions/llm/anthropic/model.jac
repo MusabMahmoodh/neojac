@@ -1,3 +1,5 @@
+"""An `llm` model behind Anthropic's Messages API: its answer streamed as events, with its usage and its cost."""
+
 import base64;
 import json;
 import time;

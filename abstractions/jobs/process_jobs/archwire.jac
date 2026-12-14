@@ -1,3 +1,3 @@
 graph layers {
-    layer jobs { jobs; }
+    jobs;
 }

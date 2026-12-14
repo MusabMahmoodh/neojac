@@ -1,3 +1,5 @@
+"""Select parts over Radix's: the trigger, the popup list with scroll buttons, groups, labels, ticked items."""
+
 import from "radix-ui" { Select as SelectPrimitive }
 
 import from "@hugeicons/react" { HugeiconsIcon }

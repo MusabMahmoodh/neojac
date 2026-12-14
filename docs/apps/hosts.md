@@ -37,17 +37,14 @@ Several native spaces in one app are one program, and the calls between them are
 
 ### An app's program
 
-`serve` and `show` are imported from `stdjac`. A program that never calls either is an ordinary
-run of a program: it opens none of the app's data, listens on no address and writes nothing.
+`serve`, `stop_serving` and `show` are imported from `stdjac`. A program that never calls
+`serve` or `show` is an ordinary run of a program: it opens none of the app's data, listens on no
+address and writes nothing.
 
 `archwire.jac`:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space tool: native { entry tool; svc; }
     space site: browser { entry web; pages.*; }
@@ -60,6 +57,8 @@ graph spaces {
 
 <!-- example: not checked: it is one module of an app's program -->
 ```jac
+"""Where the tool starts: it prints the count of notes, serves the app, or shows its page in a window."""
+
 import sys;
 import from stdjac { serve, show }
 
@@ -80,8 +79,9 @@ functions of `svc`) and its page, and says where; `tool window` shows the page i
 
 | Call | Does | Returns |
 |---|---|---|
-| `serve(at: str = "", listening: Callable[[str], None] \| None = None)` | Serves the app as an app with no `entry` serves: its spaces' endpoints, its routes, its pages, signing in, its scheduled functions ([Serving a space](server.md)). `at` is where it listens, a host and a port (`127.0.0.1:0` for a free port); with none, the app's own address, `JAC_<APP>_LISTEN`, else `127.0.0.1:8000`. Under `neojac dev`, where `neojac dev` says, whatever `at` is | Never: the program serves until it is stopped. `listening` is called with the address it listens at, its port chosen (`127.0.0.1:52711`), once it listens and before it answers a call |
-| `show(path: str = "")` | Shows the app's page in a window ([Desktop apps](#desktop-apps)), served by a second run of the program, its server, which ends with it. `path` is the page's path from `/`, which may carry a query and a `#fragment`; with none, the page of the browser space the app runs, else of the first it serves | When the window is closed, its server ended |
+| `serve(at: str = "", listening: Callable[[str], None] \| None = None)` | Serves the app as an app with no `entry` serves: its spaces' endpoints, its routes, its pages, signing in, its scheduled functions ([Serving a space](server.md)). `at` is where it listens, a host and a port (`127.0.0.1:0` for a free port); with none, the app's own address, `JAC_<APP>_LISTEN`, else `127.0.0.1:8000`. Under `neojac dev`, where `neojac dev` says, whatever `at` is. In the run that serves a window, where the window's is, whatever `at` is (below) | Once `stop_serving()` is called and the calls being answered are answered; until then the program serves. `listening` is called with the address it listens at, its port chosen (`127.0.0.1:52711`), once it listens and before it answers a call; with no `listening`, the program prints `listening on http://<address>/` there |
+| `stop_serving()` | Ends the serving: the app stops taking calls, and gives each call it is answering up to 10 seconds to be answered. It may be called from anywhere in the program: an endpoint, a scheduled function, another thread | At once. `RuntimeError` where nothing serves |
+| `show(path: str = "", args: list[str] \| None = None)` | Shows the app's page in a window ([Desktop apps](#desktop-apps)), served by a second run of the program, its server, with `args` for its arguments, else the window's own. `path` is the page's path from `/`, which may carry a query and a `#fragment`; with none, the page of the browser space the app runs, else of the first it serves | When the window is closed, its server ended |
 
 - **When it cannot.** `serve()` that cannot listen at its address, or cannot open the app's data,
   says why and ends the program with status 1, as an app with no `entry` does. `show()` where no
@@ -92,14 +92,24 @@ functions of `svc`) and its page, and says where; `tool window` shows the page i
   of their own for as long as the program runs ([An app's data](data.md)). Signing in is the
   project's `auth` plugin's, which `serve()` opens; the standard `accounts` keeps its accounts in
   the app's data directory. An app whose graph is kept has no `entry`.
-- **The server is the program again.** `show()` starts the program a second time, with the same
-  arguments, as its window's server; that run does not run the entry's code, so what the code did
-  before `show()` is not the server's. The cpython and node spaces the app runs start in both.
+- **The server is the program again.** `show()` starts the program a second time as its window's
+  server, with the arguments `show()` was given, else with the window's own. That run is an
+  ordinary run of the program: its entry's code runs, and what the code does before it comes to
+  `show()` it does in both processes, the window's and the server's. Where the server's run comes
+  to `show()` or to `serve()`, that call serves the window: on loopback, at a port the system
+  picks, whatever `serve()`'s `at` is, telling `listening` the address as it tells it anywhere.
+  It ends when the window's process does, and its code after that call does not run. A server's
+  run that ends without coming to either is a server that ended before it listened. The cpython
+  and node spaces the app runs start in both processes.
+- **What comes after serving.** When `stop_serving()` ends it, `serve()`, or a `show()` that serves
+  a window, returns to its caller, and the program goes on and ends as its code says, with the
+  status its code gives. In a window's server, the window ends when the server does
+  ([Desktop apps](#desktop-apps)).
 - **Once.** A program serves once and shows its window once: a second `serve()` or `show()` raises
-  `RuntimeError`, as does either in a program that is no app's.
+  `RuntimeError`, after serving has ended too, as does either in a program that is no app's.
 - **An app that imports `show` and has no page to show** is E2356.
-- `show` is a native space's; in a cpython space it is E5090, as `serve` and `show` are in a node
-  or wasm space.
+- `show` is a native space's; in a cpython space it is E5090, as `serve`, `stop_serving` and
+  `show` are in a node or wasm space.
 
 ## bare
 
@@ -130,12 +140,6 @@ A page loads a library and calls its functions as it calls any other space's, wi
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer service { svc; }
-    layer calc { calc; }
-    layer pages { web | pages.*; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { entry web; pages.*; }
@@ -145,8 +149,6 @@ graph spaces {
 }
 
 graph import {
-    edge Calls: calc --> pages;
-
     calc ++> pages.sum { add }
 }
 ```
@@ -154,6 +156,8 @@ graph import {
 `calc.jac`:
 
 ```jac
+"""The arithmetic the page calls, run in the browser as WebAssembly."""
+
 def:pub add(a: int, b: int) -> int {
     return a + b;
 }
@@ -163,6 +167,8 @@ def:pub add(a: int, b: int) -> int {
 
 <!-- example: not checked: a page is a module of a browser space, with JSX and a crossing -->
 ```jac
+"""The page of a sum: the two numbers its URL gives, and their total."""
+
 def:pub page(a: str, b: str) -> JsxPage {
     has total: int = 0;
 
@@ -282,10 +288,6 @@ page:
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer game { main; }
-}
-
 graph spaces {
     space desktop: native { entry main; }
     space web: wasm { entry main; }
@@ -299,6 +301,8 @@ graph spaces {
 
 <!-- example: not checked: it opens a window -->
 ```jac
+"""The game's loop: a line of text drawn each frame until the window is closed."""
+
 import from raylib {
     BeginDrawing,
     ClearBackground,
@@ -382,6 +386,8 @@ graph spaces {
 
 <!-- example: not checked: a module of a browser space, in an app that serves a wasm space -->
 ```jac
+"""The game's page: the canvas the program runs on, and what it says when the program ends."""
+
 import from "@jac/runtime" { mount }
 import from "@jac/wasm_host" { canvas_host, program_files, run_program }
 
@@ -432,14 +438,28 @@ with entry {
 |---|---|
 | `InitWindow(width, height, title)` | The canvas, `width` by `height` pixels. The page neojac makes scales it to fit, keeping its shape |
 | `FLAG_WINDOW_RESIZABLE` | The canvas is as large as the page lays it out, and `IsWindowResized` says when that changes |
+| `FLAG_WINDOW_HIGHDPI` | The canvas is drawn at the display's pixels, as many to each of the page's as the browser's device pixel ratio, and shown at the window's size. The window's size (`GetScreenWidth`), the pointer and the touches are in the page's pixels, `GetRenderWidth` is the canvas's, and `GetWindowScaleDPI` is the ratio, which follows the page as it is zoomed or moved to another screen: `IsWindowResized` says when it changes. A page in fullscreen keeps it, where a desktop's fullscreen drops it. Without the flag the canvas is the window's pixels, and `GetWindowScaleDPI` is 1 |
 | `SetWindowSize` | Resizes a canvas that is not resizable |
 | Keys, the pointer, its buttons and the wheel | The canvas's, while it has the focus: a click gives it |
-| `DisableCursor` | The pointer is captured at the user's next click, and let go by Escape |
+| Touches: `GetTouchPointCount`, `GetTouchPosition`, `GetTouchPointId`, and the gestures | The canvas's, and the page neither scrolls nor zooms under them. The first touch is also the pointer, with its left button down, as on raylib's Android, and the pointer is a touch to the gestures, as on a desktop |
+| `SetMouseCursor`, `HideCursor`, `ShowCursor` | The canvas's pointer, each of raylib's shapes as its CSS cursor |
+| `DisableCursor` | The pointer is hidden, captured at the user's next click, and let go by Escape |
 | `ToggleFullscreen` | The canvas fills the screen, where the browser allows it: soon after a key or a click |
 | `SetTargetFPS` | The program waits out the rest of each frame's time. With none, a frame is the display's |
 | Sound | The page's audio output, which a browser starts at the user's first key or click |
-| Files | The host's `files` |
-| The clipboard, gamepads, monitors, the window's place, icon and opacity | Not there: each answers as a window with none does |
+| Files | The host's `files`, in the page's memory: what the program writes is there until the page is loaded again, and is kept nowhere else |
+| `SetClipboardText`, `GetClipboardText` | The browser's clipboard, which the program waits for. A browser writes it for a page that has the focus, and reads it for one whose user allows it, asking them first where they have not said; the program waits for their answer. Where the browser refuses, the log says why, and `GetClipboardText` answers `NULL` (`None`), as a window that finds no text does |
+| `OpenURL` | A tab or window of its own, where the browser allows it: soon after a key or a click. A URL with a `'` in it, as on a desktop, and one that is a script (`javascript:`) are not opened; the log says so, and says where the browser opened nothing |
+| `IsFileDropped`, `LoadDroppedFiles` | Files and folders dropped on the canvas, put in the host's `files` under `/dropped/<n>/`, a directory for each drop, where the program reads them at the paths it is given |
+| `GetKeyName` | The name the browser's map of the keyboard's layout gives the key (`navigator.keyboard`: Chrome and Edge have one), read as the window opens and when the page is given the focus again. In a browser that has none, Firefox and Safari, `""` |
+| Gamepads | The browser's, up to four: `IsGamepadAvailable`, the buttons, the sticks and the triggers answer for each, by raylib's own names where the browser knows the gamepad's layout (its `standard` mapping), and by the gamepad's own numbering where it does not. `GetGamepadName` is the name the browser gives. `SetGamepadVibration` shakes one that can be shaken |
+| Monitors, the window's place, icon and opacity | Not there: each answers as a window with none does |
+
+A browser shows a page a gamepad only once its user has pressed a button of it, so
+`IsGamepadAvailable` is false until then. A page shown in a frame of another site has the
+gamepads, the clipboard and the map of the keyboard's layout where the frame allows them
+(`allow="clipboard-read; clipboard-write; keyboard-map; gamepad"`), as the App card of
+[`neojac code`](../toolchain/code.md) does.
 
 ## node
 
@@ -451,6 +471,8 @@ modules and the project's npm packages:
 
 <!-- example: not checked: a module of a node space, with npm imports -->
 ```jac
+"""A greeting, and the platform the server runs on."""
+
 import from "node:path" { join }
 import from "node:os" { platform }
 
@@ -593,10 +615,6 @@ directory):
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space api: native { front; }
     space ml: cpython { model; }
@@ -661,7 +679,9 @@ def:pub app -> JsxElement {
   space carries its own), but `root`, a connect, a `spawn`, an edge reference and a walker's
   `report` or `visit` are each E1540 (`a connect needs a graph, which a hermes space does not
   provide`). The graph is the spaces' it calls.
-- Its `sys.platform` is the device's, as Python names it: `android` or `ios`.
+- Its `sys.platform` is the device's, as Python names it: `android` or `ios`. It is `web` where
+  the app is shown as a page, which Expo's dev server does for a browser
+  ([UI plugins and bundlers](ui-bindings.md#expo)).
 - The app calls each space it reaches directly, at the URL `[apps.<app>.remote]` gives it, baked
   into the bundle. A signed-in session's token lasts as long as the app's process.
 - A stream it calls is read with `async for`, as in a browser. React Native's `fetch` gives no
@@ -677,10 +697,6 @@ An app that **runs** a browser space is a desktop app: the space in a window of 
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { entry web; pages.*; }
@@ -703,8 +719,8 @@ height = 600
 
 - Its program is `show()` ([An app's program](#an-apps-program)). The process that was started
   is the window: the one the Dock and the taskbar hold. Before it shows the window it starts the
-  program again as its server, which serves the space's bundle on a loopback port only the two
-  know. The pages' calls go through that port to the spaces the app reaches, as a served app
+  program again as its server, with the same arguments, which serves the space's bundle on a
+  loopback port only the two know. The pages' calls go through that port to the spaces the app reaches, as a served app
   forwards them ([Crossings](crossings.md)). An app that runs no native space signs its user in
   with the first space it reaches.
 - The app ends when its window closes, with status 0, and its server with it. The server ends
@@ -722,7 +738,7 @@ height = 600
 
 | Key | Default |
 |---|---|
-| `title` | The app's name |
+| `title` | The app's name. The window has it until its page has a title of its own (`<title>`, `document.title`), and the page's from then on |
 | `width`, `height` | 1280, 860 |
 | `min_width`, `min_height` | 640, 480 |
 
@@ -749,10 +765,6 @@ the archwire, and `profiles` in `jac.toml` puts them in one artifact
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { entry web; pages.*; }

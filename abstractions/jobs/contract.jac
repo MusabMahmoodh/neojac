@@ -1,3 +1,5 @@
+"""The `jobs` contract: `Jobs`, which starts a job apart and reads its `JobState`, over a `JobsHost` that runs it."""
+
 import from common.contract { Host }
 
 obj JobState {

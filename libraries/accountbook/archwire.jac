@@ -1,3 +1,3 @@
 graph layers {
-    layer accountbook { *; }
+    __init__;
 }

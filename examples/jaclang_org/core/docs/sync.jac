@@ -1,3 +1,5 @@
+"""The docs graph kept in step with the bundled docs tree on a timer: a version built and ingested, old ones retired."""
+
 import logging;
 import os;
 import re;

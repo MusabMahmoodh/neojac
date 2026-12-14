@@ -1,3 +1,5 @@
+"""The sign-in screen: the welcome, the sign-in button, and the error a sign-in gave."""
+
 import from "@jac/mobui" {
     View,
     Text,

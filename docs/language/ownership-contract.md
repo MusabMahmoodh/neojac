@@ -35,6 +35,8 @@ Every diagnostic of the contract says what enforced it:
 
 <!-- example: not checked: needs a project whose jac.toml selects the nogc profile -->
 ```jac
+"""Owners dropped at their last use, and lists lent and filled without a reference count."""
+
 obj Res {
     has tag: int = 0;
 
@@ -130,6 +132,8 @@ local name (`total(nums)`).
 
 <!-- example: not checked: needs a project whose jac.toml selects the nogc profile -->
 ```jac
+"""One declaration of each kind the nogc contract refuses."""
+
 glob cache: list[int] = [];
 
 def takes_list(xs: list[int]) -> int {
@@ -185,6 +189,8 @@ the default `managed` profile:
 
 <!-- example: not checked: needs a project of two modules and a jac.toml with an enforce pattern -->
 ```jac
+"""Lists that cross into a counted module, and one sealed into a global."""
+
 import from loose { consume }
 
 glob cache: list[list[int]] = [];

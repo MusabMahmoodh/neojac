@@ -119,6 +119,7 @@ True
 | A lambda of one simple statement | Stays on one line when it fits |
 | A `match` or `switch` case | Its statements on indented lines under it |
 | JSX text | Kept as written |
+| What `archwire.jac`'s `graph layers` block and a layer hold | In the order written. Modules that follow each other are one line, `core.host \| core.posix;`, set apart from a layer beside them by a blank line, and each layer inside a layer is set apart from what is beside it. A layer's or an edge rule's docstring stands on the line before it |
 
 ### A string that runs past the line
 
@@ -229,7 +230,7 @@ neojac fmt --check .
 `--fix` rewrites what has a mechanical fix, then formats:
 
 - every old spelling the language rejects (`def f()` with empty parentheses, `def __init__`, `@staticmethod`, a stray `;`, and the rest), always;
-- each lint rule the file's project keeps that has a fix: a comment or a docstring is deleted, and a body moves into its module's impl annex. Where the project's `jac.toml` says `notes = true` under `[fmt]`, what each comment and docstring said moves into the module's notes annex, `notes/<module>.md`, under the declaration it is about ([Lint rules](lint.md#the-notes-annex));
+- each lint rule the file's project keeps that has a fix: a comment or a docstring is deleted, but the docstring a module's declaration file opens with, and a body moves into its module's impl annex. Where the project's `jac.toml` says `notes = true` under `[fmt]`, what each comment and docstring said moves into the module's notes annex, `notes/<module>.md`, under the declaration it is about ([Lint rules](lint.md#the-notes-annex));
 - in an `archwire.jac`, the [declared wires](../language/modules-wiring.md#declared-wires---) of the project's files in other languages, mended to what each file's source writes as its own language reads it: a wire is written for an import no wire declares (E1575), and a wire or a name of one that no source writes is removed (E1147). It changes no `++>` wire and no source file. To read what each file imports, the mends stand the project up as `jac.toml` says (a C module's `cmodule.toml`, a crate's `Cargo.toml`, an npm tree's `package.json`, their locks and ignore lines), and put each such file back as it was when they are done.
 
 A format writes nothing but the Jac files it formats, the `archwire.jac` it mends and, under `notes = true`, the notes annexes `--fix` moves comments and docstrings into: no manifest, lock or ignore file of the project is left changed by it.

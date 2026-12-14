@@ -1,3 +1,5 @@
+"""The site's footer: the logo and tagline, link columns for the language, the community and research, and the license."""
+
 import from "@jac/runtime" { Link }
 
 glob _COLS: list[dict[str, any]] = [

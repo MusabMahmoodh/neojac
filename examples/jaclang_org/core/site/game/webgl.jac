@@ -1,3 +1,5 @@
+"""raylib's calls answered in the browser by WebGL: matrix stacks, batched vertices, a shader, keyboard and mouse input."""
+
 import math;
 
 obj:pub WebGLHost {
