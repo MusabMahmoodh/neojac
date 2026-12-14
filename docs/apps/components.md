@@ -218,14 +218,20 @@ def:pub page -> JsxPage {
 
 - **Its initial value** is evaluated the first time the component is shown.
 - **Assigning it** (`items = ...`) changes it, and the component shows the new value.
+- **A read after an assignment gives what was assigned**, in the function or the entry effect
+  that assigned it and in whatever runs after it, before the component has shown again too:
+  after `count = count + 1;` a handler's `print(count);` prints the new count,
+  `ok = await signed_in(); if ok { ... }` tests what was awaited, and
+  `for x in picked { items = items + [x]; }` adds every `x`.
 - **Changing it in place** (`items.append(x)`, `d[k] = v`, `obj.field = v`) is E1217: nothing sees
   such a change. Assign a new value instead: `items = items + [x]`.
 - **It belongs at the top of the body.** `has` inside an `if`, a loop or another block is E1215.
 - A function made in the component (a `lambda`, or a `def` in its body or in one of its effects)
-  sees the state of the time the component was last shown, whenever it is called: an event
-  handler (`lambda { ... }`, or a function of the component passed as `onClick={f}`), and a
-  callback an effect handed to a timer long before. An `async def` in the component may be a
-  handler; what it assigns after an `await` is shown when it assigns it.
+  sees the state as it is when it reads it, whenever it is called: what the component last
+  showed, or what has been assigned since. That holds for an event handler (`lambda { ... }`, or
+  a function of the component passed as `onClick={f}`), and for a callback an effect handed to a
+  timer long before. An `async def` in the component may be a handler; what it assigns after an
+  `await` is shown when it assigns it, and what it reads after one is the state as it is then.
 
 ## Derived values
 
@@ -238,6 +244,11 @@ how many times it runs. So the only statements its body may hold are:
 - calls of hooks (below), and calls of functions of the packages its `ui` plugin owns.
 
 Any other statement, `print("rendering");` for one, is E1216: move it into an effect.
+
+A function that assigns state and then reads a local derived from it does not read the same
+value under every `ui` plugin: under a rerender plugin the local is still the one for the state
+the component last showed, and under a fine-grained one it is the one for the state as it is.
+After `count = count + 1;` in a function, write `count * 2`, not `doubled`.
 
 ## Effects
 
@@ -254,7 +265,7 @@ while it is being worked out.
 
 The list says what the effect depends on, and must name every piece of state the effect's body
 reads: an effect reading state its list leaves out is E1225. A function the effect makes
-(a timer's callback) is not its body: it reads the state as last shown when it is called, and
+(a timer's callback) is not its body: it reads the state as it is when it is called, and
 what it reads is not listed.
 
 <!-- example: not checked: a component is a module of a browser space, with JSX -->
@@ -281,11 +292,14 @@ start 1
 stop 1
 ```
 
-An exit sees the values it had when its entry last ran.
+An exit sees what its list names as it was when its entry last ran, and any other state as it is
+when the exit runs: `can with exit { save(draft); }` saves the draft as it is when the component
+is removed.
 
-An effect's own body reads the state the component showed when the effect ran. A function the
-effect makes is called later, and reads the state as last shown then, so a timer started once
-counts on, under every `ui` plugin:
+An entry effect's own body reads the state as it is at each read: the state the component showed
+when the effect ran, what the effect has assigned since, and after an `await` whatever the state
+is by then. A function the effect makes is called later, and reads the state as it is then, so a
+timer started once counts on, under every `ui` plugin:
 
 <!-- example: not checked: a component is a module of a browser space, with JSX -->
 ```jac

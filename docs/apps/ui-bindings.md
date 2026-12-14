@@ -44,7 +44,8 @@ The standard plugin, which a space has when `jac.toml` names none, is its host's
 | A component's body | Runs each time the component is shown again | Runs once; what reads state updates itself |
 | `has x: T = v;` | The library's state function (`useState`) | Its signal (`createSignal`) |
 | `has r: Ref[T] = Ref(v);` | Its ref function (`useRef`) | A plain value |
-| State read in a function made in the component | The state as last shown, kept in a ref (`useRef`) that each run fills | The signal, read where it is used |
+| State read in a function made in the component, or in an effect | The state as last shown or assigned, kept in a ref (`useRef`) that each run fills and each assignment writes | The signal, read where it is used |
+| State an exit's list names, read in the exit | The value of the run that set the effect up | The value read when the effect was set up |
 | A derived local | Computed again each time | A memo (`createMemo`) |
 | `can with [a] entry` | Its effect function, with `[a]` as its dependencies | An effect that reads exactly `a` (`createEffect` and `untrack`) |
 | `can with exit` | The effect's cleanup | `onCleanup` |
