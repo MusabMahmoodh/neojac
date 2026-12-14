@@ -441,12 +441,23 @@ opens [the welcome](#the-welcome-no-project) and no project.
 
 ## The picture and the code
 
-- **A click on a layer or a module opens it.** The line of crumbs at the top left of the picture,
-  under its bar, says where it is, and each part of that line goes back.
+- **A click on a box chooses it, and a double click opens it.** A box that is chosen is outlined,
+  and the picture marks what it is wired to, as it does while the pointer rests on a box. A layer
+  that is chosen says what it is for in a card at the picture's upper left: its kind, its name,
+  its summary and the rest of its docstring, with **Open** for what a double click does and `×` to
+  choose nothing. A module that is chosen shows its code, as below, and has no
+  card. Escape, or a click on the picture's background, chooses nothing. The address keeps what is
+  chosen (`chosen=layer%3Acore`).
+  - **A double click on a layer or a module opens it:** the picture becomes the picture of what
+    it holds. The line of crumbs at the top left of the picture, under its bar, says where it is,
+    and each part of that line goes back.
+  - **From the keyboard,** Enter on a box opens it, or chooses it where it does not open, and
+    Space chooses it.
 - **The picture's bar**, above the crumbs, holds what the picture shows: **Layers** and
   **Spaces**, the profile, **Words** and **Holds**, **Trace**, **Weights** and **Changes**. The
-  cards Trace and Weights open, and the card of an opened layer, stand at the picture's upper
-  left under it, and the picture is fitted again beside them.
+  cards Trace and Weights open, and the card of a layer that is opened or chosen, stand at the
+  picture's upper left under it, and the picture is fitted again beside them where the window has
+  the room.
 - **The picture is a canvas.** A drag moves it, and so do the wheel and two fingers on a trackpad;
   a pinch, or the wheel with Ctrl or Cmd held, zooms where the pointer is. At the lower right,
   `−` and `+` zoom, the percentage fits the picture so that it reads (a tall one to its width),
@@ -485,8 +496,8 @@ opens [the welcome](#the-welcome-no-project) and no project.
   what it holds under **Holds**.
 - **A layer opened says what it is for**: where it has a docstring, a card holds its name, its
   summary and the rest of the docstring as Markdown, which **Less** folds and **More** opens
-  again.
-- **Trace** follows the wires from a box. Pressed, a click on a box traces it in place of opening
+  again. A layer that is chosen takes the card's place until nothing is chosen.
+- **Trace** follows the wires from a box. Pressed, a click on a box traces it in place of choosing
   it, and a click with Shift held does so whether Trace is pressed or not.
   - **One box:** what it provides to, or with **Takes from** what it takes from, directly or
     through others. The card lists each box reached, with how many arrows away it is and, for a
@@ -519,12 +530,13 @@ opens [the welcome](#the-welcome-no-project) and no project.
     or changed shows its wire in `archwire.jac`.
 
   `neojac code --diff` opens the page with it on.
-- **A module opened shows its code on the picture.** The module's file is a card over the
-  picture's lower right, half the picture's height, and the picture is fitted again in the room
-  beside it; the card's left edge drags to make it wider or narrower. A layer and the spaces show none. The `×` at its right
-  puts the code away; while it is away, **Code** at the lower right of the picture brings it
-  back. In a narrow window the card lies across the foot of the picture. The browser's Back
-  returns to what was shown before.
+- **A module chosen or opened shows its code on the picture.**
+  The module's file is a card over the picture's lower right, half the picture's height, and the
+  picture is fitted again in the room beside it; the card's left edge drags to make it wider or
+  narrower. A layer and the spaces show none. The `×` at its right puts the code away, and it
+  stays away while the picture shows the same place; a double click on the module's box, or a
+  click on another module's, shows code again. In a narrow window the card lies across the foot
+  of the picture. The browser's Back returns to what was shown before.
 - **A name in the code is what the language server says of it.** Resting on a name shows what it
   is. A click marks its other uses in the file; a click with Ctrl or Cmd held, or a double click, goes to its
   definition, and from there to its declaration: on a function whose body is in an impl annex, it
@@ -546,11 +558,46 @@ checked, which the code view says while it lasts (`checking main.jac...`). The s
 the project's other programs in the background, as it does for an editor. A file that is not Jac
 is shown as it is, with no answers. Only files of the project and of neojac's runtime are shown.
 
+## Code, Swarm and Docs
+
+Three buttons at the right of the top bar say what the page shows, and the one pressed is what it
+shows now:
+
+| Button | Shows |
+|---|---|
+| **Code** | The picture with its code, and one session's conversation beside it. It is what the page opens on |
+| **Swarm** | [The swarm](#the-swarm): the sessions' conversations side by side, in place of both |
+| **Docs** | [The docs](#the-docs), in place of the picture |
+
+## The swarm
+
+**Swarm** shows conversations side by side as tiles, over the picture and the one conversation
+beside it. The pane that lists the sessions stays where it is. The address keeps it
+(`stage=swarm`).
+
+- **Each open session is a tile:** its whole conversation, with its own form, answers and
+  buttons, as it is beside the picture. Every tile goes on by itself, so several agents are
+  asked, answered and read at once.
+- **The other tiles are new sessions that have not begun.** One is no session, and is listed
+  nowhere, until something is asked in it; what is asked there begins a session in that tile,
+  which the pane then lists with the others. There is always one to begin in.
+- **The tiles fill the page,** up to four across and two down by the room there is, and scroll
+  when the sessions are more.
+- **A tile's head names its session,** and holds two buttons: one puts an idle session away, as
+  its row in the pane does, and the other shows that conversation beside the code.
+- **A click on a session in the pane goes to its tile,** opening the session again if it was put
+  away.
+- **Code shows the picture again,** with the conversation of the tile used last beside it. So do
+  **Review** and a file an agent names in a tile: they are shown on the picture, with that tile's
+  conversation.
+- **The picture follows no agent while the swarm is shown.** It follows the session beside it
+  again once the page shows the code.
+
 ## The docs
 
 **Docs** in the top bar shows neojac's documentation, the pages [`neojac docs`](docs.md) prints,
-in place of the picture. The sessions and the conversation stay where they are, so a page can be
-read beside what an agent says.
+in place of the picture, or of the swarm. The sessions and the conversation stay where they are,
+so a page can be read beside what an agent says.
 
 - **The map is at the left**, by the documentation's sections, with the page being read marked, and
   the page beside it, set for reading. Its Jac is colored by neojac's own lexer, as the code is.
