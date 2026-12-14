@@ -5,6 +5,10 @@ node Item {
         share: float = 0.0;
 }
 
+node Label {
+    has text: str;
+}
+
 node Bag {
     has parts: list[int] = [];
 }
@@ -109,6 +113,7 @@ def opened {
     if _store is None {
         keep_node[Item]("Item");
         keep_node[Bag]("Bag");
+        keep_node[Label]("Label");
         keep_edge[Holds]("Holds");
         graph_open(memory, counting, Nowhere());
     }
@@ -139,9 +144,49 @@ def share(n: Node, value: float) {
     }
 }
 
+def raise_sources(n: Node, value: float) {
+    for x in [n <--][?:Item] {
+        x.share = value;
+    }
+}
+
 def write_twice {
     write_changes();
     write_changes();
+}
+
+def read_all -> int {
+    return len([root.shared -->]);
+}
+
+def label(source: str) -> str {
+    x = Label(text="label");
+    (jobj(source) as Item) ++> x;
+    return jid(x);
+}
+
+def part(source: str, value: float) {
+    n = jobj(source) as Item;
+    for x in [n -->][?:Item] {
+        x.share = value;
+        n del --> x;
+    }
+}
+
+def weigh(source: str, weight: int) {
+    n = jobj(source) as Item;
+    for e in [edge n ->:Holds:->] {
+        e.weight = weight;
+    }
+}
+
+def first(source: str) -> Item {
+    return [(jobj(source) as Item) -->][?:Item][0];
+}
+
+def first_edge(source: str) -> Holds {
+    n = jobj(source) as Item;
+    return [edge n ->:Holds:->][0];
 }
 
 def kept(id: str, field: str) -> any {
@@ -155,6 +200,18 @@ test "a saved node that nothing holds is not compared again" {
     }
     write_twice();
     assert compared() <= 1;
+}
+
+test "a call that reads a node's links passes on only what it changed" {
+    for i in range(50) {
+        add(f"read {i}");
+    }
+    write_twice();
+    before = len(_awake);
+    assert read_all() >= 50;
+    assert len(_awake) <= before + 1;
+    write_changes();
+    assert len(_awake) <= before + 1;
 }
 
 test "a node the program holds, or finds by its id, is written when it changes" {
@@ -224,4 +281,60 @@ test "a list taken from a node is written when it changes, the node let go" {
     write_twice();
     parts.append(3);
     assert kept(nid, "parts") == [3];
+}
+
+test "a node changed and then cut from the one it was reached from is written" {
+    (a, b) = (add("a"), add("b"));
+    link(a, b);
+    write_twice();
+    part(a, 0.5);
+    assert kept(b, "share") == 0.5;
+}
+
+test "a level granted to a node reached from another is written" {
+    a = add("a");
+    b = label(a);
+    write_twice();
+    for x in [(jobj(a) as Item) -->] {
+        grant(x, AccessLevel.CONNECT);
+    }
+    assert kept(b, "__grant") == 2;
+}
+
+test "an edge read from its node is written when it changes" {
+    (a, b) = (add("a"), add("b"));
+    eid = jid(link(a, b));
+    write_twice();
+    weigh(a, 9);
+    assert kept(eid, "weight") == 9;
+}
+
+test "a node read from another, and held, is written when it changes later" {
+    a = add("a");
+    b = label(a);
+    write_twice();
+    n = jobj(a) as Item;
+    x = [n -->][?:Label][0];
+    write_twice();
+    x.text = "changed";
+    assert kept(b, "text") == "changed";
+}
+
+test "an edge read from its node, and held, is written when it changes later" {
+    (a, b) = (add("a"), add("b"));
+    eid = jid(link(a, b));
+    write_twice();
+    e = first_edge(a);
+    write_twice();
+    e.weight = 7;
+    assert kept(eid, "weight") == 7;
+}
+
+test "a node changed by the call that removes the one it leads to is written" {
+    (a, b) = (add("a"), add("b"));
+    link(a, b);
+    write_twice();
+    raise_sources(jobj(b) as Item, 0.5);
+    remove(jobj(b) as Item);
+    assert kept(a, "share") == 0.5;
 }

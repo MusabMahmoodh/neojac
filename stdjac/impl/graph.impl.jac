@@ -49,8 +49,14 @@ impl same_fields[T](v: T, was: list[any]) -> bool {
     comptime if plain_fields(T) {
         i = 0;
         comptime for f in fields(T) {
-            if get_field(v, f.name) != was[i] {
-                return False;
+            comptime if kind(f.type) == Kind.STR {
+                if get_field(v, f.name) != (was[i] as str) {
+                    return False;
+                }
+            } else {
+                if get_field(v, f.name) != was[i] {
+                    return False;
+                }
             }
             i += 1;
         }
@@ -248,6 +254,10 @@ impl StoreCodec.connect(type_name: str, a: Node, b: Node, data: dict[str, any]) 
 
 impl grant(n: Node, level: AccessLevel = AccessLevel.READ) {
     _grants[jid(n)] = level.value;
+    m = _node_notes.get(jid(n));
+    if m is not None {
+        m.was = None;
+    }
 }
 
 impl keeper -> tuple[dyn Store, dyn Codec] {
@@ -286,8 +296,7 @@ impl take_node(r: Row) -> Node {
         _grants[r.id] = int(data["__grant"]);
     }
     rt_await_edges(n);
-    _degree[r.id] = 0;
-    _inward[r.id] = 0;
+    note_node(r.id);
     wake(r.id);
     return n;
 }
@@ -327,7 +336,7 @@ impl take_edge(r: Row) -> any {
     set_kept(r.id, r.data);
     _versions[r.id] = r.version;
     _ends[r.id] = (r.src, r.dst);
-    count_edge(r.src, r.dst, 1);
+    note_edge(r.id);
     wake(r.src);
     wake(r.dst);
     return made;
@@ -336,9 +345,6 @@ impl take_edge(r: Row) -> any {
 impl forget(id: str) {
     if id in _kept {
         del _kept[id];
-    }
-    if id in _values {
-        del _values[id];
     }
     if id in _versions {
         del _versions[id];
@@ -352,14 +358,15 @@ impl forget(id: str) {
     if id in _awake_edges {
         del _awake_edges[id];
     }
-    if id in _degree {
-        del _degree[id];
+    if id in _edge_notes {
+        _edge_notes[id].source.leads -= 1;
+        _edge_notes[id].target.led -= 1;
+        del _edge_notes[id];
     }
-    if id in _inward {
-        del _inward[id];
+    if id in _node_notes {
+        del _node_notes[id];
     }
     if id in _ends {
-        count_edge(_ends[id][0], _ends[id][1], -1);
         for end in _ends[id] {
             if end in _edges_at and id in _edges_at[end] {
                 del _edges_at[end][id];
@@ -398,7 +405,7 @@ impl bring_edges(n: Node) {
         return;
     }
     if nid in _edges_at {
-        open_edges(n);
+        wake(nid, True);
         rt_edges_here(n);
         return;
     }
@@ -448,31 +455,29 @@ impl bring_edges(n: Node) {
             rt_edges_order(n, into, ordered);
         }
         _edges_at[nid] = listed;
-        open_edges(n);
+        wake(nid, True);
         rt_edges_here(n);
     } finally {
         del _bringing[nid];
     }
 }
 
-impl count_edge(src: str, dst: str, step: int) {
-    if src in _degree {
-        _degree[src] += step;
-    }
-    if dst in _inward {
-        _inward[dst] += step;
-    }
+impl note_node(nid: str) {
+    _node_notes[nid] = NodeNote(id=nid, at=node_at(_nodes, nid), kind=node_kind(_nodes[nid]));
 }
 
-impl open_edges(n: Node) {
-    wake(jid(n), True);
-    for eid in edges_here(n) {
-        if eid in _ends {
-            for end in _ends[eid] {
-                wake(end);
-            }
-        }
-    }
+impl note_edge(eid: str) {
+    (from_id, to_id) = _ends[eid];
+    m = EdgeNote(
+        id=eid,
+        at=edge_at(_edges, eid),
+        kind=edge_kind(_edges[eid]),
+        source=_node_notes[from_id],
+        target=_node_notes[to_id],
+    );
+    m.source.leads += 1;
+    m.target.led += 1;
+    _edge_notes[eid] = m;
 }
 
 impl wake(nid: str, opened: bool = False) {
@@ -1051,8 +1056,10 @@ impl sweep_kept -> int {
 
 impl set_kept(id: str, data: str) {
     _kept[id] = data;
-    if id in _values {
-        del _values[id];
+    if id in _node_notes {
+        _node_notes[id].was = None;
+    } elif id in _edge_notes {
+        _edge_notes[id].was = None;
     }
 }
 
@@ -1083,37 +1090,16 @@ impl edge_kind(link: any) -> EdgeType | None {
     return None;
 }
 
-impl node_same(n: Node, nid: str) -> bool {
-    was = _values.get(nid);
-    if was is None or was[-1] != _grants.get(nid) {
-        return False;
-    }
-    t = node_kind(n);
-    return t is None or t.same(n, was);
+impl node_same(m: NodeNote) -> bool {
+    was = m.was;
+    t = m.kind;
+    return was is not None and (t is None or t.same(_nodes[m.id], was));
 }
 
-impl edge_same(link: any, eid: str) -> bool {
-    was = _values.get(eid);
-    if was is None {
-        return False;
-    }
-    t = edge_kind(link);
-    return t is None or t.same(link, was);
-}
-
-impl still_held(n: Node, were: dict[str, bool]) -> bool {
-    found = 0;
-    for e in rt_edges_held(n, False) {
-        if rt_edge_dst(e) is not n and jid(e) in were {
-            found += 1;
-        }
-    }
-    for e in rt_edges_held(n, True) {
-        if jid(e) in were {
-            found += 1;
-        }
-    }
-    return found == len(were);
+impl edge_same(m: EdgeNote) -> bool {
+    was = m.was;
+    t = m.kind;
+    return (was is not None and (t is None or len(was) == 0 or t.same(_edges[m.id], was)));
 }
 
 impl node_text(n: Node, nid: str) -> str {
@@ -1128,24 +1114,21 @@ impl root_ids -> dict[str, bool] {
     return out;
 }
 
-impl out_count(n: Node) -> int {
-    held = __load64(id(n) + 8);
+impl links_held(at: int, into: bool) -> int {
+    held = __load64(at + (16 if into else 8));
     return 0 if held == 0 else __load64(held);
 }
 
-impl in_count(n: Node) -> int {
-    held = __load64(id(n) + 16);
-    return 0 if held == 0 else __load64(held);
+impl node_holders(at: int) -> int {
+    return __load64(at - 16) - links_held(at, False) - links_held(at, True);
 }
 
-impl node_holders(table: dict[str, Node], nid: str) -> int {
-    n = table[nid];
-    return __load64(id(n) - 16) - out_count(n) - in_count(n);
+impl node_at(table: dict[str, Node], nid: str) -> int {
+    return id(table[nid]);
 }
 
-impl edge_holders(table: dict[str, any], eid: str) -> int {
-    e = table[eid];
-    return __load64(id(e) - 16);
+impl edge_at(table: dict[str, any], eid: str) -> int {
+    return id(table[eid]);
 }
 
 impl learn_holders {
@@ -1153,31 +1136,23 @@ impl learn_holders {
     edges: dict[str, any] = {"e": GenericEdge()};
     nodes["a"] +>:(edges["e"] as GenericEdge):+> nodes["b"];
     _unheld.clear();
-    _unheld.append(node_holders(nodes, "a"));
-    _unheld.append(edge_holders(edges, "e"));
+    _unheld.append(node_holders(node_at(nodes, "a")));
+    _unheld.append(__load64(edge_at(edges, "e") - 16));
 }
 
-impl node_rests(nid: str, fewer_out: int, fewer_in: int) -> bool {
-    if node_holders(_nodes, nid) != _unheld[0] {
-        return False;
-    }
-    if nid not in _degree
-        or nid not in _inward
-        or _degree[nid] - fewer_out != out_count(_nodes[nid])
-        or _inward[nid] - fewer_in != in_count(_nodes[nid])
-    {
-        return False;
-    }
-    t = node_kind(_nodes[nid]);
-    return t is None or t.rests;
+impl node_rests(m: NodeNote, fewer_out: int, fewer_in: int) -> bool {
+    t = m.kind;
+    return (
+        node_holders(m.at) == _unheld[0]
+        and links_held(m.at, False) == m.leads - fewer_out
+        and links_held(m.at, True) == m.led - fewer_in
+        and (t is None or t.rests)
+    );
 }
 
-impl edge_rests(eid: str) -> bool {
-    if edge_holders(_edges, eid) != _unheld[1] {
-        return False;
-    }
-    t = edge_kind(_edges[eid]);
-    return t is None or t.rests;
+impl edge_rests(m: EdgeNote) -> bool {
+    t = m.kind;
+    return __load64(m.at - 16) == _unheld[1] and (t is None or t.rests);
 }
 
 impl seats -> dict[str, bool] {
@@ -1198,59 +1173,88 @@ impl seated(nid: str) -> Node {
 }
 
 impl recount(nid: str) {
-    n = _nodes[nid];
-    _degree[nid] = len([e for e in rt_edges_held(n, False) if jid(e) in _edges]);
-    _inward[nid] = len([e for e in rt_edges_held(n, True) if jid(e) in _edges]);
+    (n, m) = (_nodes[nid], _node_notes[nid]);
+    m.leads = len([e for e in rt_edges_held(n, False) if jid(e) in _edges]);
+    m.led = len([e for e in rt_edges_held(n, True) if jid(e) in _edges]);
 }
 
 impl new_edges(nid: str, n: Node, fewer: int = 0) -> list[any] {
     out: list[any] = [];
-    if nid in _degree and _degree[nid] - fewer == out_count(n) {
+    m = _node_notes.get(nid);
+    left = links_held(id(n), False) - (0 if m is None else m.leads - fewer);
+    if left == 0 {
         return out;
     }
-    for e in rt_edges_held(n, False) {
-        if jid(e) not in _edges {
-            out.append(e);
+    held = rt_edges_held(n, False);
+    for i in range(len(held) - 1, -1, -1) {
+        if jid(held[i]) not in _edges {
+            out.append(held[i]);
+            left -= 1;
+            if left == 0 {
+                break;
+            }
         }
+    }
+    out.reverse();
+    return out;
+}
+
+impl look_round -> Seen {
+    out = Seen(edges={eid: True for eid in _awake_edges if eid in _edges});
+    for nid in [i for (i, opened) in _awake.items() if opened and i in _nodes] {
+        look_from(nid, out);
     }
     return out;
 }
 
-impl opened_edges -> dict[str, bool] {
-    out: dict[str, bool] = {eid: True for eid in _awake_edges if eid in _edges};
-    for (nid, opened) in _awake.items() {
-        if opened and nid in _nodes {
-            for eid in edges_here(_nodes[nid]) {
-                if eid in _edges {
-                    out[eid] = True;
-                }
+impl look_from(nid: str, out: Seen) {
+    (n, mine) = (_nodes[nid], _node_notes[nid]);
+    were = _edges_at.get(nid, {});
+    found = 0;
+    for into in [False, True] {
+        for eid in [jid(e) for e in rt_edges_held(n, into)] {
+            m = _edge_notes.get(eid);
+            if m is None {
+                continue;
+            }
+            if eid in were and not (into and m.source is mine) {
+                found += 1;
+            }
+            if not edge_rests(m) or not edge_same(m) {
+                out.edges[eid] = True;
+            }
+            far = m.source if into else m.target;
+            if not node_rests(far, 0, 0) or not node_same(far) {
+                wake(far.id);
             }
         }
     }
-    return out;
+    if found == len(were) {
+        return;
+    }
+    now = edges_here(n);
+    for eid in were {
+        if eid not in now and eid not in out.cut {
+            out.cut[eid] = True;
+            for end in _ends[eid] {
+                wake(end);
+            }
+        }
+    }
 }
 
 impl loose_edges(read: dict[str, bool]) -> dict[str, bool] {
-    return {eid: True for eid in read if not edge_rests(eid)};
+    return {eid: True for eid in read if not edge_rests(_edge_notes[eid])};
 }
 
 impl to_rest(quiet: list[str], loose: dict[str, bool]) {
-    near: dict[str, bool] = {};
     for (nid, read) in list(_awake.items()) {
-        if read and nid in _nodes {
-            if rt_awaits_edges(_nodes[nid]) {
-                _awake[nid] = False;
-                continue;
-            }
-            for eid in edges_here(_nodes[nid]) {
-                for end in _ends.get(eid, (nid, nid)) {
-                    near[end] = True;
-                }
-            }
+        if read and nid in _nodes and rt_awaits_edges(_nodes[nid]) {
+            _awake[nid] = False;
         }
     }
     for nid in quiet {
-        if nid in _awake and not _awake[nid] and nid not in near {
+        if nid in _awake and not _awake[nid] {
             del _awake[nid];
         }
     }
@@ -1286,30 +1290,16 @@ impl write_awake(opened: list[str]) {
     (s, c) = keeper();
     w = Writing();
     roots = root_ids();
-    read = opened_edges();
+    now = look_round();
+    read = now.edges;
     loose = loose_edges(read);
     for nid in opened {
         _awake[nid] = False;
     }
-    gone: dict[str, bool] = {};
+    gone = now.cut;
     asked: list[str] = [i for i in _removed if i in _nodes];
-    for nid in opened {
-        were = _edges_at[nid];
-        if still_held(_nodes[nid], were) {
-            continue;
-        }
-        now = edges_here(_nodes[nid]);
-        for eid in were {
-            if eid not in now and eid not in gone {
-                gone[eid] = True;
-                asked.append(_ends[eid][1]);
-                for end in _ends[eid] {
-                    if end in _nodes {
-                        wake(end);
-                    }
-                }
-            }
-        }
+    for eid in gone {
+        asked.append(_ends[eid][1]);
     }
     doomed: dict[str, bool] = {};
     i = 0;
@@ -1351,13 +1341,16 @@ impl write_awake(opened: list[str]) {
     while i < len(todo) {
         nid = todo[i];
         i += 1;
+        known = _node_notes.get(nid);
         if nid in roots
-            or (nid in _nodes and node_rests(nid, fewer_out.get(nid, 0), fewer_in.get(nid, 0)))
+            or (
+                known is not None and node_rests(known, fewer_out.get(nid, 0), fewer_in.get(nid, 0))
+            )
         {
             quiet.append(nid);
         }
         n = made[nid] if nid in made else seated(nid);
-        if not node_same(n, nid) {
+        if known is None or not node_same(known) {
             data = node_fields(n, nid);
             text = json.dumps(data);
             if _kept.get(nid) != text {
@@ -1367,14 +1360,10 @@ impl write_awake(opened: list[str]) {
                 );
                 fresh_nodes[nid] = n;
                 note_shape(w, kind);
-            } else {
-                t = node_kind(n);
-                if t is None or t.plain {
-                    values = list(data.values());
-                    if "__grant" not in data {
-                        values.append(None);
-                    }
-                    _values[nid] = values;
+            } elif known is not None and (known.kind is None or known.kind.plain) {
+                known.was = list(data.values());
+                if _grants.get(nid) != data.get("__grant") {
+                    known.was = None;
                 }
             }
         }
@@ -1404,16 +1393,16 @@ impl write_awake(opened: list[str]) {
         }
     }
     for eid in read {
-        if eid in gone or edge_same(_edges[eid], eid) {
+        if eid in gone or edge_same(_edge_notes[eid]) {
             continue;
         }
         e = _edges[eid];
         edata = c.edge_data(e);
         etext = json.dumps(edata);
         if _kept[eid] == etext {
-            u = edge_kind(e);
-            if u is None or u.plain {
-                _values[eid] = list(edata.values());
+            m = _edge_notes[eid];
+            if m.kind is None or m.kind.plain {
+                m.was = list(edata.values());
             }
             continue;
         }
@@ -1470,6 +1459,9 @@ impl write_awake(opened: list[str]) {
         _versions[r.id] = r.version + 1;
         if r.kind == "n" {
             _nodes[r.id] = fresh_nodes[r.id];
+            if r.id not in _node_notes {
+                note_node(r.id);
+            }
             if r.version == 0 {
                 wake(r.id, True);
             }
@@ -1482,12 +1474,12 @@ impl write_awake(opened: list[str]) {
     }
     for r in w.rows {
         if r.kind == "e" {
-            if r.version == 0 {
-                count_edge(r.src, r.dst, 1);
-                loose[r.id] = True;
-            }
             _ends[r.id] = (r.src, r.dst);
             _edges[r.id] = fresh_edges[r.id];
+            if r.version == 0 {
+                note_edge(r.id);
+                loose[r.id] = True;
+            }
             for end in [r.src, r.dst] {
                 if end in _edges_at {
                     _edges_at[end][r.id] = True;
@@ -1500,11 +1492,6 @@ impl write_awake(opened: list[str]) {
     }
     for (name, shape) in w.shapes.items() {
         _shapes[name] = shape;
-    }
-    for nid in fresh_nodes {
-        if nid not in _degree {
-            recount(nid);
-        }
     }
     _new_shapes.clear();
     _new_roots.clear();
@@ -1697,7 +1684,8 @@ impl adopt_shared {
 }
 
 impl node_differs(n: Node, nid: str) -> bool {
-    if node_same(n, nid) {
+    m = _node_notes.get(nid);
+    if m is not None and node_same(m) {
         return False;
     }
     try {
@@ -1708,7 +1696,7 @@ impl node_differs(n: Node, nid: str) -> bool {
 }
 
 impl edge_differs(link: any, eid: str) -> bool {
-    if edge_same(link, eid) {
+    if edge_same(_edge_notes[eid]) {
         return False;
     }
     (_s, c) = keeper();
@@ -1734,19 +1722,23 @@ impl unwritten -> bool {
             }
         }
     }
+    now = look_round();
+    if len(now.cut) > 0 {
+        return True;
+    }
     for nid in seats() {
         if nid not in _nodes {
             continue;
         }
         n = _nodes[nid];
-        if node_differs(n, nid) or len(new_edges(nid, n)) > 0 or _inward.get(nid) != in_count(n) {
-            return True;
-        }
-        if _awake.get(nid, False) and edges_changed(nid) {
+        if node_differs(n, nid)
+            or len(new_edges(nid, n)) > 0
+            or links_held(id(n), True) != _node_notes[nid].led
+        {
             return True;
         }
     }
-    for eid in opened_edges() {
+    for eid in now.edges {
         if edge_differs(_edges[eid], eid) {
             return True;
         }
@@ -1767,8 +1759,8 @@ impl put_back {
             }
         }
     }
+    now = look_round();
     touched = [nid for nid in seats() if nid in _nodes];
-    read = opened_edges();
     for nid in touched {
         n = _nodes[nid];
         if node_differs(n, nid) {
@@ -1781,13 +1773,12 @@ impl put_back {
             }
         }
     }
-    for eid in read {
+    for eid in now.edges {
         link = _edges[eid];
         if edge_differs(link, eid) {
             c.fill_edge(link, json.loads(_kept[eid]));
         }
     }
-    cut: dict[str, bool] = {};
     for nid in touched {
         n = _nodes[nid];
         for into in [False, True] {
@@ -1797,16 +1788,8 @@ impl put_back {
                 }
             }
         }
-        if _awake.get(nid, False) and nid in _edges_at {
-            now = edges_here(n);
-            for eid in _edges_at[nid] {
-                if eid not in now {
-                    cut[eid] = True;
-                }
-            }
-        }
     }
-    for eid in cut {
+    for eid in now.cut {
         for end in _ends[eid] {
             if end in _edges_at {
                 del _edges_at[end];

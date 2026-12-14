@@ -93,6 +93,24 @@ obj StoreCodec(Codec) {
     def connect(type_name: str, a: Node, b: Node, data: dict[str, any]) -> any;
 }
 
+obj NodeNote {
+    has id: str,
+        at: int,
+        kind: NodeType | None,
+        leads: int = 0,
+        led: int = 0,
+        was: list[any] | None = None;
+}
+
+obj EdgeNote {
+    has id: str,
+        at: int,
+        kind: EdgeType | None,
+        source: NodeNote,
+        target: NodeNote,
+        was: list[any] | None = None;
+}
+
 glob _store: dyn Store | None = None,
      _codec: dyn Codec | None = None,
      _grants: dict[str, int] = {},
@@ -103,15 +121,14 @@ glob _store: dyn Store | None = None,
      _nodes: dict[str, Node] = {},
      _edges: dict[str, any] = {},
      _kept: dict[str, str] = {},
-     _values: dict[str, list[any]] = {},
      _versions: dict[str, int] = {},
      _ends: dict[str, tuple[str, str]] = {},
      _edges_at: dict[str, dict[str, bool]] = {},
      _bringing: dict[str, bool] = {},
      _awake: dict[str, bool] = {},
      _awake_edges: dict[str, bool] = {},
-     _degree: dict[str, int] = {},
-     _inward: dict[str, int] = {},
+     _node_notes: dict[str, NodeNote] = {},
+     _edge_notes: dict[str, EdgeNote] = {},
      _unheld: list[int] = [],
      _removed: dict[str, bool] = {},
      _mark: list[int] = [0],
@@ -129,8 +146,8 @@ def take_edge(r: Row) -> any;
 def forget(id: str);
 def edges_here(n: Node) -> dict[str, bool];
 def bring_edges(n: Node);
-def count_edge(src: str, dst: str, step: int);
-def open_edges(n: Node);
+def note_node(nid: str);
+def note_edge(eid: str);
 def wake(nid: str, opened: bool = False);
 def wake_edge(eid: str);
 def reach(n: Node);
@@ -204,24 +221,30 @@ def set_kept(id: str, data: str);
 def node_fields(n: Node, nid: str) -> dict[str, any];
 def node_kind(n: Node) -> NodeType | None;
 def edge_kind(link: any) -> EdgeType | None;
-def node_same(n: Node, nid: str) -> bool;
-def edge_same(link: any, eid: str) -> bool;
-def still_held(n: Node, were: dict[str, bool]) -> bool;
+def node_same(m: NodeNote) -> bool;
+def edge_same(m: EdgeNote) -> bool;
 def node_text(n: Node, nid: str) -> str;
 def root_ids -> dict[str, bool];
 def write_changes;
-def out_count(n: Node) -> int;
-def in_count(n: Node) -> int;
-def node_holders(table: dict[str, Node], nid: str) -> int;
-def edge_holders(table: dict[str, any], eid: str) -> int;
+def links_held(at: int, into: bool) -> int;
+def node_holders(at: int) -> int;
+def node_at(table: dict[str, Node], nid: str) -> int;
+def edge_at(table: dict[str, any], eid: str) -> int;
 def learn_holders;
-def node_rests(nid: str, fewer_out: int, fewer_in: int) -> bool;
-def edge_rests(eid: str) -> bool;
+def node_rests(m: NodeNote, fewer_out: int, fewer_in: int) -> bool;
+def edge_rests(m: EdgeNote) -> bool;
 def seats -> dict[str, bool];
 def seated(nid: str) -> Node;
 def recount(nid: str);
 def new_edges(nid: str, n: Node, fewer: int = 0) -> list[any];
-def opened_edges -> dict[str, bool];
+
+obj Seen {
+    has edges: dict[str, bool] = {},
+        cut: dict[str, bool] = {};
+}
+
+def look_round -> Seen;
+def look_from(nid: str, out: Seen);
 def loose_edges(read: dict[str, bool]) -> dict[str, bool];
 def write_awake(opened: list[str]);
 def to_rest(quiet: list[str], loose: dict[str, bool]);
