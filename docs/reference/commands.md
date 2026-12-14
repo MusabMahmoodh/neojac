@@ -289,7 +289,7 @@ neojac code --page <directory>
 | `--app-listen <address \| port>` | Where the app the page runs listens, in place of a free port of 127.0.0.1 |
 | `--app-address <address>` | The address the app the page runs is reached at, which the page frames |
 
-Run from inside a project, or in a directory that is to become one. A page is served that follows the project as it is edited, and its address is printed. The page shows the project's architecture as `neojac arch` draws it, and a click on a layer or a module opens it; a module opened shows its code beside the picture, read by the language server. Its side panel is a session of work with a coding agent, any number of them side by side (`neojac agent` adds one), and its App card builds and runs the project's apps and shows each where it is. With --window the page is shown in a window of the desktop's own web view, and neojac code ends when the window is closed.
+Run from inside a project, or in a directory that is to become one. A page is served that follows the project as it is edited, and its address is printed. The page shows the project's architecture as `neojac arch` draws it, and a click on a layer or a module opens it; a module opened shows its code beside the picture, read by the language server. Its side panel is a session of work with a coding agent, any number of them side by side (`neojac agent` adds one), and its App card builds and runs the project's apps and shows each where it is. With --window the app Neojac shows the page in a window of the desktop's own web view, and the command ends: the window is the app's.
 
 A directory with no archwire.jac is opened as it is, with nothing drawn and nothing written: the picture is drawn once an archwire.jac is written, by hand or by an agent asked for the project. A project whose wiring has errors is opened too, with each error drawn where it is.
 
@@ -306,6 +306,25 @@ With --welcome no project is opened, and the directory it is run in is not read.
 | `neojac code --listen 9090` | Serve it at another port |
 | `neojac code --diff` | Open it on what the branch changed |
 | `neojac code --record recording` | Write what the page shows as files, to be read with no server |
+
+Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
+
+### `neojac desktop`
+
+Run the app Neojac: the projects you have open, in a window of its own.
+
+```sh
+neojac desktop [<directory>...]
+```
+
+The app Neojac is this command. What a desktop starts for the app (the app in /Applications on macOS, its entry in the menu on Linux, its program on Windows) runs it, and so can a terminal. It shows neojac code's page in a window of the desktop's own web view: the project shown last, or the welcome where there is none.
+
+Each directory is opened as a project, and a file names the directory it is in. A window lists the open projects beside the sessions and shows one of them at a time: a project opened is shown in the window in front. Where the app is running already the directories are handed to it, and the command ends: one app runs for a user. With no directory, the app that is running is brought forward.
+
+| Example | What it does |
+|---|---|
+| `neojac desktop` | Start the app, or bring it forward |
+| `neojac desktop .` | Open this directory in the app |
 
 Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
 

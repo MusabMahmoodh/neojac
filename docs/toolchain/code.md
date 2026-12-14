@@ -1,6 +1,6 @@
 ---
 description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS, Linux and Windows - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, its apps run where they can be seen, and neojac's documentation beside them, dark or light; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
-keywords: code, workbench, viewer, welcome, --welcome, first start, no project, clone a repository, open a folder, install progress, adding an agent, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, new project, make this a repository, git init, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
+keywords: code, workbench, viewer, desktop, neojac desktop, open projects, close a project, switch project, sidebar, welcome, --welcome, first start, no project, clone a repository, open a folder, install progress, adding an agent, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, coding agent, agent session, history slider, running app, empty project, blank project, new project, make this a repository, git init, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
 
@@ -11,7 +11,7 @@ agents, the project's history, its apps as they run, and neojac's [documentation
 ```sh
 neojac code                          # open the project, or a directory that is to become one
 neojac code platform                 # open it on one layer
-neojac code --window                 # open it in a window of its own
+neojac code --window                 # show it in a window of the app Neojac
 neojac code --listen 9090            # serve it at another port
 neojac code --record shop-recording  # write what the page shows as files
 ```
@@ -28,9 +28,9 @@ an agent and run an app, so only a browser that was given its address may ask it
 files, which say nothing of the project, are sent to whoever asks.
 
 It serves until it is interrupted. It opens no browser: open the address in one, or have
-[`neojac browse`](browse.md) do it. With `--window` it shows the page itself, in
-[a window of its own](#in-a-window-of-its-own), and on macOS neojac is
-[an app](#neojac-as-an-app) that does.
+[`neojac browse`](browse.md) do it. With `--window` the app Neojac shows the page, in
+[a window of its own](#in-a-window-of-its-own): a release of neojac is
+[an app](#neojac-as-an-app) too, on macOS, Linux and Windows.
 
 ## What it opens
 
@@ -61,15 +61,36 @@ language is taken into a project by [`neojac absorb`](packages.md#taking-in-a-re
 **A project whose wiring has errors is opened too,** with each error drawn where it is, where
 [`neojac arch`](arch.md#the-whole-project-is-checked) refuses it.
 
-**The page goes from one project to another.** The project's name, at the head of the pane of
-sessions, opens the projects `neojac code` has opened on this machine, the newest first: each
-with where it is, and under every one but this the sessions it last kept.
+**The page goes from one project to another.** The pane of sessions lists the projects that are
+open, in the order they were opened: the one the page shows, with its sessions under it, and
+each other as a row.
 
-- **A click on a project opens it;** a click on one of its sessions opens it on that
-  conversation. A project some `neojac code` is serving is gone to at once. For one that none
-  serves, this `neojac code` starts another there, as you would by running it in that directory,
-  and the page goes to it when it is up. What it started ends with it, however it ends.
-- **A directory is opened by its full path,** typed at the foot of the list: a project, or a
+- **A project is open from when it is opened,** from a page or in
+  [the app](#neojac-as-an-app), with the one the page showed then, **until it is closed** from
+  its row. Which are open is kept, so the next `neojac code` and the next start of the app list
+  them too.
+- **A click on a row shows that project.** The arrow at its left unfolds the sessions it kept,
+  and a click on one of them shows the project on that conversation, opening the session again
+  if it was put away. A project some `neojac code` is serving is gone to at once. For one that
+  none serves, this `neojac code` starts another there, as you would by running it in that
+  directory, and the page goes to it when it is up. What it started ends with it, however it
+  ends.
+- **A row says what its project is doing:** `2 working` while its agents have turns running,
+  `needs you` when one of them waits for your answer, and otherwise when the project was opened
+  last. Unfolded, a session that is working or waiting is marked so. The page asks every four
+  seconds while it is visible, and its server asks each other open project's own `neojac code`.
+- **Open projects of one name say where each is,** under the name.
+- **A row's button closes its project,** shown when the pointer is on the row. The project
+  leaves the list, and what it kept, its sessions and its files, stays with it. Where its agents
+  are at work or its app is running, the button asks first and closes at a second click.
+  Closing ends the `neojac code` that was started for the project, by a page or by the app, and
+  with it those agents and that app. One you started in a terminal goes on serving. The project
+  the page shows is closed from another project's page.
+- **Projects, at the head of the pane, opens the others:** the projects `neojac code` has opened
+  on this machine that are not open, the newest first, each with where it is and the sessions it
+  last kept. A click on one opens it, and a click on one of its sessions opens it on that
+  conversation.
+- **A directory is opened by its full path,** typed at the foot of that list: a project, or a
   directory that is none yet.
 - **New project makes one,** as [`neojac create`](projects.md#making-a-project-neojac-create)
   does: you give its name and the directory it is made in, which starts as the one that holds
@@ -80,9 +101,10 @@ with where it is, and under every one but this the sessions it last kept.
 - **Where git has no name and email for you on the machine, New project asks for them,** as
   the command does on a terminal. They are kept in git's settings for your account, and asked
   for once. Nothing is made until both are answered.
-- **The list is neojac's own,** `projects.json` in its configuration directory, beside the
-  address of each `neojac code` that is running (`code/`), which only you can read: an address
-  carries its page's key. A hosted workspace is one project, and lists none, and makes none.
+- **The list is neojac's own,** `projects.json` in its configuration directory: each project
+  with when it was opened last and, where it is open, since when. Beside it is the address of
+  each `neojac code` that is running (`code/`), which only you can read: an address carries its
+  page's key. A hosted workspace is one project, and lists none, and makes none.
 
 **A project in no git repository is said so,** at the foot of the pane of sessions: a session's
 checkpoints, and Undo with them, are kept in the project's repository
@@ -140,8 +162,8 @@ neojac code --welcome --window       # in a window of the app's
   revision, `--diff`, `--record`, `--page`, `--secret` or `--address` it is refused: `--welcome
   opens no project: it goes with --listen and --window alone`.
 
-In a browser a project opened from the welcome takes the welcome's place in the tab. In the app
-it opens in a window of its own, and the welcome's window closes.
+A project opened from the welcome takes the welcome's place: in the tab of a browser, and in
+the window of the app's.
 
 ## In a window of its own
 
@@ -155,9 +177,13 @@ neojac code --window core.clock      # on one module
 neojac code --window --diff          # on what the branch changed
 ```
 
-- **It starts the app where none is running,** as itself by the name `Neojac`, and hands it the
-  project. It prints what was opened, `<project> is open at <address>`, with `A window of
-  Neojac's shows it.`, and ends with status 0. A browser given the address shows the same page.
+- **It starts the app where none is running,** as itself by its command
+  [`neojac desktop`](#neojac-as-an-app), and hands it the project. It prints what was opened,
+  `<project> is open at <address>`, with `A window of Neojac's shows it.`, and ends with status
+  0. A browser given the address shows the same page.
+- **The app shows the project in its window in front,** which goes to it from the project it
+  showed; that one stays open, in [the pane of sessions](#what-it-opens). The app makes a window
+  where it has none.
 - **A project the app shows already is brought forward:** `The window of Neojac's that shows it
   is brought forward.` No second window and no second server is made for it.
 - **A project that is served already is shown as it is.** Where a `neojac code` in a terminal
@@ -165,8 +191,8 @@ neojac code --window --diff          # on what the branch changed
   page, and the command says `A neojac code serves this project already, at <address>: the
   window shows that one.` Closing the window then leaves that server serving.
 - **It takes what says where the page opens** (a layer or a module, `--view`, `--profile`,
-  `--diff`, `--base`, `--at`) and `--listen`: a window of its own, on a server of its own for
-  what was asked. With `--secret`, `--address`, `--record` or `--page` it is refused: `--window
+  `--diff`, `--base`, `--at`) and `--listen`: a server of its own for what was asked, shown in
+  the app's window. With `--secret`, `--address`, `--record` or `--page` it is refused: `--window
   shows the page on this machine: it goes with no --secret, --address, --record or --page`.
 - **What cannot be shown is said in the terminal,** as `neojac code` says it, with status 1: a
   word that names no layer and no module, and `code: the window cannot be shown:` with the
@@ -178,34 +204,56 @@ A release is also an app: `Neojac.app` on macOS
 ([Install](../start/install.md#the-app-on-macos)), Neojac in the desktop's menu on Linux,
 which a Debian package installs ([Install](../start/install.md#the-app-on-linux)), and
 `Neojac.exe` on Windows, which a setup program installs
-([Install](../start/install.md#the-app-on-windows)). The app's
-program is neojac itself, the same file, started by the name `Neojac`.
+([Install](../start/install.md#the-app-on-windows)). The app is
+neojac itself, the same file, run as its command `neojac desktop`.
 
 ```text
-Neojac [<folder>]...
+neojac desktop [<directory>]...
 ```
 
-- **With no folder it opens the project opened last,** by the app or by `neojac code`. Where none
-  has been opened yet, and where the one opened last is no longer there, it shows
+- **What a desktop starts for the app runs that command.** The menu's entry on Linux runs
+  `neojac desktop`, and `Neojac.exe` on Windows starts `bin\neojac.exe desktop`. macOS starts a
+  bundle's program with no arguments, so `Neojac.app` says it in its `Info.plist`
+  (`LSEnvironment`, [`NEOJAC_DESKTOP`](../reference/environment.md#set-by-neojac-for-what-it-runs)),
+  and neojac takes the variable out of its environment as it starts. A terminal runs the
+  command as it runs any other.
+- **A file's name says nothing of what neojac is.** The program in `Neojac.app` is named
+  `Neojac`, and is the command line by that name as by any other: run in a terminal, through a
+  link, or by a part of neojac that starts its own file again, as Clang's driver does to
+  assemble, it does what its arguments say.
+- **With no directory it opens the project opened last,** by the app or by `neojac code`. Where
+  none has been opened yet, and where the one opened last is no longer there, it shows
   [the welcome](#the-welcome-no-project). A project that cannot be opened is said at the top of
   the welcome.
-- **A folder it is given is opened,** each in a window: a folder opened with Neojac from a file
-  manager, and one dropped on the app's icon.
-- **A folder dropped on one of its windows is opened,** in a window of its own, and the project
-  the window shows stays. A file that is dropped opens the folder it is in.
+- **A directory it is given is opened** as a project, and a file names the directory it is in:
+  a folder opened with Neojac from a file manager, and one dropped on the app's icon. An option
+  is refused, as a command refuses one it has not.
+- **A window shows one of the open projects at a time.** [The pane of
+  sessions](#what-it-opens) lists them, and a click there takes the window from one to another.
+  A project that is opened, from a page, from a menu, by a folder dropped on a window, by
+  `neojac code --window` or by a second start, is shown in the window that asked for it, or in
+  the window in front where none did. The window goes to it, and the project it showed stays
+  open. A window is made where the app has none, and by **File > New Window**. A file that is
+  dropped opens the folder it is in.
+- **Each open project has a `neojac code` of its own,** which the app starts when the project
+  is opened, or first shown after the app starts, and ends when the project is closed and no
+  window shows it. It runs whether a window shows the project or not: an agent goes on working
+  in a project you are not looking at, and the project's row says so.
+- **A project whose `neojac code` stops takes no window with it.** The window goes to another
+  open project, or to the welcome, which says `neojac code stopped in <project>.`
 - **One Neojac runs for a user.** A second start, and `neojac code --window`, find the one that
-  is running, hand it what they were asked to open and end; the one that is running opens a
-  window for it, or brings forward the window that shows it. A start with nothing to open
-  brings the app forward.
+  is running, hand it what they were asked to open and end; the one that is running shows it in
+  its window in front, or brings forward the window that shows it already. A start with nothing
+  to open brings the app forward.
 - **A Neojac whose windows a tool shows is one of its own.** Started where `JAC_DEV_FRAMED`
   names a tool ([A program's windows](#a-programs-windows)), as the App card starts it, it
   neither finds the Neojac that runs for you nor is found by it: its windows are that tool's
   to draw, and it ends when the tool does.
-- **A window is one project,** and each project the app opens has a `neojac code` of its own,
-  which the app starts and ends when the project's last window closes. A project that fails
-  takes no other window with it. The app ends when its last window closes.
-- **The welcome is a window too,** on a `neojac code --welcome` the app starts for it. It closes
-  when a project is opened, from it or from anywhere else, and **File > Welcome** shows it again.
+- **The welcome is shown where a window has no project to show,** on a `neojac code --welcome`
+  the app starts for it. A project opened from it takes its place in the window, and **File >
+  Welcome** shows it there again.
+- **The app ends when its last window closes,** and the projects that are open are open still
+  when it starts again.
 - **It takes the environment of your shell.** An app the Finder or a desktop's menu starts has
   none of what a terminal's shell sets: `PATH` for one, by which an agent finds `git`, `node` and its own tools.
   The app starts your shell as a terminal does (a login, interactive one), takes the environment
@@ -216,12 +264,12 @@ Neojac [<folder>]...
 - **What it and its servers say is kept** in `app.log` in neojac's configuration directory,
   written anew each time the app starts. A project that cannot be opened is said in the window
   it was asked from.
-- **On Windows `Neojac.exe` is a program of its own,** which starts `bin\neojac.exe`, the one
-  file, with no console window: Windows opens a console for a console program, which a command
+- **On Windows `Neojac.exe` is a program of its own,** which starts `bin\neojac.exe desktop`,
+  the one file, with no console window: Windows opens a console for a console program, which a command
   line must be. Its shortcut in the Start menu is the one setup writes. The `PATH` the app adds
   is its `bin`.
-- **The command line is the name `neojac`.** A link to the app's program named `neojac`,
-  somewhere on `PATH`, is the command line with no second copy of neojac
+- **The command line is the same file.** A link to the app's program, somewhere on `PATH`, is
+  the command line with no second copy of neojac
   ([Install](../start/install.md#the-app-on-macos)); the Linux package installs that link, as
   `/usr/bin/neojac`, and on Windows it is `bin\neojac.exe`.
 
@@ -243,39 +291,43 @@ in the page's theme, dark or light ([webwindow](../library/webwindow.md#a-bar-th
 
 | Menu | Item | What it does |
 |---|---|---|
-| File | New Project... (`Ctrl+N`) | The page's dialog that makes a project ([above](#what-it-opens)), which opens in a window of its own |
-| | Open... (`Ctrl+O`) | The desktop's folder chooser; the folder opens in a window of its own, or its window is brought forward |
-| | Open Recent | The projects opened last, each by its name and its path |
-| | Welcome | [The welcome](#the-welcome-no-project), in a window of its own, or its window brought forward. Off in the welcome's own window |
-| | New Window (`Ctrl+Shift+N`) | Another window on this window's project: two views of it, or two sessions, side by side. Off in the welcome's window |
+| File | New Project... (`Ctrl+N`) | The page's dialog that makes a project ([above](#what-it-opens)), which this window then shows |
+| | Open... (`Ctrl+O`) | The desktop's folder chooser; this window shows the folder chosen |
+| | Open Recent | The projects opened last, each by its name and its path; this window shows the one chosen |
+| | Welcome | [The welcome](#the-welcome-no-project), in this window. Off where the window shows it |
+| | New Window (`Ctrl+Shift+N`) | Another window on this window's project: two views of it, two of its sessions, or, once one of them goes to another project, two projects side by side. Off where the window shows the welcome |
 | | Close Window (`Ctrl+W`) | Closes the window |
 | Edit | | Undo, Redo, Cut, Copy, Paste, Select All, in the page |
-| View | Layers, Spaces | The picture the page shows, with a check on the one shown. Off in the welcome's window, which has no picture |
+| View | Layers, Spaces | The picture the page shows, with a check on the one shown. Off where the window shows the welcome, which has no picture |
 | | Light Theme | The page's theme, checked when it is the light one |
 | | Reload, Actual Size, Zoom In, Zoom Out, Full Screen | The window's own ([webwindow](../library/webwindow.md#menus)) |
 | Window | Minimize, Maximize | The window's own |
-| | each window | By its project's name, with a check on this one; choosing one brings it forward. macOS lists them itself |
+| | each window | By the name of the project it shows, with a check on this one; choosing one brings it forward. macOS lists them itself |
 | Help | Documentation (`F1`) | The page's reader of the documentation |
 | | Check for Updates... | Runs `neojac update` and says its first line at the top of the window |
 | | About Neojac | The app's name and version. On macOS it is in the app's own menu |
 
-A project opened from the page (its list of projects, or the dialog that makes one) opens in a
-window of its own as well: the window it was asked in stays on its project.
+A project opened from the page (its list of projects, or the dialog that makes one) is shown in
+the window it was asked in as well, and the project the window showed stays open in the pane of
+sessions.
 
 ### Closing a window, and a release that is ready
 
-- **Closing a window that would end work asks first.** The project's last window ends its
-  `neojac code`, and with it a turn that is running and an app the page runs. Where there is
-  one, the window stays open and the page asks: `Close this window?` with what closing ends (`A
-  turn is running. Closing the window ends it.`, `2 turns are running and an app is being run.
-  Closing the window ends them.`). **Close** closes it; **Cancel** leaves everything as it is. A
-  window that is not its project's last, and one on a server a terminal started, close at once:
-  they end nothing.
+- **Closing a window ends nothing while another is open.** The projects stay open, each with its
+  `neojac code`, and their agents go on working.
+- **Closing the last window asks first where it would end work.** It ends the app, and with it
+  the `neojac code` of every open project: a turn that is running in any of them, and an app a
+  page runs. Where there is one, the window stays open and the page asks: `Close this window?`
+  with what closing ends (`A turn is running. Closing the window ends it.`, `2 turns are running
+  and an app is being run. Closing the window ends them.`). **Close** closes it; **Cancel**
+  leaves everything as it is. A server a terminal started is not the app's to end, and counts
+  for nothing here.
 - **A release that is ready is said at the top of every window:** `Neojac <version> is ready.
   Restart to use it: it takes over when no other neojac command is running.`, with **Restart**.
   The app looks for one as it starts and once a day while it runs ([update](update.md#an-app)).
-- **Restart** closes the app's windows, ends their servers and starts the app again on the same
-  projects; the release takes over as that start begins. Where a turn or an app is running it
+- **Restart** closes the app's windows, ends its servers and starts the app again on the
+  projects the windows showed, the one in front last, so its window shows that one; the release
+  takes over as that start begins. Where a turn or an app is running it
   asks first, as closing does. Where another neojac command is still running, the app comes
   back as it was and the line stays: the release takes over once none is.
 
@@ -291,9 +343,10 @@ is, and the projects it opened last. A neojac built from source tells nothing.
   as the one file. The entry stands over the one a package installed, and names its program
   as `TryExec` too, so that a menu leaves it out once the program is gone.
 - **Its recent projects are the entry's actions,** which a launcher shows for the app's icon:
-  each by its name and its path, opened in a window when chosen.
-- **A folder given to it is opened:** the entry takes folders as arguments, so one dropped on the
-  app's icon where a launcher allows it, and one opened with Neojac, is opened in a window.
+  each by its name and its path, shown in the app's window when chosen.
+- **A folder given to it is opened:** the entry runs `neojac desktop` with the folders it is
+  given, so one dropped on the app's icon where a launcher allows it, and one opened with
+  Neojac, is opened and shown.
 - **A file manager offers Neojac for a folder** (Open With) where the desktop names what opens
   folders by default: a `mimeapps.list`, the desktop's own or yours, that gives `inode/directory`
   an application that is installed. Only then does the entry say it opens folders, and the
@@ -332,7 +385,12 @@ there, the next Neojac to start takes away.
 A page in a window carries its window's name in its address (`window=`), beside the key. What
 it asks of its window (that it close, that the app restart, what its menus should check) it
 asks its own server, as it asks everything ([`window_told`](#what-the-page-asks)), and the server
-asks the app by the key in `app.json`. The welcome asks the same way for the desktop's folder
+asks the app by the key in `app.json`. With what its menus should check it says which project it
+shows and whether its window has the focus: that is how the app knows the window in front, and
+how a window that was told where to go before its page had loaded is told again (`goes`). A
+project the page opens or closes it asks of its server the same way
+([`projects_told`](#what-the-page-asks)), which asks the app to show it in that window, or tells
+it the project is closed. The welcome asks the same way for the desktop's folder
 chooser, whose folder the app then opens, and a field with **Browse...** for the chooser opened
 on the directory it names, whose folder the app tells the page (`picked`). What the page says
 to the window itself (an item chosen from the bar's menus, a button of the bar, that the bar is
@@ -598,8 +656,9 @@ picture drags to size it, and the button at the far left of the top bar puts it 
 it back:
 
 - **Agents work in sessions, as many at a time as you begin.** A session is one conversation with
-  an agent, which keeps its own context. The pane at the far left lists every session the project
-  has kept, under what each wants of you:
+  an agent, which keeps its own context. The pane at the far left lists
+  [the open projects](#what-it-opens) and, under the one the page shows, every session it has
+  kept, under what each wants of you:
 
   | Under | Is a session that |
   |---|---|
@@ -1026,8 +1085,8 @@ A caller with no key or token, or one that is refused what it asks, is answered 
 | `lsp_taken(client)`, `lsp_send(client, said)` | The language server's messages for a client of it, and one sent to it |
 | `app_state(since)`, `app_calls()`, `app_openapi()`, `app_told(said)` | The running app: its state and output, what of it can be called, and what its card does |
 | `signin_told(said)` | An agent's own sign-in, on a terminal |
-| `projects()`, `projects_told(said)` | The projects this machine has opened, with the repository that is being cloned and how far it is (`cloning`); and one opened, made (`create`) or cloned (`clone`, with the address it is cloned `from` and the directory it is cloned `in`) |
-| `window_told(said)` | What a page in [a window of the app's](#what-the-app-keeps) asks of its window, which the server asks the app: what it `shows`, that it `close`, that the app `restart`, and from the welcome that the app `choose` a folder to open |
+| `projects()`, `projects_told(said)` | The projects this machine has opened, each with whether it is `open`, whether a `neojac code` serves it and, of an open one that is served, what that one is doing (`busy`: how many sessions are `working`, how many `asks` wait for an answer, whether its `app` runs, and the `states` of the sessions that work or wait); with the repository that is being cloned and how far it is (`cloning`). And one opened (`open`, on a `session` where one is named), closed (`shut`), made (`create`) or cloned (`clone`, with the address it is cloned `from` and the directory it is cloned `in`). `leave` is what a server tells the one that serves a project that was closed: one started for a page ends, and any other goes on |
+| `window_told(said)` | What a page in [a window of the app's](#what-the-app-keeps) asks of its window, which the server asks the app: what it `shows` (its view, its theme, its project and whether it is in `front`; the answer `goes` where the window was told to go), that it `close`, that the app `restart`, from the welcome that the app `choose` a folder to open, and that it `pick` a directory for a field |
 
 A server that shows [the welcome](#the-welcome-no-project) answers `docs_nav`, `docs_page`,
 `docs_find`, `turns`, `signin_told`, `projects`, `projects_told` and `window_told`, and refuses
