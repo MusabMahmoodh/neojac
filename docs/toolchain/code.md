@@ -1,12 +1,13 @@
 ---
-description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS, Linux and Windows - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, its apps run where they can be seen, and neojac's documentation beside them, dark or light; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
-keywords: code, workbench, viewer, desktop, neojac desktop, open projects, close a project, switch project, sidebar, welcome, --welcome, first start, no project, clone a repository, open a folder, install progress, adding an agent, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, WSL, Windows Subsystem for Linux, WSL project, Open in WSL, wsl.localhost, NEOJAC_WSL_NEOJAC, coding agent, agent session, history slider, running app, empty project, blank project, new project, make this a repository, git init, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
+description: neojac code, a project worked on in a browser, or in a window of its own and as the app Neojac on macOS, Linux and Windows - its architecture as a picture that follows the project as it is edited, a module's code read by the language server, sessions of work with coding agents, the project's history, its repository with the pull requests, issues and workflow runs its host holds, its apps run where they can be seen, and neojac's documentation beside them, dark or light; a directory with no archwire.jac, opened as it is; the page served by another program, for someone else's browser, to one who drives and any number who watch; and a project recorded as files a page reads with no server.
+keywords: code, workbench, viewer, desktop, neojac desktop, open projects, close a project, switch project, sidebar, welcome, --welcome, first start, no project, clone a repository, open a folder, install progress, adding an agent, docs reader, dark theme, light theme, neojac_theme, --window, Neojac.app, app.log, NEOJAC_CODE_FOR, WSL, Windows Subsystem for Linux, WSL project, Open in WSL, wsl.localhost, NEOJAC_WSL_NEOJAC, coding agent, agent session, history slider, running app, empty project, blank project, new project, make this a repository, git init, Repo view, repository view, changes, branches, pull request, review, issues, Actions, workflow run, GitHub, sign in to GitHub, device code, oauthClientId, single sign-on, SSO, publish to GitHub, hosted, token, secret, origin, CORS, watcher, driver, gateway, recording, where.json
 ---
 # code
 
 `neojac code` opens a project in a browser, to be worked on there: its architecture as
 [`neojac arch`](arch.md) draws it, the code of what is opened, sessions of work with coding
-agents, the project's history, its apps as they run, and neojac's [documentation](#the-docs).
+agents, the project's history, [its repository](#the-repository) and what its host holds of it,
+its apps as they run, and neojac's [documentation](#the-docs).
 
 ```sh
 neojac code                          # open the project, or a directory that is to become one
@@ -285,7 +286,8 @@ in the page's theme, dark or light ([webwindow](../library/webwindow.md#a-bar-th
   buttons that minimize, maximize and close the window. The window is moved by the bar, and a
   double click on it maximizes the window or puts it back.
 - **In a narrow window the search box lies under the bar's row,** across the window, so the
-  menus, **Code**, **Swarm** and **Docs**, and the window's buttons stay where they are pressed.
+  menus, **Code**, **Swarm**, **Repo** and **Docs**, and the window's buttons stay where they are
+  pressed.
 - **The menus are opened by a click, by Alt with a menu's first letter, and by F10;** on
   Windows by Alt alone too. The arrow keys go from one menu and one item to the next, Enter
   chooses, and Escape closes.
@@ -628,15 +630,16 @@ checked, which the code view says while it lasts (`checking main.jac...`). The s
 the project's other programs in the background, as it does for an editor. A file that is not Jac
 is shown as it is, with no answers. Only files of the project and of neojac's runtime are shown.
 
-## Code, Swarm and Docs
+## Code, Swarm, Repo and Docs
 
-Three buttons at the right of the top bar say what the page shows, and the one pressed is what it
+Four buttons at the right of the top bar say what the page shows, and the one pressed is what it
 shows now:
 
 | Button | Shows |
 |---|---|
 | **Code** | The picture with its code, and one session's conversation beside it. It is what the page opens on |
 | **Swarm** | [The swarm](#the-swarm): the sessions' conversations side by side, in place of both |
+| **Repo** | [The repository](#the-repository): its changes, history and branches, and its host's pull requests, issues and runs, in place of both |
 | **Docs** | [The docs](#the-docs), in place of the picture |
 
 ## The swarm
@@ -663,10 +666,102 @@ beside it. The pane that lists the sessions stays where it is. The address keeps
 - **The picture follows no agent while the swarm is shown.** It follows the session beside it
   again once the page shows the code.
 
+## The repository
+
+**Repo** shows the project's git repository in place of the picture and the conversation beside
+it: what is changed here, its history and its branches, and what the host of its remote holds of
+it, the pull requests, the issues and the workflow runs. The host is GitHub, or a GitHub
+Enterprise server. The pane that lists the sessions stays where it is. The address keeps the view
+(`stage=repo`) and the tab shown in it (`repo=changes`).
+
+Everything it does to the repository is a command of [`neojac git`](git.md) run in the project,
+and what the command said is shown when it is refused. It starts no `git` and no `gh` of the
+machine's, and needs neither.
+
+The head of the view says where the work is: the branch, and how far it is ahead of and behind
+the branch it follows, with what closes the distance: **Fetch**, **Pull**, **Push**, and for
+a branch that has gone apart from what it follows **Rebase onto** and **Merge**. A branch that
+follows nothing is pushed to the remote and follows it there. A merge, a rebase, a cherry-pick or a
+revert that stopped part way is said there, with **Go on** and **Abort**.
+
+| Tab | Shows, and does |
+|---|---|
+| **Overview** | Of the host: the pull requests that wait for your review, your own, the issues assigned to you, and the runs on this branch. A repository with no remote is [published](#publishing-a-repository) from here |
+| **Changes** | The files staged, changed, not tracked and in conflict, each with the lines it adds and takes away, and the change of the one chosen. A file or all of them are staged and unstaged, a change is discarded, the changes are stashed. **Commit** makes a commit of what is staged with what you wrote (Ctrl or Cmd with Enter does too), and **Amend** changes the last one |
+| **History** | The commits of every branch, or of this one, newest first, each with the branches and tags at it, narrowed by text in their messages. A commit chosen shows its message and what it changed, file by file |
+| **Branches** | The branches, each with what it follows and how far apart they are: one is switched to, made (**New**), merged into this one, and deleted, one whose commits are nowhere else only by **Delete unmerged**. Below them the stashes (**Apply**, **Drop**), the work trees, the remote branches and the tags |
+| **Pull requests** | The host's pull requests, filtered as the host filters them (`is:open author:@me`). One opened shows its conversation, its review threads, its checks and its files as patches. It is commented on, reviewed (a click on a line of a patch writes a comment there; **Approve**, **Request changes** or **Send as comments** sends them as one review), its threads answered and resolved, its branch updated, and it is made a draft or ready, merged, closed and opened again. **Check out** fetches its branch and goes to it. **Show on the architecture** fetches its head and draws [the picture](#the-picture-and-the-code) with what it changes marked on it. **New** opens one for this branch |
+| **Issues** | The host's issues, filtered the same way: one is read, commented on, closed and opened again, and a new one written |
+| **Actions** | The workflow runs, of one workflow or of all, of this branch or of every one, and by status, followed as they go. A run shows its jobs and their steps, and a job its log, opened at what failed. A run is run again, whole or its failed jobs, or cancelled; a run of a contributor's branch that waits is approved, and a deployment that waits for review is approved or rejected. **Run workflow** starts one that can be started by hand, with its inputs, and a workflow is turned off and on |
+
+- **Work is handed to a session from where it is found.** **Hand to a session** on a pull
+  request, **Address in a session** on a review thread, **Hand the failures to a session** on
+  checks or a run that failed, and **Start a session on this issue** write what is to be asked,
+  with the lines, the log or the issue it is about, into a session's form. Nothing is sent until
+  you send it. **Ask a session to write it**, on a new pull request, hands the branch to a session
+  that writes its title and body for you to read.
+- **The view follows the repository.** What is changed here is read again every few seconds while
+  the view is shown, and when the page is looked at again; a run that is going is followed until
+  it ends.
+- **A project in no git repository** is said to be in none: **Make this a repository**, at the
+  foot of the pane of sessions ([What it opens](#what-it-opens)), makes it one.
+- **One who [watches](#one-who-drives-and-those-who-watch)** reads all of it, the host's part as
+  the one signed in on the server may read it, and is given nothing that changes anything.
+- **The welcome and a recording have no Repo.**
+
+### Signing in to the host
+
+neojac signs in to a host itself. It reads no `gh`, no credential helper and no token from the
+environment, so the view works the same on a machine that has none of them. Until it is signed in,
+each tab that asks the host shows **Sign in** in place of what it would show.
+
+- **Through the browser**, where the host knows neojac as an app. **Sign in with a browser** shows
+  a code, copies it, and opens the host's page for it; once the code is entered there and neojac
+  is allowed, the view is signed in. Nothing is typed into neojac. github.com knows neojac. Another
+  host knows it once an OAuth App with the device flow enabled is registered there and git is told
+  its client id:
+
+  ```sh
+  neojac git config --global credential.https://github.example.com.oauthClientId <client id>
+  ```
+
+- **With a token**, where the host knows no app: the card takes a personal access token in place
+  of the button. One that may read and write the repository, and its workflows where runs are to
+  be started, is enough.
+- **The sign-in is kept in neojac's configuration directory**, in the file `hosts`
+  ([`NEOJAC_CONFIG_DIR`](../reference/environment.md#read-by-neojac)), which only its owner may
+  read: one line for each host, as git's own `store` helper writes them. It is asked what the host
+  says of who is signed in before it is kept, so a token the host refuses is kept nowhere.
+- **`neojac git` uses it for its transfers to that host**, before the credential helpers git names
+  ([Signing in to a server](git.md#signing-in-to-a-server)): once signed in, **Push**, **Pull**
+  and **Fetch**, and `neojac git push` in a terminal, need nothing more. A transfer the host
+  refuses for want of a sign-in shows the same card.
+- **Sign out**, under the name signed in on the Overview, forgets it.
+- **An organization that asks for its single sign-on** refuses a sign-in that has not been through
+  it. The view then shows **Single sign-on** with the address the host gave: **Open its single
+  sign-on** opens it, and **Check again** reads once it is done. **Sign in again** forgets the
+  sign-in, so that one made after the single sign-on carries it.
+
+### Who commits
+
+A commit is by a name and an email address. Where git has none, the Changes tab asks for them
+above the message, filled in from the account signed in to the host where there is one, and keeps
+them as git's own (`user.name` and `user.email`, for every repository of yours) as it commits.
+
+### Publishing a repository
+
+A repository with no remote is offered **Publish this repository** on its Overview: sign in, and
+the card names the repository, says who it is published as (you, or an organization you are in)
+and whether it is private. **Publish** makes the repository at the host, names it `origin` here
+and pushes the branch, which then follows it. It publishes to github.com unless another host is
+named under **Something else**, where a repository that exists already is named `origin` by its
+address instead.
+
 ## The docs
 
 **Docs** in the top bar shows neojac's documentation, the pages [`neojac docs`](docs.md) prints,
-in place of the picture, or of the swarm. The sessions and the conversation stay where they are,
+in place of the picture, of the swarm or of the repository. The sessions and the conversation stay
+where they are,
 so a page can be read beside what an agent says.
 
 - **The map is at the left**, by the documentation's sections, with the page being read marked, and
@@ -901,15 +996,16 @@ server is given the command `neojac mcp`, started in the project (or with `--pro
 
 Each call reads the project as it stands, so an answer is never of a file as it was.
 
-An agent at work in `neojac code` is given two tools more, which act on the page of the one it
-works with:
+An agent at work in `neojac code` is given three tools more, which act on the page of the one it
+works with, and through it:
 
 | Tool | Does |
 |---|---|
 | `show` | Shows something on the page as the agent speaks of it: a layer opened or a module with what it takes and gives (`focus`), the spaces (`view`), a file's code at a line beside the picture (`file`, `line`). A name or a file the project has none of is refused, and the agent is told |
 | `app` | Runs the project's apps in the page's [App card](#running-an-app), by `do`: `list` says the apps, what each shows and which is running; `start` runs one (`app`, `args`), waits until it is built and up and says how that went with what it printed; `stop` ends it; `output` is what it has printed; `calls` lists what of it can be called from outside; `call` calls one (`name`, and `given`, its arguments as a JSON object) and gives the status and the answer |
+| `repo` | Reads [the repository](#the-repository) and its host as the Repo view shows them, with neojac's sign-in, by `ask`: `state`, `log`, `commit`, `diff`, `branches`, and of the host `about`, `found`, `pull`, `pull_files`, `issue`, `workflows`, `runs`, `run` and `job_log`, a job's log up to its first error. With `do`, it acts on the host: a pull request opened, edited, made ready, updated, reviewed, commented on or merged, a thread answered or resolved, reviewers asked, an issue opened or edited, a run or a job run again, a run cancelled, a workflow started. `given` holds what either takes, as a JSON object |
 
-- **An agent is told of both as its session begins:** that you are looking at the page, that it
+- **An agent is told of `show` and `app` as its session begins:** that you are looking at the page, that it
   goes where the agent shows, and that the App card runs what the agent starts. So an agent
   asked where something is, or whether it works, shows it and runs it without being asked to.
 - **The page goes where the agent shows,** and the conversation has a line for it (**Showed
@@ -924,6 +1020,13 @@ works with:
   see what the agent sees, type into its terminal, and stop it yourself. An agent calls an app as
   a caller from outside who is not signed in, so what needs a signed-in caller answers it as it
   would answer anyone.
+- **What `repo` does on the host, you allow first.** A read is answered at once. An act is shown
+  in the conversation as a request, with what it is (**Comment on #7, in acme/widgets**) and the
+  words it would send, and waits for **Allow** or **Refuse**: nothing is sent to the host before
+  you allow it, and the agent is told which you chose, and what the host answered. A turn stopped
+  while it waits withdraws it, and one not answered in fifteen minutes is withdrawn too. The tool
+  changes nothing of the repository here, and neither signs in nor publishes: an agent commits and
+  pushes with its own tools, under its own rules.
 - **The tools are their session's alone.** `neojac code` gives each session's agent a key of its
   own for them, which reaches that session's showing, and the app, and nothing else of the page:
   an agent cannot answer what it asked you, or reach another session, by it. `neojac mcp` started
@@ -1124,9 +1227,14 @@ host too:
 
 ```text
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
-img-src 'self' data: blob:; connect-src 'self'; frame-src http://127.0.0.1:*; object-src 'none';
-base-uri 'none'; frame-ancestors 'self' http://127.0.0.1:*
+img-src 'self' data: blob: https://avatars.githubusercontent.com; connect-src 'self';
+frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'none';
+frame-ancestors 'self' http://127.0.0.1:*
 ```
+
+`img-src` names where github.com keeps the pictures of its accounts, which
+[the repository](#the-repository) shows beside their names; an account of another host is shown by
+its name alone.
 
 `frame-src` is where the app the page runs is (`--app-address`'s origin, where one is given). A host
 adds its server's origin to `connect-src`, so that the page may ask it, and the app's origin to
@@ -1210,6 +1318,7 @@ A caller with no key or token, or one that is refused what it asks, is answered 
 | `lsp_taken(client)`, `lsp_send(client, said)` | The language server's messages for a client of it, and one sent to it |
 | `app_state(since)`, `app_calls()`, `app_openapi()`, `app_told(said)` | The running app: its state and output, what of it can be called, and what its card does |
 | `signin_told(said)` | An agent's own sign-in, on a terminal |
+| `repo(said)`, `repo_told(said)` | [The repository](#the-repository): what `said` asks to read of it or of its host (`ask`), which one who watches may ask too; and what it is told to do (`do`): a change to the repository, a sign-in to its host or a sign-out, a repository published, an act on the host |
 | `projects()`, `projects_told(said)` | The projects this machine has opened, each with whether it is `open`, whether a `neojac code` serves it and, of an open one that is served, what that one is doing (`busy`: how many sessions are `working`, how many `asks` wait for an answer, whether its `app` runs, and the `states` of the sessions that work or wait); with the repository that is being cloned and how far it is (`cloning`). And one opened (`open`, on a `session` where one is named), closed (`shut`), made (`create`) or cloned (`clone`, with the address it is cloned `from` and the directory it is cloned `in`). `leave` is what a server tells the one that serves a project that was closed: one started for a page ends, and any other goes on |
 | `window_told(said)` | What a page in [a window of the app's](#what-the-app-keeps) asks of its window, which the server asks the app: what it `shows` (its view, its theme, its project and whether it is in `front`; the answer `goes` where the window was told to go), that it `close`, that the app `restart`, from the welcome that the app `choose` a folder to open, and that it `pick` a directory for a field |
 
@@ -1244,11 +1353,11 @@ A token's role is what its holder may do:
 
 - **One who drives** may do everything the page offers, as the person who ran `neojac code` may.
 - **One who watches** reads everything the page shows, as it happens: the picture, the code, each
-  session and its events, the history, and the app's card with its state, its output and its page.
-  It changes nothing: the server refuses it a prompt, an answer to an agent, an undo, an agent
+  session and its events, the history, the repository with what its host holds, and the app's card
+  with its state, its output and its page. It changes nothing: the server refuses it a prompt, an answer to an agent, an undo, an agent
   added or a variable set (the [turns protocol](turns.md#methods) declares which methods a watcher
-  may call), the app started, stopped, typed to or called, and the language server asked anything
-  but what reads.
+  may call), the repository or its host changed, a sign-in to the host, the app started, stopped,
+  typed to or called, and the language server asked anything but what reads.
 - **The page shows which it is.** Watching, it says **Watching** at the top left, and has no form
   to ask with, no Stop, no Undo, no Agents and no Run: nothing it would be refused.
 - **A hosted workspace's agents are its host's.** Its host writes them where `neojac code` reads
