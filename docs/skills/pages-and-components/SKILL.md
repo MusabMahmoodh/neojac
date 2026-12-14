@@ -14,6 +14,10 @@ Use it to give an app a browser front end: a `browser` space, its `pages/`, comp
 - npm packages beyond the UI library: `using-npm-packages`.
 - A chat pane whose answers a language model streams: `language-models-and-agents`.
 
+The steps below, and the examples of the pages they name, write bodies inline to be short. A
+project's `check` reports each as W3055: run `neojac fmt --fix .` before `check`, which moves
+them into `impl/`.
+
 ## Before you start
 
 ```sh

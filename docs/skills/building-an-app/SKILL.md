@@ -12,7 +12,9 @@ Use it when a project should become a server, or a program that calls one: anyth
 
 Load `writing-jac` first. Pages on top of the server: then `pages-and-components`. A language
 model, an agent or a chat that streams: `language-models-and-agents`. A project of one program,
-with its tests and settings: `starting-a-project`. Nodes, edges, walkers: `modelling-with-graphs`.
+with its tests and settings: `starting-a-project`. An app that keeps more than one kind of thing,
+joined to each other (orders and their items, people and their teams): read `modelling-with-graphs`
+before you write the server's module.
 
 ## Before you start
 
@@ -78,31 +80,59 @@ Do not name an app, space or function after a keyword (`report`, `by`, `visit`..
    signed-in caller, no tag only the project's own programs.
 
 ```jac
-"""The notes server: a greeting anyone may ask for, and each caller's notes, kept under their root."""
+"""The notes server: a greeting anyone may ask for, and each caller's notes and their tags, kept under their root."""
 
 node Note {
     has text: str;
 }
+
+node Tag {
+    has name: str;
+}
+
+edge Tagged: Note --> Tag {}
 
 def:pub greet(name: str, punct: str = "!") -> str {
     return "hello " + name + punct;
 }
 
 walker:pub AddNote {
-    has text: str;
+    has text: str,
+        tag: str = "inbox";
 
     can add with Root entry {
-        here ++> Note(text=self.text);
+        note = here ++> Note(text=self.text);
+        found = [here --> [?:Tag, name == self.tag]];
+        note +>:Tagged:+> (found[0] if found else here ++> Tag(name=self.tag));
         report [n.text for n in [here --> [?:Note]]];
     }
 }
 
 walker:prot MyNotes {
+    has tag: str = "inbox";
+
     can show with Root entry {
-        report [n.text for n in [here --> [?:Note]]];
+        report [n.text for n in [here --> [?:Tag, name == self.tag] <-:Tagged:<-]];
     }
 }
 ```
+
+   An app that keeps several kinds of thing joined to each other models them the way the
+   example keeps notes and tags (`modelling-with-graphs` has the rest):
+
+   - **A node type per kind of thing** (`Note`, `Tag`), not a `kind` field on one type.
+   - **An edge type per relationship**, with its endpoints and any fields in its braces
+     (`{ has since: int = 0; }`), connected with `a +>:Tagged:+> b`. `[a ->:Tagged:->]` reads
+     it, `[b <-:Tagged:<-]` reads it backward, and `[edge a ->:Tagged:->]` gives the edges
+     with their fields. Owning is a relationship too: an order's items hang off it by
+     `order +>:Holds:+> item`. Only a top node hangs off `root` with a plain `++>`.
+   - **A link between two of the app's own nodes is an edge, not an id**, also from a record
+     kept in a list on a node: such a record is a node itself, with an edge to what it points
+     at. An id is for what leaves the graph, such as a page asking for one node or another
+     process; `jobj(id)` (from `stdjac`) finds the node again.
+   - **Nodes picked by their fields are a filter, not a loop or a comprehension with an `if`**.
+     It gives every match, takes several conditions, and works after a typed edge:
+     `[here --> [?:Tag, name == self.tag]]`, `[order ->:Holds:-> [?:Item, sent == True, qty > 1]]`.
 
 3. **Check, then run it.** `neojac check api` prints nothing when the app is right.
    `neojac run api` builds what changed and starts it. Pick a free port:
