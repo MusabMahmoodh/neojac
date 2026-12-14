@@ -1,3 +1,5 @@
+"""`by llm()`: the model the bound `llm` plugin answers with, asked in rounds of tool calls, with its usage reported."""
+
 import json;
 import time;
 import from llm.contract {

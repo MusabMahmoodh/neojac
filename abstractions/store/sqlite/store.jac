@@ -1,3 +1,5 @@
+"""`store` as rows in a SQLite file beside the program: a space's graph of nodes and edges, its roots and its changes."""
+
 import os;
 import sqlite3;
 import from common.contract { Host }

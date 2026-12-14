@@ -16,6 +16,7 @@ layout only. `neojac fmt` rewrites a file into the one standard layout.
 - Names are ASCII: a letter or `_`, then letters, digits and `_`. Any other character outside a
   string or a comment is an error (E0105).
 - An empty file is a valid module. So is a file that holds only declarations, or only a docstring.
+  A module of a project opens with its docstring (E2377).
 
 ```jac
 with entry {
@@ -55,7 +56,8 @@ A string is never a comment. A string that documents a declaration is a docstrin
 [Modules](modules.md).
 
 A project's own modules carry no comments, and no docstrings but the one a module's declaration
-file opens with, unless the project is written by hand and takes those rules out. What a comment would say goes in the commit message or the project's
+file opens with, unless the project is written by hand and takes those rules out. That one every
+module of a project has (E2377). What a comment would say goes in the commit message or the project's
 README or docs, and `neojac fmt --fix` removes it; where `jac.toml`'s `[fmt]` says
 `notes = true`, the fix keeps what it said in the module's notes annex, `notes/<module>.md`
 ([Lint rules](../toolchain/lint.md#the-notes-annex)).

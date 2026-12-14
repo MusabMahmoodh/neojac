@@ -1,3 +1,5 @@
+"""The docs as a graph of versions, sections and pages: the nav tree, the reading order, a page served, and llms.txt."""
+
 import os;
 import re;
 

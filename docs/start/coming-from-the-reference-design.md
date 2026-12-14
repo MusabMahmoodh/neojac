@@ -324,8 +324,9 @@ is the language's, with a standard plugin behind it:
 4. **Review the walkers.** Look for abilities that override a base's by name, `skip` that relied on
    the node's abilities still running, `report` relied on for printing, and graphs expected to
    persist between runs (see [Same code, another meaning](#same-code-another-meaning)).
-5. **Replace the reference design's plugins** with the built-in `llm` and an `archwire.jac`, then `neojac build` and
-   `neojac test`. `neojac test` runs a module's plain `with entry` blocks before its tests, and
+5. **Replace the reference design's plugins** with the built-in `llm` and an `archwire.jac`, open
+   each module of the project with a docstring that says what it owns (E2377), then
+   `neojac build` and `neojac test`. `neojac test` runs a module's plain `with entry` blocks before its tests, and
    not its `with entry:__main__`, so a module with tests keeps the program's main code in
    `with entry:__main__` ([Tests](../language/tests.md#a-programs-main-code-and-its-tests)).
 

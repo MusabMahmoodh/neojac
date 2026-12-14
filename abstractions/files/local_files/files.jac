@@ -1,3 +1,5 @@
+"""`files` kept in the app's data directory: each file's bytes in a file, and what is known of each in a SQLite file."""
+
 import os;
 import threading;
 import time;

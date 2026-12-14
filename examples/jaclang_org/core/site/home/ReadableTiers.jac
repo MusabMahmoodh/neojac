@@ -1,3 +1,5 @@
+"""The home page's readable-tiers section: wiring, declarations and bodies, each quoted from this repository."""
+
 glob _ARCH_LINES: list[str] = [
          "graph import {",
          "    edge AppOverCore: core.* --> cli | desktop | mobile.* | pages.* | web;",

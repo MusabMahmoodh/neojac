@@ -1,3 +1,5 @@
+"""`@schedule`: the functions a program runs every so many seconds, started by the bound `schedule` plugin."""
+
 import os;
 import from jaclang.comptime { apply, args_type, note, noted, params, restore }
 import from schedule.contract { Scheduled, Scheduler }

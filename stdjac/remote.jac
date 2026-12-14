@@ -1,3 +1,5 @@
+"""Calls between spaces: each endpoint served at its path, its access checked, and called in process or over `transport`."""
+
 import json;
 import os;
 import threading;

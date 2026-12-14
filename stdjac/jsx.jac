@@ -1,3 +1,5 @@
+"""JSX's types as a JS space's program says them: an element, a page, a layout, and a `Ref`."""
+
 obj JsxElement {}
 
 type JsxPage = JsxElement;

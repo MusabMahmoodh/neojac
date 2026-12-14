@@ -15,8 +15,8 @@ neojac holds source to rules of three kinds:
 Every finding is an error with a code, like any other diagnostic ([check](check.md)). [`neojac fmt --fix`](#fmt---fix) rewrites most of them.
 
 **Every project is held to `"clean"`, and that is intended.** Jac source carries no comments and
-no docstrings but the one a module's declaration file opens with, which says what the module is
-for ([What a box says it is for](../language/modules-layers.md#what-a-box-says-it-is-for)), and a
+no docstrings but the one every module's declaration file opens with (E2377), which says what the
+module is for ([What a box says it is for](../language/modules-layers.md#what-a-box-says-it-is-for)), and a
 module reads as its declarations, with every body in an `impl` in its annex.
 What a comment would say goes in the commit message, when it is why the code is as it is, and in
 the project's README or docs, when it is what a reader must know; a docstring's content goes in
@@ -129,8 +129,9 @@ select = ["style"]
 `kind = "fixtures"` under `[project]` says the project's programs are written to exercise a
 compiler: a compiler's test corpus, programs that must fail to compile. No rule judges a project
 of fixtures unless its `select` names rules, and there `select` is the whole of them: under
-`select = ["style"]`, the style rules judge it and no others. It needs no `archwire.jac`
-([Projects](projects.md#a-project-of-fixtures)), and no project declares it as a package.
+`select = ["style"]`, the style rules judge it and no others. It needs no `archwire.jac` and its
+modules no docstring ([Projects](projects.md#a-project-of-fixtures)), and no project declares it
+as a package.
 
 A project is not made one of fixtures to be rid of the rules: its programs are a compiler's tests,
 not a program anyone runs.
@@ -322,6 +323,8 @@ A function declared in a branch of a [`comptime if`](../language/compile-time.md
 
 <!-- example: not checked: shows a module and the annex fmt --fix writes for it -->
 ```jac
+"""The separator of a path, on the system a program is built for."""
+
 import from jaclang.comptime { target }
 
 comptime if target().os == "windows" {

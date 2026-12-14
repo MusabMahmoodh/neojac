@@ -38,7 +38,8 @@ A step that fails ends the update and changes nothing: neojac is the file it was
 ### An app
 
 A neojac that is an app's program, `Neojac.app/Contents/MacOS/Neojac` on macOS
-([Install](../start/install.md#the-app-on-macos)), is replaced as an app is: whole.
+([Install](../start/install.md#the-app-on-macos)), is replaced as an app is: whole. It is so
+whatever it is run as, the app or a command: what it is replaced as is where its file is.
 
 | Step | For the one file | For an app |
 |---|---|---|

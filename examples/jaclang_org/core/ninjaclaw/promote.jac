@@ -1,3 +1,5 @@
+"""A tutorial promoted to the Jac docs: the most-asked one old enough, written as a page, opened as a GitHub PR."""
+
 import base64;
 import json;
 import os;

@@ -1,3 +1,5 @@
+"""The home page's benchmark section: a bar chart of one game's FPS built from Jac, Zig, Rust and Python."""
+
 import from "@jac/runtime" { Link }
 
 glob _FPS_MAX: int = 3500,

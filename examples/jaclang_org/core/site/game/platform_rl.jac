@@ -1,3 +1,5 @@
+"""The game's platform layer as raylib calls: window, frame time, keys and mouse, camera, boxes, floor grid, 2D rectangles."""
+
 import from raylib {
     def CloseWindow -> None;
     def InitWindow(width: i32, height: i32, title: str) -> None;

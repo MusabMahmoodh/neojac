@@ -246,6 +246,8 @@ of a space declared `space s: cpython { entry main; }` in the project's
 
 <!-- example: not checked: needs a project with an archwire.jac that declares a cpython space -->
 ```jac
+"""Values a cpython space holds, and values it refuses."""
+
 import from accel { tensor }
 
 with entry {
@@ -260,10 +262,10 @@ with entry {
 ```
 
 ```text
-main.jac:4:5: error[E1540]: 't' (tensor[f32, _]) needs tensors, which a cpython space does not provide (in module code)
-main.jac:5:5: error[E1540]: 'v' (simd[f32, 4]) needs values held in place (narrow floats, vectors), which a cpython space does not provide (in module code)
-main.jac:6:5: error[E1540]: 'h' (f32) needs values held in place (narrow floats, vectors), which a cpython space does not provide (in module code)
-main.jac:7:11: error[E1540]: popcount() needs bit intrinsics, which a cpython space does not provide (in module code)
+main.jac:6:5: error[E1540]: 't' (tensor[f32, _]) needs tensors, which a cpython space does not provide (in module code)
+main.jac:7:5: error[E1540]: 'v' (simd[f32, 4]) needs values held in place (narrow floats, vectors), which a cpython space does not provide (in module code)
+main.jac:8:5: error[E1540]: 'h' (f32) needs values held in place (narrow floats, vectors), which a cpython space does not provide (in module code)
+main.jac:9:11: error[E1540]: popcount() needs bit intrinsics, which a cpython space does not provide (in module code)
 ```
 
 The array and the 128-bit int are not refused: a cpython or JavaScript space

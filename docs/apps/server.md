@@ -39,10 +39,6 @@ The server answers each call on a thread of its own, so a call that waits holds 
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer all { *; }
-}
-
 graph spaces {
     space api: native { notes; }
 
@@ -53,6 +49,8 @@ graph spaces {
 `notes.jac`:
 
 ```jac
+"""The notes callers add, a greeting, and a signed-in caller's own notes."""
+
 node Note {
     has text: str;
 }

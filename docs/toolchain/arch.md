@@ -18,28 +18,55 @@ neojac arch --svg arch.svg   # the same picture, as a file
 
 Run it from anywhere inside a project. [`neojac code`](code.md) shows the same picture as a page
 that follows the project as it is edited, with its code, its agents and its apps beside it. For
-the project of [Layers](../language/modules-layers.md), `neojac arch platform` prints:
+a project `shop` whose `archwire.jac` is this, and each of whose modules opens with a docstring
+that says what it is for:
+
+<!-- example: not checked: an archwire is one file of a project -->
+```jac
+graph layers {
+    """What the program stands on: the clock, and the machine it runs on."""
+    layer platform { core.clock | core.host | core.posix; }
+
+    """What the program shows."""
+    layer screen { app.*; }
+
+    main;
+}
+
+graph import {
+    edge Core: platform --> screen | main;
+
+    core.clock ++> app.view | main { now }
+    core.clock ++> core.host { now }
+    core.posix ++> core.host { posix_name }
+    core.host ++> main { host_name }
+}
+```
+
+`neojac arch platform` prints:
 
 ```text
 platform
 What the program stands on: the clock, and the machine it runs on.
 
-                                  ┌─ core.clock ──────────┐
-                                  │                       │
-                                  └─┬──────┬──────┬───────┘
-                                    │ Time │ Core │ Core
-                                    │      └─────┐│
-                                    │            │└────────────┐
-                                    ▼            │             ▼
-                ┌─ machine ───────────────────┐  │  ┌╌ screen ╌╌╌╌╌┐
-                │ host · posix · shared · win │  │  ╎ app.view     ╎
-                └─────────┬───────────────────┘  │  └╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
-                          │ Machine              │
-                          ▼                      ▼
-                ┌╌ main ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐
-                ╎ Where the program starts: it prints the time ╎
-                ╎ and the name of the machine.                 ╎
-                └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
+     ┌─ clock ───────────────┐    ┌─ posix ──────────────────────────────────┐
+     │ The time, in seconds. │    │ What a POSIX system says of the machine. │
+     └─┬───────┬───────┬─────┘    └───────────────────┬──────────────────────┘
+       │ Core  │ Core  │                              │
+       └───┐   └───────┼─────┐                        │
+           │           └─────┼───────────┐            │
+           ▼                 │           ▼            ▼
+┌╌ screen ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐  │  ┌─ host ─────────────────────────────────────┐
+╎ What the program shows. ╎  │  │ The machine's name, as its system says it. │
+╎                         ╎  │  └──────────────────┬─────────────────────────┘
+╎ app.view                ╎  │                     │
+└╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘  │                     │
+                             │                     │ Core
+                             ▼                     ▼
+                  ┌╌ main ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐
+                  ╎ Where the program starts: it prints the time ╎
+                  ╎ and the name of the machine.                 ╎
+                  └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘
 ```
 
 The layer's summary is the line under its name. `neojac arch`, with no layer named, draws the
@@ -48,19 +75,19 @@ project's own boxes:
 ```text
 shop
 
- ┌─ platform ─────────────────────────────────────┐
- │ What the program stands on: the clock, and the │
- │ machine it runs on.                            │
- │                                                │
- │ layers: machine                                │
- │ core.clock                                     │
- └─────────┬──────────────────────┬───────────────┘
-           │ Core                 │ Core
-           ▼                      ▼
-┌─ screen ─────┐    ┌─ main ───────────────────────────────────────┐
-│ app.view     │    │ Where the program starts: it prints the time │
-└──────────────┘    │ and the name of the machine.                 │
-                    └──────────────────────────────────────────────┘
+         ┌─ platform ─────────────────────────────────────┐
+         │ What the program stands on: the clock, and the │
+         │ machine it runs on.                            │
+         │                                                │
+         │ clock · host · posix                           │
+         └─────────┬──────────────────────┬───────────────┘
+                   │ Core                 │ Core
+                   ▼                      ▼
+┌─ screen ────────────────┐    ┌─ main ───────────────────────────────────────┐
+│ What the program shows. │    │ Where the program starts: it prints the time │
+│                         │    │ and the name of the machine.                 │
+│ app.view                │    └──────────────────────────────────────────────┘
+└─────────────────────────┘
 ```
 
 ## What is drawn
@@ -165,6 +192,10 @@ So before it draws, it has held the whole project to the wiring's rules:
 - a wired name its module never spells, on any target (E1146);
 - an import of a project module written where a wire belongs (E1144);
 - a module placed nowhere (E2201), and a docstring whose summary is too long (E2373);
+- a layer or a Jac module with no docstring (E2376, E2377), and a picture that would not
+  read as one: a layer of one box (E2378), a layer that is the project's only box (E2379), a
+  level of more than 10 boxes (E2380), a layer nested deeper than the project's size needs
+  (E2381), and boxes of a level that take from each other (E2204);
 - an import from outside the project with no rule, where `jac.toml` asks one for each (E2211);
 - an edge rule, or a part of one, that nothing uses (E2205, E2206, E2207), an import in a module's
   text included.

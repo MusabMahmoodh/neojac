@@ -52,7 +52,7 @@ It makes the directory, the smallest project that builds and runs, and a reposit
   ```
 
 - **In a directory that is in a repository already** (`neojac git rev-parse --show-toplevel` prints one), `create` writes the files and makes no second repository and no commit: the project is part of that repository, which has them to commit.
-- **A directory that holds source already is refused.** To turn loose `.jac` files into a project, write the two files below by hand beside them, name each module in the layer, and run `neojac git init -b main` there if the directory is in no repository. A repository with manifests of other ecosystems is `adopting-a-repository`.
+- **A directory that holds source already is refused.** To turn loose `.jac` files into a project, write the two files below by hand beside them, name each module in `graph layers`, open each with its docstring (step 2), and run `neojac git init -b main` there if the directory is in no repository. A repository with manifests of other ecosystems is `adopting-a-repository`.
 
 The directory that holds `jac.toml` is the project's root: neojac reads its settings there, imports stop climbing there, and neojac keeps what it makes in `.jac/` there. It is the repository's root too.
 
@@ -73,7 +73,7 @@ name = "shelf"
 
 ### 2. Write a module as declarations, with its impl annex
 
-A module reads as its declarations, with no comment, and one docstring at most: the one its file opens with, which says what the module is for. Its first paragraph, 120 characters at most (E2373), is what the module's box shows in `neojac arch`; after a blank line, more may follow, as Markdown. Its bodies are in its impl annex, `impl/<module>.impl.jac`. The impl annex is part of the module: it sees the module's imports and names without importing them.
+A module reads as its declarations, with no comment, and one docstring: the one its file opens with, before anything else, which says what the module owns. Every Jac module of a project has it (E2377). Its first paragraph, 120 characters at most (E2373), is what the module's box shows in `neojac arch`; after a blank line, more may follow, as Markdown. Its bodies are in its impl annex, `impl/<module>.impl.jac`. The impl annex is part of the module: it sees the module's imports and names without importing them.
 
 `store.jac`:
 
@@ -151,10 +151,12 @@ test "adds accumulate" {
 
 ### 4. Write the main module, and wire it to what it uses
 
-`main.jac`, the program's entry, which `create` wrote to print a line. It writes no import of `store`: a project's modules take their imports of each other from the project's `archwire.jac`.
+`main.jac`, the program's entry, which `create` wrote to print a line, with its docstring. It writes no import of `store`: a project's modules take their imports of each other from the project's `archwire.jac`.
 
 <!-- example: not checked: a module of the project above, wired `Shelf` by its archwire.jac -->
 ```jac
+"""Where shelf starts: it stocks a shelf and prints its items, most stocked first."""
+
 with entry {
     s = Shelf();
     s.add("pen", 3);
@@ -163,12 +165,12 @@ with entry {
 }
 ```
 
-`archwire.jac`, at the root, places every module, declares the program as an app, and states each import as a wire. `create` wrote its layer, with `main` in it, and its space and app. Add `store` to the layer, and the wire:
+`archwire.jac`, at the root, places every module, declares the program as an app, and states each import as a wire. `create` placed `main` at the top of `graph layers`, and wrote its space and app. Add `store` beside `main`, and the wire:
 
 <!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
 ```jac
 graph layers {
-    layer shelf { main | store; }
+    main | store;
 }
 
 graph spaces {
@@ -186,7 +188,8 @@ graph import {
 - A subdirectory is a dotted path: `lib/money.jac` is `lib.money`, as in `lib.money ++> main { Price }`.
 - Imports of anything else stay in the module: `import os;`, a Python or npm package.
 - **A project is built by its apps.** The space `shelf` is the program `main.jac` starts, and the app `shelf` runs it: `neojac build` and `neojac run` take the app's name, never the module's path (E5153), and a project that declares no app has nothing to build (E5152). `neojac build shelf -o shelf --release` writes the program where `-o` says.
-- `graph layers` places each module as a box: by its name (`main;` at the top, or `main | store;` inside a layer), or as one of a layer's own modules (`store.*;` inside a layer, which holds a package's). A wire into or out of a layer needs an edge rule; a wire between two modules placed by name needs none, and one layer needs none, which is enough to start (`neojac docs layer`). A layer and an edge rule may open with a docstring that says what it is for, as a module does.
+- `graph layers` places each module as a box: by its name (`main | store;`), or as one of a layer's own modules (`lib.*;` inside a layer, which holds a package's as one box). A wire into or out of a layer needs an edge rule (E2099 gives it); a wire between two modules placed by name needs none (`neojac docs layer`).
+- Keep the shape every project is held to. A project of four boxes or fewer has no layer: list its modules at the top of `graph layers`, as above. A layer holds two boxes or more, a level ten at most, and every layer opens with a docstring that says what it owns. Layers go no deeper than the project's size needs: a project of 5 to 16 boxes has layers at the top only. An edge rule may open with a docstring too.
 - `neojac arch` draws the project from it.
 
 ### 5. What is ignored
@@ -253,6 +256,8 @@ store.jac: 2 passed
 | E1144 | A module imports another module of the project | Delete the import and add the wire the message gives to `archwire.jac` |
 | E2201 | A module, or a `.py` or `.js` file, that `graph layers` places nowhere | Name it in a layer, or by its name at the top of `graph layers`, or list what is not source under `[project] exclude` |
 | E2373 | A module's, a layer's or an edge rule's docstring opens with a paragraph of more than 120 characters | Say what it is for in a shorter first paragraph, and put the rest after a blank line |
+| E2377 | A module's file does not open with a docstring | Open it with one that says what the module owns (step 2) |
+| E2381, E2379 | A layer in a project of four boxes or fewer | Write what it holds at the top of `graph layers` (step 4) |
 | E1146 | A wire brings a name its module never uses | Remove the name from the wire |
 | W1100 | An import names no module | Check the name, and that the file is under the root |
 | `no tests found`, status 5 | Nothing under the paths has a `test` block | Check `[test] directories`, or name the module |

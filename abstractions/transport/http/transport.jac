@@ -1,3 +1,5 @@
+"""`transport` over HTTP: requests sent to other apps, and the server that answers them, with streams and CORS."""
+
 import http.client;
 import ipaddress;
 import os;

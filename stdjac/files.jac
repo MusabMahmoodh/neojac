@@ -1,3 +1,5 @@
+"""`File` as the program keeps it: the bound `files` plugin, `@accepts`, uploads in pieces, files sent and swept."""
+
 import json;
 import re;
 import secrets;

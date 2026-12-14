@@ -1,3 +1,5 @@
+"""The tech demo page: the arena game, the phone app, UI libraries, agents, the book and the workspace, with a rail."""
+
 glob HOME_NAV: list[dict[str, any]] = [
     {"id": "h-arena", "label": "arena"},
     {"id": "h-mobile", "label": "mobile"},

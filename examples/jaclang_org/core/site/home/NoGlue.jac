@@ -1,3 +1,5 @@
+"""The home page's no-glue section: a todo app in Jac, each part mapped to the hand-written files it replaces."""
+
 glob _TODO_LINES: list[str] = [
          "node Todo {",
          "    has title: str;",

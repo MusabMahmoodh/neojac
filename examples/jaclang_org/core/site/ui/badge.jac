@@ -1,3 +1,5 @@
+"""A small pill label in default, secondary, destructive, outline, ghost and link variants, and the classes it uses."""
+
 import from "class-variance-authority" { cva }
 import from "radix-ui" { Slot }
 

@@ -37,11 +37,6 @@ site/
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer service { svc; }
-    layer pages { web | pages.*; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { entry web; pages.*; }
@@ -50,8 +45,6 @@ graph spaces {
 }
 
 graph import {
-    edge Calls: service --> pages;
-
     svc ++> pages.index { greet }
 }
 ```
@@ -60,6 +53,8 @@ graph import {
 
 <!-- example: not checked: a page is a module of a browser space, with JSX and a crossing -->
 ```jac
+"""The home page: the greeting the server gives."""
+
 def:pub page -> JsxPage {
     has text: str = "...";
 
@@ -99,6 +94,8 @@ function's parameters:
 
 <!-- example: not checked: a page is a module of a browser space, with JSX -->
 ```jac
+"""A user's page, by the id its URL gives."""
+
 def:pub page(id: str) -> JsxPage {
     return <p>user {id}</p>;
 }
@@ -108,6 +105,8 @@ def:pub page(id: str) -> JsxPage {
 
 <!-- example: not checked: a page is a module of a browser space, with JSX -->
 ```jac
+"""The documentation's pages: the path below `/docs/`, as a list of its parts."""
+
 def:pub page(*rest: str) -> JsxPage {
     return <ul>{[<li key={part}>{part}</li> for part in rest]}</ul>;
 }
@@ -140,6 +139,8 @@ page; `<Outlet />` is where the page goes:
 
 <!-- example: not checked: a page is a module of a browser space, with JSX -->
 ```jac
+"""The layout that wraps every page, with a bar of links above it."""
+
 import from "@jac/runtime" { Link, Outlet }
 
 def:pub layout -> JsxLayout {
@@ -160,6 +161,8 @@ sheets are imported, and its `app` function, when it has one, wraps everything, 
 
 <!-- example: not checked: an entry is a module of a browser space, with JSX -->
 ```jac
+"""The site's entry: its style sheet, and the element every page is shown in."""
+
 import "./styles/site.css";
 
 def:pub app(children: any) -> JsxElement {

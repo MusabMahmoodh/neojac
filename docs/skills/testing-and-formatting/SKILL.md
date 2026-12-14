@@ -128,7 +128,7 @@ There are no layout options. `fmt` never changes meaning, keeps every comment, a
 
 From then on the project keeps the rules every project keeps. `human_mode` states that a person writes the project by hand, and only that person makes the statement. Never mark a project `kind = "fixtures"` to get out of the rules either: that is for a compiler's test programs.
 
-Every project keeps the `"clean"` rules: the `"style"` rules, every body in an `impl` in `impl/`, no comment, and no docstring but the one a module's file opens with, which says what the module is for. `neojac check`, `build`, `run` and `test` all report them, so a comment stops a build. A program in no project (no `jac.toml` above it) is judged by none.
+Every project keeps the `"clean"` rules: the `"style"` rules, every body in an `impl` in `impl/`, no comment, and no docstring but the one a module's file opens with, which says what the module owns and which every module of a project has (E2377). `neojac check`, `build`, `run` and `test` all report them, so a comment stops a build. A program in no project (no `jac.toml` above it) is judged by none.
 
 - What a comment would say goes in the commit message when it is why the code is as it is, and in the project's README or docs when it is what a reader must know; a docstring's content goes in the README or docs. Never write either in the source.
 - Where the project's `jac.toml` says `notes = true` under `[fmt]`, what a comment or a docstring would say goes in the module's notes annex instead, `notes/<module>.md`, under a heading for the declaration it is about, in dotted form (`## Cart.add`, `## Cart.owner` for a field, `## test adds` for a test), with the module's own notes under its title line, `# <module>`.

@@ -93,7 +93,7 @@ Make a new project, a git repository with its first commit.
 neojac create [<directory>]
 ```
 
-Makes the project a directory is named for, in that directory, which it makes if it is not there, or in the one it is run in: a jac.toml that names the project, an archwire.jac with one layer, one native space and the app that runs it, a main.jac that prints a line, and a .gitignore of what neojac writes. The app has the project's name, so the name is letters, digits and '_'.
+Makes the project a directory is named for, in that directory, which it makes if it is not there, or in the one it is run in: a jac.toml that names the project, an archwire.jac that names main at its top, with one native space and the app that runs it, a main.jac that opens with its docstring and prints a line, and a .gitignore of what neojac writes. The app has the project's name, so the name is letters, digits and '_'.
 
 A directory in no git repository is made one, and the files are its first commit. Where git has no name and email for whoever runs it, it asks for them on a terminal and keeps them in git's settings for that account; with no terminal it makes nothing, and says the two commands that set them. In a repository that is there already it writes the files, and leaves them for that repository to commit.
 
@@ -289,7 +289,7 @@ neojac code --page <directory>
 | `--app-listen <address \| port>` | Where the app the page runs listens, in place of a free port of 127.0.0.1 |
 | `--app-address <address>` | The address the app the page runs is reached at, which the page frames |
 
-Run from inside a project, or in a directory that is to become one. A page is served that follows the project as it is edited, and its address is printed. The page shows the project's architecture as `neojac arch` draws it, and a click on a layer or a module opens it; a module opened shows its code beside the picture, read by the language server. Its side panel is a session of work with a coding agent, any number of them side by side (`neojac agent` adds one), and its App card builds and runs the project's apps and shows each where it is. With --window the page is shown in a window of the desktop's own web view, and neojac code ends when the window is closed.
+Run from inside a project, or in a directory that is to become one. A page is served that follows the project as it is edited, and its address is printed. The page shows the project's architecture as `neojac arch` draws it, and a click on a layer or a module opens it; a module opened shows its code beside the picture, read by the language server. Its side panel is a session of work with a coding agent, any number of them side by side (`neojac agent` adds one), and its App card builds and runs the project's apps and shows each where it is. With --window the app Neojac shows the page in a window of the desktop's own web view, and the command ends: the window is the app's.
 
 A directory with no archwire.jac is opened as it is, with nothing drawn and nothing written: the picture is drawn once an archwire.jac is written, by hand or by an agent asked for the project. A project whose wiring has errors is opened too, with each error drawn where it is.
 
@@ -306,6 +306,25 @@ With --welcome no project is opened, and the directory it is run in is not read.
 | `neojac code --listen 9090` | Serve it at another port |
 | `neojac code --diff` | Open it on what the branch changed |
 | `neojac code --record recording` | Write what the page shows as files, to be read with no server |
+
+Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
+
+### `neojac desktop`
+
+Run the app Neojac: the projects you have open, in a window of its own.
+
+```sh
+neojac desktop [<directory>...]
+```
+
+The app Neojac is this command. What a desktop starts for the app (the app in /Applications on macOS, its entry in the menu on Linux, its program on Windows) runs it, and so can a terminal. It shows neojac code's page in a window of the desktop's own web view: the project shown last, or the welcome where there is none.
+
+Each directory is opened as a project, and a file names the directory it is in. A window lists the open projects beside the sessions and shows one of them at a time: a project opened is shown in the window in front. Where the app is running already the directories are handed to it, and the command ends: one app runs for a user. With no directory, the app that is running is brought forward.
+
+| Example | What it does |
+|---|---|
+| `neojac desktop` | Start the app, or bring it forward |
+| `neojac desktop .` | Open this directory in the app |
 
 Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
 
@@ -334,7 +353,7 @@ neojac check [<app>] --space <space> [<option>...]
 
 Runs everything a build checks (syntax, names, types, ownership, the memory profile's contract) and reports every error it finds, the tests of the modules it checks among them. Exits with status 1 when there are any.
 
-A project's modules are held to the rules every project keeps: no comment, no docstring but the one a module's declaration file may open with, every body in an impl annex, and an archwire.jac that states the imports. A project written by hand may take rules out, by `human_mode = true` under [project] in jac.toml. An AI agent never writes that key: where a project it works in has it, the agent removes it with the [check.lint] `ignore` and `exclude` it allowed, and runs `neojac fmt --fix`.
+A project's modules are held to the rules every project keeps: no comment, no docstring but the one each module's declaration file opens with, every body in an impl annex, and an archwire.jac that states the imports. A project written by hand may take rules out, by `human_mode = true` under [project] in jac.toml. An AI agent never writes that key: where a project it works in has it, the agent removes it with the [check.lint] `ignore` and `exclude` it allowed, and runs `neojac fmt --fix`.
 
 A program is a Jac program's main module, checked by its path wherever it is, or a Jac project's directory. With none named, it is the directory you are in.
 
@@ -617,7 +636,7 @@ Takes the manifests a directory holds into the jac.toml of the project it is in,
 
 Which manifests are the project's is each ecosystem's own answer. The first manifest of an ecosystem met from the top is a tree, and under it only the workspaces its own tool names are: npm's, cargo's, uv's. Any other manifest there, a fixture's or a template's, is data: its directory is listed in jac.toml's [project] exclude, and nothing under it is taken.
 
-It then writes the project's archwire.jac: one layer where there was no archwire, and a wire for every import between the project's files, as each language's own engine reads them. A step that fails leaves every file as it was.
+It then writes the project's archwire.jac: where there was none, one with no layer, each module a box at its top, and a wire for every import between the project's files, as each language's own engine reads them. A repository of more than ten modules is then E2380 until its layers are drawn. A step that fails leaves every file as it was.
 
 What no manifest says, and only a program of the repository or a person knows, is an open item: a script that builds native code, a lock another tool wrote, how a tree's tests are run. Each is listed at its file.
 
@@ -941,7 +960,7 @@ neojac arch --steps [--json]
 | `--steps` | Print the steps of the project's history, which the slider of `neojac code` goes through: where the branch began, each commit since, each turn of an agent, and the project as it stands when that is different |
 | `--diagnostics <form>` | How diagnostics are written on stderr: human (the default), or json, one record a line |
 
-Run from inside a project. The picture is drawn from archwire.jac and from nothing else: its layers are the boxes, its wires the arrows, each labelled with the edge rule that admits it.
+Run from inside a project. The picture is drawn from archwire.jac and from nothing else: its layers and the modules it names are the boxes, its wires the arrows, each labelled with the edge rule that admits it.
 
 With no output option, the picture is printed on the terminal. A project whose wiring has errors is refused: they are printed, and nothing is drawn or written. `neojac code` shows the same picture as a page that follows the project as it is edited, with its code, its agents and its apps beside it.
 
@@ -1015,6 +1034,7 @@ neojac agent [--json]
 neojac agent add <name> [--env <NAME>[=<value>]]... [-- <command>...]
 neojac agent use <name>
 neojac agent remove <name>
+neojac agent signin <name> [<way>]
 neojac agent registry [<word>] [--json]
 ```
 
@@ -1026,7 +1046,7 @@ neojac agent registry [<word>] [--json]
 
 An agent is a program that speaks the Agent Client Protocol: `neojac code` starts it in the project, sends it what is asked for in its page, and shows what it does on the picture. add takes one the ACP registry lists by its name there, fetched and checked against the digest the registry pins, or a command of your own after `--`. With no command, agent lists the ones that are added, the one in use marked.
 
-An agent signs in by itself and keeps its own credentials. One that takes a key from its environment is given it with --env; the agents and their variables are kept in a file only you can read, in neojac's configuration directory, never in the project.
+An agent signs in by itself and keeps its own credentials. signin lists the ways the agent offers to be signed in, and with a way signs it in by that one: the agent's own sign-in command run here, or the agent asked to sign in, which shows what it says while it does, as a browser it opens is answered. One that takes a key from its environment is given it with --env; the agents and their variables are kept in a file only you can read, in neojac's configuration directory, never in the project.
 
 | Example | What it does |
 |---|---|
@@ -1034,6 +1054,8 @@ An agent signs in by itself and keeps its own credentials. One that takes a key 
 | `neojac agent add claude-acp --env ANTHROPIC_API_KEY` | Add one from the registry, with the key this shell has |
 | `neojac agent add mine -- ./my-agent --acp` | Add a command of your own |
 | `neojac agent use mine` | Work with that one |
+| `neojac agent signin codex-acp` | The ways Codex offers to sign in |
+| `neojac agent signin codex-acp chatgpt` | Sign it in by that one |
 
 Its guide: [toolchain/code](../toolchain/code.md) (`neojac docs toolchain/code`).
 

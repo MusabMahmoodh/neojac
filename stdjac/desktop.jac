@@ -1,3 +1,5 @@
+"""`show()`: an app's page in a window of its own, with the app's server started as a program beside it."""
+
 import os;
 import socket;
 import subprocess;

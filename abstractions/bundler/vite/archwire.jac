@@ -1,5 +1,5 @@
 graph layers {
-    layer bundler { *; }
+    vite | "vite.serve" | "vite-plugin" | "jac-vite";
 }
 
 graph import {

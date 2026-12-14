@@ -1,3 +1,5 @@
+"""The mobile client's icons: each name the screens use mapped to its lucide glyph, for a browser and for the phone."""
+
 import from "lucide-react" {
     House,
     Compass,

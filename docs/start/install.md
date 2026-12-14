@@ -21,17 +21,19 @@ The files are those of a [release](https://github.com/jaseci-labs/neojac/release
 On macOS a release is also an app: `neojac-<version>-macos-aarch64.dmg`, among the release's
 files, holds `Neojac.app`. Open the image and drag the app into Applications.
 
-- **The app is neojac, the same file.** Opened, it is `neojac code` in a window of its own, on the
-  project it opened last ([code](../toolchain/code.md#neojac-as-an-app)). It follows the releases
-  by itself ([update](../toolchain/update.md#an-app)).
+- **The app is neojac, the same file.** Opened, it is the command `neojac desktop`: `neojac
+  code` in a window of its own, on the project it opened last, with the other projects you have
+  open beside it ([code](../toolchain/code.md#neojac-as-an-app)). It follows the releases by
+  itself ([update](../toolchain/update.md#an-app)).
 - **It is the command line too,** with no second copy. Link its program somewhere on `PATH`:
 
   ```sh
   ln -s /Applications/Neojac.app/Contents/MacOS/Neojac ~/.local/bin/neojac
   ```
 
-  Started by that name it is `neojac`. The installer below is not needed beside it, and puts a
-  second neojac in place if it is run.
+  The file is the command line by any name, that link's and its own: only a launch of the app
+  itself, from the Finder, the Dock or `open`, is the app. The installer below is not needed
+  beside it, and puts a second neojac in place if it is run.
 - **It is signed and notarized by Apple.** macOS opens it as any app it knows: the first time, it
   says the app came from the internet and asks whether to open it, once. The app carries its
   notarization with it, so that holds on a Mac that is offline too.
@@ -48,12 +50,14 @@ a terminal, which also brings what it depends on:
 sudo apt install ./neojac-<version>-linux-x86_64.deb
 ```
 
-- **Neojac is in the desktop's menu.** Opened, it is `neojac code` in a window of its own, on the
-  project it opened last ([code](../toolchain/code.md#neojac-as-an-app)). From its first start
+- **Neojac is in the desktop's menu.** Opened, it is the command `neojac desktop`: `neojac code`
+  in a window of its own, on the project it opened last
+  ([code](../toolchain/code.md#neojac-as-an-app)). From its first start
   the menu's entry is one the app keeps for you, with your recent projects
   ([code](../toolchain/code.md#the-app-in-the-system)).
 - **It is the command line too,** with no second copy: the package installs the one file as
-  `/usr/lib/neojac/Neojac`, which the menu's entry starts, and `/usr/bin/neojac` as a link to it.
+  `/usr/lib/neojac/neojac`, which the menu's entry starts as `neojac desktop`, and
+  `/usr/bin/neojac` as a link to it.
   The installer below is not needed beside it, and puts a second neojac in place if it is run.
 - **It brings what its window needs:** GTK 3 and WebKitGTK 4.1
   ([webwindow](../library/webwindow.md#each-platforms-window)), which the package depends on.
@@ -62,7 +66,7 @@ sudo apt install ./neojac-<version>-linux-x86_64.deb
   package over it, the same way.
 - It is removed as any package is: `sudo apt remove neojac`.
 
-A Linux that does not install Debian packages has the installer, and `neojac code --window` is
+A Linux that does not install Debian packages has the installer, and `neojac desktop` is
 the same app there: its first start puts Neojac in the desktop's menu.
 
 ## The app on Windows
@@ -81,8 +85,9 @@ administrator:
 
 It shows its progress and starts Neojac when it is done.
 
-- **`Neojac.exe` is the app:** `neojac code` in a window of its own, on the project it opened
-  last ([code](../toolchain/code.md#neojac-as-an-app)). It opens no console.
+- **`Neojac.exe` is the app:** it starts `bin\neojac.exe desktop`, which is `neojac code` in a
+  window of its own, on the project it opened last
+  ([code](../toolchain/code.md#neojac-as-an-app)). It opens no console.
 - **`bin\neojac.exe` is neojac,** the one file, and the command line.
 - **The setup program and every program it installs are signed,** and Windows names their
   publisher. It may still ask before it runs one it has seen little of, as a new release is:

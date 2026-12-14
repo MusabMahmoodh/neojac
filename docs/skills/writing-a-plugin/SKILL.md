@@ -75,20 +75,27 @@ class = "window_limits.limits.WindowLimits"
    directory. `interface_ver` is the version of the abstraction's interface you wrote the plugin
    for, which `neojac docs plugins` gives: 1 for every interface of this neojac. It is required.
 
-   The package is a project, so it has an `archwire.jac` beside its `jac.toml` that puts its
-   modules in a layer; without one, a program that takes the plugin is refused (E2231):
+   The package is a project, so it has an `archwire.jac` beside its `jac.toml` that places its
+   modules; without one, a program that takes the plugin is refused (E2231). It keeps the shape
+   every project is held to: a project of four boxes or fewer has no layer and lists its modules
+   at the top of `graph layers`; a layer holds two boxes or more, a level ten at most, and each
+   layer opens with a docstring that says what it owns; a project of 5 to 16 boxes has layers at
+   the top only:
 
 <!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
 ```jac
 graph layers {
-    layer limits { limits; }
+    limits;
 }
 ```
 
-2. **Write the class**, inheriting the abstraction's interface and defining every method it has.
+2. **Write the class**, inheriting the abstraction's interface and defining every method it has,
+   in a module that opens with a docstring that says what it owns (E2377).
 
 <!-- example: not checked: a plugin is a package of its own, with a jac.toml that names this class -->
 ```jac
+"""Limits counted in fixed windows of time, kept in memory: so many calls for each scope and caller in each window."""
+
 import time;
 import from common.contract { Host }
 import from limits.contract { Limits }
@@ -125,7 +132,7 @@ obj WindowLimits(Limits) {
      here to be read at once; `neojac fmt --fix` moves its bodies into `impl/limits.impl.jac`.
      What is said of it (`longest_wait` is how many seconds a refused caller is told to wait, at
      most; `open` has nothing to open, since it keeps its counts in memory) goes in the package's
-     README or docs, never in a comment or a docstring. Where its `jac.toml` says `notes = true`
+     README or docs, never in a comment or a docstring but the module's own. Where its `jac.toml` says `notes = true`
      under `[fmt]`, it goes in `notes/limits.md` instead, under a heading for each declaration
      (`## WindowLimits.longest_wait`, `## WindowLimits.open`).
    - **Never write `human_mode = true` in the package's `jac.toml`.** If a package you change
@@ -199,6 +206,8 @@ longest_wait = 30
 
 <!-- example: not checked: needs the project above, with the plugin beside it -->
 ```jac
+"""Where shop starts: it asks for a limited call three times and prints how long each must wait."""
+
 import from stdjac { consume_limit }
 
 with entry {

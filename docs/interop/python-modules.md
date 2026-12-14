@@ -41,25 +41,14 @@ class Counter:
 
 <!-- example: not checked: an archwire of a project with a .py module -->
 ```jac
-graph layers {
-    layer python { helper; }
-    layer program { main; }
-}
-
 graph import {
-    edge Helper: python --> program;
-
     helper ++> main { shout, Counter }
 }
 
 graph spaces {
-    space s: cpython {
-        entry main;
-    }
+    space s: cpython { entry main; }
 
-    app s {
-        run s;
-    }
+    app s { run s; }
 }
 ```
 
@@ -67,6 +56,8 @@ graph spaces {
 
 <!-- example: not checked: needs the project's helper.py and archwire.jac -->
 ```jac
+"""Where the program starts: it shouts a word and bumps a counter, both of helper.py."""
+
 with entry {
     print(shout("hi"));
     c = Counter(41);

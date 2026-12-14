@@ -1,3 +1,5 @@
+"""The site's button in six variants and eight sizes, and the variant classes that links styled as buttons use."""
+
 import from "class-variance-authority" { cva }
 import from "radix-ui" { Slot }
 

@@ -148,8 +148,9 @@ ANTHROPIC_API_KEY="$OTHER_NAME" neojac run agent.jac    # then type a line
 ```
 
 5. **Serve it to a page.** Move the imports, the tools and `assistant` into the server space's
-   module (`chat.jac`) unchanged, without the entry block: there `root` is the caller's, so each
-   user has their own tasks. A `ByEvent` does not cross between spaces, so the endpoint streams
+   module (`chat.jac`) unchanged, without the entry block, under a docstring that says what the
+   module owns, as every module of a project opens with (E2377): there `root` is the caller's,
+   so each user has their own tasks. A `ByEvent` does not cross between spaces, so the endpoint streams
    pieces of a type of its own, declared in a module no space holds and wired to both sides
    (`building-an-app` step 5): `obj Piece { has kind: str; has text: str = ""; }`. The
    conversation is kept in a node, which the server keeps:

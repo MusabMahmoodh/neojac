@@ -1,5 +1,5 @@
 ---
-description: How an archwire.jac places a project's modules in its graph layers block, each by its name as a box of its own or in a named layer, so that every module is placed exactly once; what a layer, an edge rule and a module say they are for in their docstrings; an edge rule at each level a wire crosses where an end is a layer; and no boxes of a level that take from each other.
+description: How an archwire.jac places a project's modules in its graph layers block, each by its name as a box of its own or in a named layer, so that every module is placed exactly once; what a layer and a module say they are for in the docstring each has, and an edge rule in the one it may have; the shape a project's size asks of its layers, two boxes or more in a layer, ten at most on a level, and no deeper than its boxes need; an edge rule at each level a wire crosses where an end is a layer; and no boxes of a level that take from each other.
 keywords: graph layers, layer, layers, layering, layer cycle
 grammar: graph_layers, layer_decl
 ---
@@ -9,7 +9,8 @@ A project's architecture is a picture of **boxes**, and a box is a module or a l
 **layer** is a named group of modules and of other boxes. The `graph layers` block of an
 `archwire.jac` places every module the file governs: by its name, as a box of its own, or in a
 layer. The project's shape is then something the compiler holds it to: every module is placed
-exactly once, a wire that goes into or out of a layer needs an
+exactly once, every layer and every module says what it is for, a level holds ten boxes at most
+and a layer two at least, a wire that goes into or out of a layer needs an
 [edge rule](modules-wiring.md#edge-rules) that admits it at every level it crosses, and no two
 boxes of a level take from each other.
 
@@ -29,10 +30,15 @@ graph layers {
     layer platform {
         core.clock;
 
-        layer machine { core.host | core.posix | core.shared | core.win; }
+        """What differs from one system to another."""
+        layer machine { core.host | core.posix | core.shared | core.win | core.wasm; }
     }
 
-    layer screen { app.*; }
+    """What the shop keeps: its items and their prices, the stock, the carts and the orders."""
+    layer store { data.items | data.prices | data.stock | data.carts | data.orders; }
+
+    """What the shop shows: its pages, and what they are drawn with."""
+    layer screen { app.view | app.menu | app.cart | app.search | app.theme; }
 
     main;
 }
@@ -48,9 +54,10 @@ graph import {
 }
 ```
 
-Here `main` is a box of its own at the top, beside the layers `platform` and `screen`. Inside
-`platform`, `core.clock` is a box of its own beside the layer `machine`, whose four modules are
-each a box of their own too. `screen` holds every module of the package `app`.
+Here `main` is a box of its own at the top, beside the layers `platform`, `store` and `screen`.
+Inside `platform`, `core.clock` is a box of its own beside the layer `machine`, whose five modules
+are each a box of their own too. The project has 17 boxes, which is what lets `machine` stand
+inside another layer ([The shape of a project](#the-shape-of-a-project)).
 
 ## A box is a module or a layer
 
@@ -64,13 +71,15 @@ What `graph layers` holds, and what a layer holds, is boxes, in the order writte
   ([A module whose name is no identifier](modules.md#a-module-whose-name-is-no-identifier)). A
   quoted path the dotted name could say is E2310.
 - **A layer** is `layer <name> { ... }`. It holds modules by name, patterns of many modules and
-  other layers, in any mix, and nests to any depth.
+  other layers, in any mix, and nests as deep as the project's size allows
+  ([The shape of a project](#the-shape-of-a-project)).
 - **A pattern that names many modules** is a package and everything in it (`app.*`), or
   everything `archwire.jac` governs (`*`). Its modules are the layer's own: each is in the layer,
   and none is a box of its own. Such a pattern has no name to be drawn by, so it is written only
   inside a layer, whose name is the box's: at the top of the block it is E2374.
 - Each name and each pattern matches at least one module (E2098).
-- A layer holds something: one with no module and no layer is E2203.
+- A layer holds something: one with no module and no layer is E2203. One that holds a single
+  box is E2378.
 
 `layers` and `layer` are keywords in an `archwire.jac` and names in every other file. A layer is not
 named with a keyword (E0013), an archwire's own among them: the layer that holds a module `app` is
@@ -81,12 +90,13 @@ still written `layer;`.
 
 An `archwire.jac` with no `graph layers` block has each module it governs as a box of its own, at
 the top. Its wires say every flow between them, so it states no edge rule over them (E2375). A
-project may start so, and declare its layers when it has a grouping to state: from then on the
-block places every module (E2201).
+project starts so, and declares its layers when it has a grouping to state: from then on the
+block places every module (E2201). The top holds ten boxes at most with or without the block
+(E2380), so a project of more than ten modules has layers.
 
 ## What a box says it is for
 
-A layer, an edge rule and a module may each open with a docstring that says what it is for:
+A layer and a module each open with a docstring that says what it is for, and an edge rule may:
 
 <!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
 ```jac
@@ -98,10 +108,15 @@ graph layers {
     layer platform {
         core.clock;
 
-        layer machine { core.host | core.posix | core.shared | core.win; }
+        """What differs from one system to another."""
+        layer machine { core.host | core.posix | core.shared | core.win | core.wasm; }
     }
 
-    layer screen { app.*; }
+    """What the shop keeps: its items and their prices, the stock, the carts and the orders."""
+    layer store { data.items | data.prices | data.stock | data.carts | data.orders; }
+
+    """What the shop shows: its pages, and what they are drawn with."""
+    layer screen { app.view | app.menu | app.cart | app.search | app.theme; }
 
     main;
 }
@@ -118,6 +133,9 @@ graph import {
 }
 ```
 
+- **Every layer has one** (E2376), **and every Jac module** (E2377). A module in another language
+  is a box that says what language it is in, and has none to write. An edge rule's is its
+  author's to give.
 - **Its first paragraph is its summary**: the lines up to the first blank line, joined into one.
   It is 120 characters at most (E2373). It is what the box shows in
   [`neojac arch`](../toolchain/arch.md) and in [`neojac code`](../toolchain/code.md), and what an
@@ -128,8 +146,8 @@ graph import {
   anything else, which is also the module's `__doc__` ([Docstrings](modules-docstrings.md)). Its
   annexes and its declarations carry none (W3051). A module is described in its own file, never
   in `graph layers`. In a [project of fixtures](../toolchain/projects.md#a-project-of-fixtures), a
-  module's summary is not held to the limit, since a fixture says what it tests at whatever
-  length it needs.
+  layer and a module need none, and a module's summary is not held to the limit, since a fixture
+  says what it tests at whatever length it needs.
 - Nothing else in an `archwire.jac` has one. A string before a module's name in `graph layers` or
   in a layer is E0001, `expected a layer after a docstring`: a module says what it is for in its
   own file. A string before a wire is E0001 too, before a space or an app E0115, and one that
@@ -161,6 +179,41 @@ layer.
   specific does not win.
 - **A layer may name a module that a pattern of its own also holds**: `layer core { core.clock |
   core.*; }`. The module is then a box of its own in the layer, and the pattern holds the rest.
+
+## The shape of a project
+
+A level is the top of `graph layers`, or what one layer holds. Each level is one picture in
+[`neojac arch`](../toolchain/arch.md), and the rules below keep each picture one a reader takes
+in: enough boxes to be worth a level, few enough to read, and no level the project is too small
+to need.
+
+- **A layer groups two boxes or more.** One that holds a single box, a module by name or one
+  layer, is E2378: the box is written where the layer is. A layer whose content is one pattern of
+  many modules, `layer screen { app.*; }`, groups those modules, and is none.
+- **A layer is not the project's only box** (E2379). What it holds is written at the top: its
+  modules by name, and its layers.
+- **A level holds ten boxes at most** (E2380): the top, and each layer. A pattern in a layer is
+  one of its boxes, however many modules it holds. A project with no `graph layers` block and
+  more than ten modules is E2380 too, at the top of `archwire.jac`.
+- **Layers go no deeper than the project's boxes need** (E2381). Count the project's boxes: each
+  module written by name is one, and each pattern in a layer is one. The top is level 1, and what
+  a layer at the top holds is level 2:
+
+  | Boxes | Levels | What it may hold |
+  |---|---|---|
+  | 1 to 4 | 1 | Modules at the top, and no layer but one that holds a pattern |
+  | 5 to 16 | 2 | Layers at the top |
+  | 17 to 64 | 3 | Layers in those |
+  | 65 to 256 | 4 | Layers in those |
+
+  Each level more is four times the boxes. The project above has 17, so `machine` may stand in
+  `platform`; with `core.wasm` gone it would have 16, and `machine` would be E2381.
+
+  A layer at the top that holds a pattern of many modules is none, whatever the project's size:
+  a pattern stands only in a layer (E2374), so a project of two boxes may be
+  `layer library { lib.*; }` beside `layer tools { tools.*; }`.
+
+A project of [fixtures](../toolchain/projects.md#a-project-of-fixtures) is held to none of these.
 
 ## A layer's name
 
@@ -232,15 +285,18 @@ The message gives the cycle as the wires that make it:
 archwire.jac:13:14: error[E2204]: the boxes of a level take from each other in a cycle: low --> main (core.clock --> main); main --> low (main --> core.util)
 ```
 
-Modules alone may take from each other, as two modules of a project with no layers may: a cycle
-made only of modules placed by name and of a layer's own modules is none. A wire between two such
-modules is still a step of a cycle that goes through a layer:
+A module placed by name is a box as a layer is: two modules of a level that take from each other
+are a cycle, as are two modules of a project with no layers. A layer's own modules, those its
+patterns hold, are one box together, and may take from each other. A cycle may go through modules
+and layers alike:
 
 ```text
 archwire.jac:22:22: error[E2204]: the boxes of a level take from each other in a cycle: low --> tools.first (core.clock --> tools.first); tools.first --> tools.second (tools.first --> tools.second); tools.second --> low (tools.second --> core.base)
 ```
 
-Each cycle is reported once, at the wire that closes it.
+Each cycle is reported once, at the wire that closes it. In a
+[project of fixtures](../toolchain/projects.md#a-project-of-fixtures), a cycle made only of
+modules placed by name is none.
 
 ## Layers and spaces
 
@@ -260,7 +316,13 @@ it runs. They are independent, and a module has one of each.
 | E2201 | A module placed nowhere |
 | E2202 | A module placed twice |
 | E2203 | A layer that holds nothing |
+| E2376 | A layer with no docstring |
+| E2377 | A Jac module with no docstring |
 | E2373 | A docstring whose summary is longer than 120 characters |
+| E2378 | A layer that holds a single box |
+| E2379 | A layer that is the project's only box |
+| E2380 | A level of more than ten boxes |
+| E2381 | A layer deeper than the project's boxes need |
 | E2204 | Boxes of a level that take from each other |
 | E2099 | A wire into or out of a layer that no rule admits, at any level it crosses |
 | E2210 | A rule's end that is neither a layer nor a module placed by name |
