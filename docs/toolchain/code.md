@@ -905,6 +905,12 @@ below the picture.
     The session begins when you send the first message.
   - **When the project list is hidden**, its button shows activity. A session waiting for your
     answer appears above the form. Choose **Show** to go to it.
+  - **The agent can use the [store](store.md) across projects.** When an agent supports
+    additional directories, neojac includes its store when it opens or resumes a session.
+    This lets commands take the store lock and reuse builds in a sandbox that allows writes
+    to workspace directories. The agent still controls its permissions. If you set
+    `NEOJAC_STORE_DIR`, use a dedicated directory because the agent can have access to the
+    whole directory.
   - **The picture shows where the others are.** The box the shown session's agent is in is
     outlined as below; a box another session's agent is working in has a dotted outline.
   - **The sessions share the project's files,** and each agent is told when another is at work.
@@ -928,13 +934,13 @@ below the picture.
   claude-acp for 7m 29s`. An agent says nothing while it thinks, while it writes a long command
   and while a command it started runs, and that can be minutes. The agent's program is running
   for as long as the line is there: a turn whose agent has stopped ends, and says so.
-- **Each thing the agent does is one line:** what it is, the command beside it where it ran one,
-  the lines an edit added and removed, how long it took when that was a second or more, and
-  whether it failed. A click opens it to the whole of it: the command, the files (a click shows
-  one in the code), what it was called with, an edit as a diff, and what it gave back, each
-  with a button that copies it. A run of more than three is folded to one line that counts
-  them by kind once the agent goes on to say something, and opens again at a click. The agent's
-  reasoning, where it shares it, is one line that opens the same way.
+- **Each step shows what the agent did.** Click a step to see the command, its inputs and
+  output, the files it touched or the diff of an edit. Click a file to open it in the code.
+  A failed command opens automatically with its output first. The agent can also report
+  an exit code or a signal, even when the command printed nothing.
+  When the agent continues, a group of more than three steps folds into a count by kind
+  unless a step is open or you have already toggled the group. Click the count to expand it.
+  The agent's reasoning, where it shares it, is one line that opens the same way.
 - **An image the agent looks at is shown in the conversation,** under the step that read it: a
   screen capture it took, a picture it opened. A click shows it whole.
 - **The conversation stays where you are reading it.** While its end is in view it follows what
