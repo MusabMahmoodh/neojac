@@ -35,11 +35,11 @@ Look up, do not guess: `neojac docs lambda`, `neojac docs glob`, `neojac docs in
 
 ## Steps
 
-1. **Find the project's root.** The nearest directory at or above your file that holds `jac.toml`. Its settings (lint rules, test directories, memory profile) apply to your code. `neojac docs toolchain/projects`. **Never write `human_mode = true`.** If the `jac.toml` says it under `[project]`, switch the project over before you write anything: remove `human_mode` and the `[check.lint]` `ignore` and `exclude` it allowed, run `neojac fmt --fix .` at the root and `neojac check` on its programs, and fix by hand what is left. From then on the project keeps the rules every project keeps.
-2. **Write the code** by the rules below. Annotate every parameter and field, and the return type of every function that returns a value. In a project, write no comment, and no docstring but the one every module's file opens with to say what the module owns, in a first paragraph of 120 characters at most (E2377 where it is missing): why the code is as it is goes in the commit message, and what a reader must know in the project's README or docs; where `jac.toml` says `notes = true` under `[fmt]`, it goes in the module's notes annex instead, `notes/<module>.md`, under a heading for the declaration (`## Point.norm`). Every body goes in an `impl` in `impl/<module>.impl.jac`. `neojac fmt --fix` moves the bodies there and deletes comments and the other docstrings (or moves them into the notes annex), and every command reports them until it does (`testing-and-formatting`).
-3. **Check it.** `neojac check <main.jac>` checks that module, everything it imports, and the main module's own tests. It prints nothing and exits 0 when the program is right.
-4. **Resolve every error**, first to last, with `neojac docs <code>` for each code you do not know. Run `check` again until it is quiet. The skill `resolving-diagnostics` has the method.
-5. **Format what you changed:** `neojac fmt <files>`. Never hand-format; `fmt` decides all spacing.
+1. **Find the project's root.** The nearest directory at or above your file that holds `jac.toml`. Its settings (lint rules, test directories, memory profile) apply to your code. `neojac docs toolchain/projects`. Never write `human_mode = true`; if a project's `jac.toml` has it, follow `neojac docs human_mode` before writing anything.
+2. **Write the code** by the rules below. Annotate every parameter and field, and the return type of every function that returns a value. In a project, each module's file opens with a docstring that says what the module owns, its first paragraph 120 characters at most (E2377), and holds no other docstring and no comment (W3050, W3051): why the code is as it is goes in the commit message, or in `notes/<module>.md` where `jac.toml` says `notes = true` under `[fmt]`. Every body goes in an `impl` in `impl/<module>.impl.jac` (W3055); `neojac fmt --fix` moves bodies there and deletes comments.
+3. **Fix and format what you changed:** `neojac fmt --fix <files>`. It moves bodies into `impl/`, deletes comments, rewrites old spellings (W3004, W3005) and lays the code out, even in a file that still has type errors; it leaves a file that does not parse as it was, and prints its errors. Never hand-format.
+4. **Check it.** `neojac check <main.jac>` checks that module, everything it imports, and the main module's own tests. It prints nothing and exits 0 when the program is right.
+5. **Resolve every error**, first to last, with `neojac docs <code>` for each code you do not know. Run `check` again until it is quiet. The skill `resolving-diagnostics` has the method.
 6. **Build and run.** A project is built by its apps: its `archwire.jac` declares the app whose space starts at the main module (`starting-a-project`). `neojac run <app>` builds it and runs it; `neojac build <app> -o main && ./main` keeps the executable. A module of a project is not built by its path (E5153). A file no project holds is: `neojac run main.jac`, `neojac build main.jac -o main`.
 7. **Test:** `neojac test <module.jac>` for the module you changed (`testing-and-formatting`).
 
@@ -110,24 +110,15 @@ test "farthest picks the longest" {
 2. **A module's top level holds declarations only.** Code that runs goes in an entry block. A program's main code goes in `with entry:__main__ { ... }`, which runs when the module is the program, and not when it is imported or under `neojac test`; a plain `with entry { ... }` runs in all three, before the tests, so keep it for setup the tests rely on. A module variable is `glob name: T = value;`, and a function assigns it directly: there is no `global` or `nonlocal`. Names bound in an entry block are locals of that block, not globals.
 3. **No empty parentheses in a declaration:** `def total -> int`, `obj Cart {`, `lambda { ... }`. A call keeps them: `cart.total()`.
 4. **Methods do not list `self`.** It is there in every method; write it only to state how the receiver is taken.
-5. **Data types are `obj` with `has` fields.** The constructor comes from the fields, positional or by name. `def init(...)` replaces it and `def postinit` runs after it; not `__init__`. `class` is not built yet: write `obj`.
+5. **Data types are `obj` with `has` fields.** The constructor comes from the fields, positional or by name. `def init(...)` replaces it and `def postinit` runs after it; not `__init__`.
 6. **A local has one type,** its first binding's. A local that may hold two kinds of value is declared with a union where it is first bound: `best: Point | None = None;`.
 7. **Unpacking takes parentheses:** `(a, b) = pair;`, `for (k, v) in d.items() { ... }`.
-8. **Many everyday words are reserved.** The type words (`list`, `str`, `type`, `dict`, `bytes`, `any`, the number types) and `root`, `node`, `edge`, `walker`, `graph`, `entry`, `exit`, `here`, `visitor`, `test`, `obj`, `enum`, `match`, `case`, `switch`, `default`, `report`, `visit`, `spawn`, `skip`, `wait`, `flow`, `set`, `by` cannot name a variable, a parameter, a field or a function (E0013): choose another word, or keep the name with a backtick before it where it is bound and wherever the bare word would be read as the keyword (`` `by = 2; ``, ``print(`by);``). After `.` and in a keyword argument it is written bare. `neojac docs keyword` lists them all.
+8. **Many everyday words are reserved.** The type words (`list`, `str`, `type`, `dict`, `bytes`, `any`, the number types) and `root`, `node`, `edge`, `walker`, `graph`, `entry`, `exit`, `here`, `visitor`, `test`, `obj`, `enum`, `match`, `case`, `switch`, `default`, `report`, `visit`, `spawn`, `skip`, `wait`, `flow`, `set`, `by` cannot name a variable, a parameter, a field, a function, or an app, space or layer in `archwire.jac` (E0013): choose another word, or keep the name with a backtick before it where it is bound and wherever the bare word would be read as the keyword (`` `by = 2; ``, ``print(`by);``). After `.` and in a keyword argument it is written bare. `neojac docs keyword` lists them all.
 9. **A lambda is typed and braced:** `lambda (x: int) -> int { x * 2 }`. A body of one expression, with no `;`, is its value.
 10. **A declared return type is returned on every path.** Falling off the end is an error, unless the type admits `None`.
-11. **Bodies may live in impl blocks.** Declare `def scaled(k: float) -> Point;` and write `impl Point.scaled(k: float) -> Point { ... }` with the same signature, in the module or in its annex `impl/<module>.impl.jac` (`neojac docs language/impl`).
-12. **Imports are declarations at the top:** `import os;`, `import from os.path { join, basename }`, `include util;` for every name. A name resolves to the project's own module first, then neojac's runtime, then the native standard library, then CPython's (`neojac docs library`). Python packages are `using-python-packages`.
+11. **Bodies may live in impl blocks.** Declare `def scaled(k: float) -> Point;` and write `impl Point.scaled(k: float) -> Point { ... }` with the same signature, in the module or in its annex `impl/<module>.impl.jac` (`neojac docs language/impl`). A walker's ability repeats its trigger: `impl Payroll.at_team with Team entry { ... }` (W3010 without it).
+12. **Imports are declarations at the top:** `import os;`, `import from os.path { join, basename }`, `include util;` for every name. An import resolves to neojac's runtime, then the native standard library, then CPython's (`neojac docs library`); in a file no project holds, to a module beside it first. Python packages are `using-python-packages`. A module of a project never imports another module of the project: `archwire.jac` wires it (E1144; `starting-a-project`, "Wire the modules").
 13. **`int` is 64 bits** and raises `OverflowError` past that. A decorator is a compile-time call, not a run-time wrapper.
-
-## What a correct result looks like
-
-```sh
-neojac check main.jac              # no output, exit status 0
-neojac fmt --check main.jac        # no output, exit status 0
-neojac run <app>                   # what the program prints
-neojac test main.jac               # "N passed" for each module, exit status 0
-```
 
 ## Mistakes to expect
 
@@ -138,7 +129,7 @@ neojac test main.jac               # "N passed" for each module, exit status 0
 | E0005 | A statement at the top level, or `from x import y` | Move it into `with entry`; `import from x { y }` |
 | W3005 | `def f()`, `obj A()` | `def f`, `obj A` |
 | W3004 | `def __init__`, `def __post_init__` | `def init`, `def postinit` |
-| E5090 | Something neojac does not build yet: an import inside a function, a module-level `can`, a `class` deriving from an `obj` | The form the entry's fix names |
+| E5090 | A `class` deriving from an `obj` | Make it an `obj` too |
 | E1452 | A local bound to a second type | Declare the union where it is first bound, or use a second name |
 | W1051 | A type that cannot be inferred: `x = None`, `{}` never used, `defaultdict(list)` | Annotate it; `defaultdict(list[int])` |
 | E0013 | A keyword or type word used as a name | Rename it |
@@ -151,19 +142,6 @@ neojac test main.jac               # "N passed" for each module, exit status 0
 | W3035 | `x is 1`, `s is "a"` | `==` |
 
 Every `W` code is an error here. `neojac docs <code>` gives the entry, its example and its fix.
-
-```jac
-# expect: W3004
-obj Point {
-    has x: int = 0;
-
-    def __init__(x: int) {
-        self.x = x;
-    }
-}
-```
-
-`neojac fmt --fix <file>` rewrites spellings like W3004 and W3005 by itself.
 
 ## Where to look things up
 

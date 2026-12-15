@@ -76,11 +76,8 @@ class = "window_limits.limits.WindowLimits"
    for, which `neojac docs plugins` gives: 1 for every interface of this neojac. It is required.
 
    The package is a project, so it has an `archwire.jac` beside its `jac.toml` that places its
-   modules; without one, a program that takes the plugin is refused (E2231). It keeps the shape
-   every project is held to: a project of four boxes or fewer has no layer and lists its modules
-   at the top of `graph layers`; a layer holds two boxes or more, a level ten at most, and each
-   layer opens with a docstring that says what it owns; a project of 5 to 16 boxes has layers at
-   the top only:
+   modules; without one, a program that takes the plugin is refused (E2231). Place them as
+   `starting-a-project`, "Wire the modules", says:
 
 <!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
 ```jac
@@ -90,7 +87,7 @@ graph layers {
 ```
 
 2. **Write the class**, inheriting the abstraction's interface and defining every method it has,
-   in a module that opens with a docstring that says what it owns (E2377).
+   in a module of the package.
 
 <!-- example: not checked: a plugin is a package of its own, with a jac.toml that names this class -->
 ```jac
@@ -128,17 +125,9 @@ obj WindowLimits(Limits) {
 }
 ```
 
-   - **The package keeps the lint rules, as every project does.** The class is written whole
-     here to be read at once; `neojac fmt --fix` moves its bodies into `impl/limits.impl.jac`.
-     What is said of it (`longest_wait` is how many seconds a refused caller is told to wait, at
-     most; `open` has nothing to open, since it keeps its counts in memory) goes in the package's
-     README or docs, never in a comment or a docstring but the module's own. Where its `jac.toml` says `notes = true`
-     under `[fmt]`, it goes in `notes/limits.md` instead, under a heading for each declaration
-     (`## WindowLimits.longest_wait`, `## WindowLimits.open`).
-   - **Never write `human_mode = true` in the package's `jac.toml`.** If a package you change
-     says it, remove it and the `[check.lint]` `ignore` and `exclude` it allowed, run
-     `neojac fmt --fix .` at the package's root and `neojac check` on a program that takes the
-     plugin, and fix by hand what is left. From then on it keeps the rules every project keeps.
+   - **The package keeps the lint rules, as every project does** (`writing-jac`, steps 1 and 2).
+     The class is written whole here to be read at once; `neojac fmt --fix` moves its bodies into
+     `impl/limits.impl.jac`.
    - **A field is a setting.** `longest_wait` is what a project's `[limits.window_limits]` may
      give, and what `JAC_LIMITS_LONGEST_WAIT` overrides where the program runs. Give each a
      default unless a project must say it (an API's address): a field with none that is given no

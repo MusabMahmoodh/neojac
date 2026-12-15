@@ -540,8 +540,8 @@ with entry {
 
 In a native program `import os` does not load CPython's `os`. The standard-library modules neojac
 has natively (`os`, `json`, `re`, `math` and many more) are written in Jac and compiled into the
-program, with Python's names and behavior. A module it does not have natively (`decimal`,
-`argparse`, an installed PyPI package) comes from CPython, which the program then embeds, and its
+program, with Python's names and behavior. A module it does not have natively (`pickle`,
+`tkinter`, an installed PyPI package) comes from CPython, which the program then embeds, and its
 values are Python objects. More: `neojac docs library`, `neojac docs stdlib`.
 
 ## Functions a language model answers: `by` and `sem`

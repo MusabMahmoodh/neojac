@@ -9,11 +9,9 @@ description: Use when a program calls a language model (an LLM) - a function a m
 Use it when a program asks a language model anything: to read text into a typed value, to answer
 a user, or to act as an agent that calls the program's functions and drives its pages.
 
-A model call is part of the language: a function declared `by llm()` in place of a body is
-answered by the model, which is sent the function's `sem` strings, its arguments and its tools,
-and whose answer comes back as the declared type or as a stream of events. The built-in `llm` makes the
-requests, reads the streamed reply and runs the tool loop: write none of that over `urllib`, and
-install no model's SDK from PyPI or npm for it.
+A function declared `by llm()` is answered by the model from its `sem`s, arguments and tools, as
+the declared type or as a stream of events. The built-in `llm` makes the requests, reads the
+streamed reply and runs the tool loop: write none of it by hand, and install no model SDK.
 
 Load `writing-jac` first. The server a chat runs on: `building-an-app`; its pane:
 `pages-and-components`.
@@ -27,22 +25,16 @@ neojac docs crossings       # how a page reads a stream: "Calling a stream"
 
 `neojac check` and `neojac build` need no API key; a call does (step 4).
 
-**If you are an AI agent writing this code: never write `human_mode = true`.** If the project's
-`jac.toml` says it under `[project]`, remove it and the `[check.lint]` `ignore` and `exclude` it
-allowed, run `neojac fmt --fix .` at the project's root and `neojac check` on its programs, and fix
-by hand what is left. From then on the project keeps the rules every project keeps
-(`neojac docs human_mode`).
-
 ## Steps
 
 1. **A function the model answers.** `def read_expense(receipt: str) -> Expense by llm();`
    gives an `Expense`, decoded and checked, or raises `ByError` (from `stdjac`). The model is
    sent the arguments and the result's schema, and its instructions are the `sem`s: the
    function's (`sem read_expense = "...";`), its parameters' (`sem read_expense.receipt = "...";`)
-   and the result's fields' (`sem Expense.currency = "Its ISO code, such as EUR.";`). A note for
-   the code's reader is no comment and no docstring: it goes in the project's README or docs, or,
-   where `jac.toml` says `notes = true` under `[fmt]`, in the module's notes annex,
-   `notes/<module>.md`; the model never sees it. The result's type needs a JSON schema,
+   and the result's fields' (`sem Expense.currency = "Its ISO code, such as EUR.";`). A comment
+   is never sent to the model; only `sem`s are. A `sem` is written in the module that declares
+   what it describes: one for a type wired in from another module is E2198. The result's type
+   needs a JSON schema,
    which an `obj` of fields that have one, an enum (each member's `sem` says what that choice
    means), a `list`, a `str`, a number and a `bool` have.
    - **A picture or a PDF is a `File` argument:** `def read_receipt(scan: File) -> Expense by llm();`.
@@ -61,12 +53,9 @@ by hand what is left. From then on the project keeps the rules every project kee
    - **Tools are values, `ByTool`s** (from `stdjac`): a module may keep
      `glob TOOLS: list[ByTool] = [add_task, list_tasks];` and give `tools=TOOLS`, or
      `tools=TOOLS + [r.read_file]`.
-   - **Declare a tool that only reads `@reads`** (from `jaclang.comptime`). A round's calls run
-     one at a time, in the order the model asked, except consecutive `@reads` calls, which run at
-     once. A tool that adds, changes, sends or shows something stays undeclared. The compiler
-     refuses a `@reads` function that assigns a global, changes an object it did not make or
-     changes the graph (E1643); what it reaches through the runtime (a file, a subprocess, a
-     request) is yours to answer for.
+   - **Mark a tool that only reads `@reads`** (from `jaclang.comptime`): consecutive `@reads`
+     calls of a round run at once, the rest one at a time in the order the model asked. One that
+     assigns a global, changes an object it was given or changes the graph is E1643.
 
 3. **Stream the answer and keep the conversation.** Declared `-> Iterator[ByEvent]`, the
    function returns at once and its events come as the model writes: `TEXT` pieces, a
@@ -126,7 +115,7 @@ with entry {
 }
 ```
 
-4. **Give it the key, choose the model, and run it.**
+4. **Give it the key, choose the model, and run it.** The standard plugin is `anthropic`.
    - The key is `ANTHROPIC_API_KEY`, read from the environment of the program that makes the
      call, at each request: the shell's for `neojac run`, the server's for an app (a page's call
      runs there). It is never written in `jac.toml` and never built into an artifact. A key kept
@@ -135,12 +124,22 @@ with entry {
    - The model is `JAC_LLM_MODEL` where the program runs, else `model` under `[llm.anthropic]` in
      the project's `jac.toml`, else the plugin's default. `address` there, or `JAC_LLM_ADDRESS`,
      sends the requests to a gateway in place of Anthropic's API.
-   - A program that asks more than one model declares a class for each, deriving from `LLM`
-     (imported from `stdjac`): `obj Fast(LLM) {}`, and `def route(request: str) -> str by Fast();`.
-     `jac.toml` binds the class by its name, `[llm.models.Fast]` with `plugin = "openai"` and that
-     plugin's settings (`model`, `address`), and `JAC_LLM_FAST_MODEL` overrides one where the
-     program runs. A class with no table is answered as `llm()` is. A model the user picks as the
-     program runs is passed as data: `by Fast(model=picked)`. See `neojac docs by`.
+   - **OpenAI's API** is the `openai` plugin, with the key in `OPENAI_API_KEY`. Name the plugin
+     and set `model` to a model your key can use:
+
+     ```toml
+     [llm]
+     plugin = "openai"
+
+     [llm.openai]
+     model = "<a model your key can use>"
+     ```
+
+     Another provider with an OpenAI-compatible API (Gemini, Together, Groq, Ollama) is the
+     same plugin with its `address` and a model it serves (`neojac docs by-and-sem`, "The model
+     plugins").
+   - A second model is a class deriving from `LLM` (`obj Fast(LLM) {}`, `by Fast()`), bound in
+     `jac.toml` under `[llm.models.Fast]`: `neojac docs by-and-sem`, "More than one model".
 
 ```sh
 neojac check agent.jac                                  # prints nothing
@@ -148,11 +147,11 @@ ANTHROPIC_API_KEY="$OTHER_NAME" neojac run agent.jac    # then type a line
 ```
 
 5. **Serve it to a page.** Move the imports, the tools and `assistant` into the server space's
-   module (`chat.jac`) unchanged, without the entry block, under a docstring that says what the
-   module owns, as every module of a project opens with (E2377): there `root` is the caller's,
+   module (`chat.jac`) unchanged, without the entry block: there `root` is the caller's,
    so each user has their own tasks. A `ByEvent` does not cross between spaces, so the endpoint streams
-   pieces of a type of its own, declared in a module no space holds and wired to both sides
-   (`building-an-app` step 5): `obj Piece { has kind: str; has text: str = ""; }`. The
+   pieces of a type of its own, declared in a module no space holds (`model.jac`) and wired into
+   each module that spells it, `model ++> chat { Piece }` (`starting-a-project`, "Wire the
+   modules"): `obj Piece { has kind: str; has text: str = ""; }`. The
    conversation is kept in a node, which the server keeps:
 
 <!-- example: not checked: Piece comes from model.jac through the archwire's wire -->
@@ -209,6 +208,7 @@ the tool's arguments.
 | E1643 | A `@reads` tool changes something: a global, an object it was given, the graph | Drop `@reads`: the tool then runs alone, in order |
 | E1229 on a tool | The function is not a tool: generic, `async`, a generator, a static method | A plain function or a method, with typed parameters |
 | E2234 on `llm` | `llm` is imported | Drop the import: `llm` is built in |
+| E2198 on a `sem` | It describes a type declared in another module | Write it in that module |
 | E1308 on an endpoint | It streams `ByEvent`s, which do not cross | Stream a type of your own (step 5) |
 | `ByError`: `ANTHROPIC_API_KEY isn't set` | No key where the call runs | Step 4 |
 | The model never calls a tool | It is not among the tools the `by` call gives, or its `sem` does not say when to use it | Give it there, and say when in its `sem` |
@@ -216,12 +216,7 @@ the tool's arguments.
 
 ## Where to look things up
 
-- `neojac docs by-and-sem`: the rest of `llm()`'s arguments (`system_prompt`, `max_tokens`,
-  `on_iteration` to stop a long turn), how a round's tools run, the `[llm.anthropic]` settings
-  (`rates` among them, which give `ByUsage` its `cost`), `on_usage` and `ByUsage` for what calls
-  use, `Message` and `Part`, `latest_turns` for a conversation grown long,
-  an answerer of one's own (`By`, `ByStreams`), a plugin for another provider (`Model`), and
-  `visit ... by llm()`.
+- `neojac docs by-and-sem`: `llm()`'s other arguments, the plugins' settings (`rates`, `timeout`),
+  `ByUsage`, `Message`, `latest_turns`, an answerer or plugin of one's own, `visit ... by llm()`.
 - `neojac docs apps/server`: streams, calls answered at once, `commit()` in a long stream.
-- `neojac docs apps/building`: deployment values, and the variables never built in.
 - `neojac docs E1229` (any code): its message and fix.

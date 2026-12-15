@@ -16,30 +16,15 @@ neojac docs reference/jac-toml     # every key of jac.toml
 neojac docs toolchain/git          # neojac git: the git neojac carries, and what it has of git's commands
 ```
 
-**Every project is a git repository, from its first file.** `neojac create` makes the project one, with its first commit. neojac carries git, as `neojac git`, so there is nothing to install and nothing to check for: do not look for a `git` on the machine, and do not skip the repository because there is none. neojac's own commands read the repository (`neojac arch --diff`, a session's checkpoints and Undo, `neojac precommit`), and a project in none is warned of it by every command (W2083).
+**Every project is a git repository, from its first file.** `neojac create` makes the project one, with its first commit. neojac carries git, as `neojac git`, so there is nothing to install and nothing to check for: do not look for a `git` on the machine, and do not skip the repository because there is none. A project in none is warned of it by every command (W2083).
 
 ## Steps
-
-**Never write `human_mode = true`.** If a `jac.toml` you find or extend already says it under
-`[project]`, switch the project over before anything else:
-
-1. Remove `human_mode`, and the `[check.lint]` `ignore` and `exclude` it allowed.
-2. Run `neojac fmt --fix .` at the project's root.
-3. Run `neojac check` on the project's programs, and fix by hand what it still reports.
-
-From then on the project keeps the rules every project keeps.
 
 ### 1. Make the project: neojac create
 
 ```sh
 neojac create shelf
 cd shelf
-```
-
-```text
-wrote jac.toml, archwire.jac, main.jac and .gitignore in shelf
-made it a git repository, with its first commit: 3f2a1bc Start shelf
-`neojac run shelf` runs it, from shelf
 ```
 
 It makes the directory, the smallest project that builds and runs, and a repository whose first commit is those files. The project is named for the directory, and its app is run by that name, so the name is letters, digits and `_`.
@@ -63,17 +48,13 @@ The directory that holds `jac.toml` is the project's root: neojac reads its sett
 name = "shelf"
 ```
 
-- `[project]` names the project. Its `exclude` lists what in the tree is not the project's source (`neojac docs toolchain/projects`).
-- Every project keeps the `"clean"` lint rules, and that is intended: the style rules, every body in an `impl` in `impl/`, no comment, and no docstring but the one a module's file opens with to say what it is for. `neojac check`, `build`, `run` and `test` all report them, so a comment stops a build. `neojac fmt --fix` rewrites the code to them.
-- `[check.lint] select` only adds rules, the two in no group: `select = ["no-print"]`. Naming a rule the project keeps already (`"style"`, `"clean"`) is E3058.
-- Never write `human_mode = true`. It states that a person writes the project by hand, and only that person makes the statement; it is what makes `[check.lint] ignore` and `exclude` legal (E3059 without it). Never mark a project `kind = "fixtures"` to get out of the rules either: that is for a compiler's test programs.
+- `[project]` names the project.
+- Every project keeps the `"clean"` lint rules, and that is intended (`writing-jac`, step 2). `neojac check`, `build`, `run` and `test` all report them, so a comment stops a build.
 - `[test] directories` is where `neojac test` looks when it is given no paths. Without it, that is the root.
-- Add `[fmt] exclude = ["gen/*"]` for generated code or programs meant not to compile.
-- `[fmt] notes = true` keeps what comments and docstrings said in notes annexes (step 2). Without it, the default, `neojac fmt --fix` deletes them.
 
 ### 2. Write a module as declarations, with its impl annex
 
-A module reads as its declarations, with no comment, and one docstring: the one its file opens with, before anything else, which says what the module owns. Every Jac module of a project has it (E2377). Its first paragraph, 120 characters at most (E2373), is what the module's box shows in `neojac arch`; after a blank line, more may follow, as Markdown. Its bodies are in its impl annex, `impl/<module>.impl.jac`. The impl annex is part of the module: it sees the module's imports and names without importing them.
+A module reads as its declarations, opening with its docstring (`writing-jac`, step 2). Its bodies are in its impl annex, `impl/<module>.impl.jac`. The impl annex is part of the module: it sees the module's imports and names without importing them.
 
 `store.jac`:
 
@@ -108,32 +89,9 @@ impl Shelf.ranked -> list[str] {
 
 If you write the impls in the module first, `neojac fmt --fix .` moves them into `impl/`.
 
-What any other docstring or a comment would have said never goes in the source. Where it goes depends on the project's `jac.toml`:
-
-- **With no `[fmt] notes`, the default:** why the code is as it is goes in the commit message, and what a reader must know in the project's README or docs. `neojac fmt --fix .` deletes a comment or a docstring written in the source, but the module's own.
-- **Where `[fmt]` says `notes = true`:** in the module's notes annex, `notes/<module>.md`, under a heading for each declaration in dotted form (`## Shelf.add` for a method, `## Shelf.counts` for a field), the module's own notes under the title line, `# store`. `neojac fmt --fix .` moves there what a comment or a docstring written in the source said, adding to what is there. Nothing in the compiler reads the notes annex: it is for the people and agents who read the project.
-
-`notes/store.md`, in a project that says `notes = true`:
-
-```text
-# store
-
-## Shelf.add
-
-Add `n` of `name`.
-
-## Shelf.count
-
-How many of `name` there are.
-
-## Shelf.ranked
-
-Every name, most stocked first.
-```
-
 ### 3. Write the tests in a test annex
 
-`store.test.jac` beside the module, or `test/store.test.jac`. It sees the module's names without importing them, and a build leaves it out.
+`store.test.jac` beside the module, or `test/store.test.jac`. It sees the module's names without importing them, and a build leaves it out. Of the project's other modules it sees only what `archwire.jac` wires into its module (step 4). A name only the tests use goes in an `include` wire, which the module need not use itself (no E1146): `include store ++> main { reset }`.
 
 <!-- example: not checked: the test annex of store.jac above -->
 ```jac
@@ -149,15 +107,17 @@ test "adds accumulate" {
 }
 ```
 
-### 4. Write the main module, and wire it to what it uses
+### 4. Wire the modules
 
-`main.jac`, the program's entry, which `create` wrote to print a line, with its docstring. It writes no import of `store`: a project's modules take their imports of each other from the project's `archwire.jac`.
+A module of a project writes no import of another module of the project: `archwire.jac` holds each as a wire. Imports of anything else (`import os;`, a Python or npm package) stay in the module.
+
+`main.jac`, the program's entry, which `create` wrote to print a line, uses `store`'s `Shelf` as if it were its own. Its main code goes in `with entry:__main__` (`writing-jac`, rule 2).
 
 <!-- example: not checked: a module of the project above, wired `Shelf` by its archwire.jac -->
 ```jac
 """Where shelf starts: it stocks a shelf and prints its items, most stocked first."""
 
-with entry {
+with entry:__main__ {
     s = Shelf();
     s.add("pen", 3);
     s.add("ink");
@@ -184,13 +144,53 @@ graph import {
 }
 ```
 
-- Every project has one, and every command holds the whole project to it: a module `graph layers` places nowhere is E2201, and an import of a project module written in a module is E1144, which gives the wire to add.
+`neojac run shelf` prints `['pen', 'ink'] 3`.
+
+- **A wire is `provider ++> consumer { names }`, and it lists every name the consumer spells of the provider**: functions, `obj`, `node` and `edge` types, enums and `glob`s, including an edge written only inside `+>:E:+>` or `[->:E:->]` and a type written only in an annotation. A type the consumer only gets back from a call, never writing its name, is not listed (E1146).
+- **One wire per provider and consumer.** Add a name to it in the change that first spells it, and take it out when the last use goes. Consumers that each spell all of the same names share a wire, `store ++> main | report { Shelf }`; different names, `core ++> [main { now }, view { Tick }]`.
+- **Unsure of a wire?** Write the import as in a loose file: E1144 rejects it and prints the exact wire. Paste the wire, delete the import.
 - A subdirectory is a dotted path: `lib/money.jac` is `lib.money`, as in `lib.money ++> main { Price }`.
-- Imports of anything else stay in the module: `import os;`, a Python or npm package.
 - **A project is built by its apps.** The space `shelf` is the program `main.jac` starts, and the app `shelf` runs it: `neojac build` and `neojac run` take the app's name, never the module's path (E5153), and a project that declares no app has nothing to build (E5152). `neojac build shelf -o shelf --release` writes the program where `-o` says.
-- `graph layers` places each module as a box: by its name (`main | store;`), or as one of a layer's own modules (`lib.*;` inside a layer, which holds a package's as one box). A wire into or out of a layer needs an edge rule (E2099 gives it); a wire between two modules placed by name needs none (`neojac docs layer`).
-- Keep the shape every project is held to. A project of four boxes or fewer has no layer: list its modules at the top of `graph layers`, as above. A layer holds two boxes or more, a level ten at most, and every layer opens with a docstring that says what it owns. Layers go no deeper than the project's size needs: a project of 5 to 16 boxes has layers at the top only. An edge rule may open with a docstring too.
-- `neojac arch` draws the project from it.
+
+**Layers.** `graph layers` places every module once (E2201, E2202). A project of four modules or fewer lists them at the top, as above, and has no layer (E2381). Up to ten modules may stand at the top; more need layers (E2380). A layer holds two to ten boxes and opens with a docstring of 120 characters at most that says what it owns; in a project of 16 boxes or fewer, layers stand at the top and hold no layer (`neojac docs layer`):
+
+<!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
+```jac
+graph layers {
+    """What the program keeps: teams and people."""
+    layer data { data.team | data.person; }
+
+    """What the program prints."""
+    layer ui { ui.show | ui.head; }
+
+    main;
+}
+
+graph import {
+    edge Data: data --> ui | main;
+    edge Ui: ui --> main;
+
+    data.person ++> data.team | main { Person }
+    data.team ++> ui.show | main { Team, Member }
+    ui.show ++> main { show }
+    ui.head ++> main { heading }
+}
+```
+
+- A wire between two modules placed by name needs no rule (a rule there is E2375), nor does a wire inside one layer. A wire into or out of a layer needs an `edge` rule from the box it leaves to the box it enters, and one rule names all of a box's targets: `edge Data: data --> ui | main;`. Write the rule with its first wire: a rule no wire uses is E2205.
+- Boxes of one level never take from each other (E2204): move what both need to a module below both.
+
+| Error | Means | Fix |
+|---|---|---|
+| E2346 | The consumer spells a name of a module whose wire does not list it | Add the name to the wire the message gives |
+| E1146 | A wire lists a name its consumer never spells | Remove the name from that consumer's wire; a name only its tests use goes in an `include` wire (step 3) |
+| E2098 | `graph layers` names a module that has no file | Write the module, or take its name out |
+| E1144 | A module imports another module of the project | Add the wire the message gives to `archwire.jac`; delete the import |
+| E2201 | A module, or a `.py` or `.js` file, that `graph layers` places nowhere | Name it in a layer, or at the top of `graph layers`, or list what is not source under `[project] exclude` |
+| E2204 | Two boxes of a level take from each other | Move what both need to a module below both |
+| E2205 | An edge rule no wire uses | Remove it, or write it with the wire that needs it |
+| E2375 | An edge rule between two modules placed by name | Remove it: the wire says it |
+| E2381, E2379 | A layer in a project of four boxes or fewer | List what it holds at the top of `graph layers` |
 
 ### 5. What is ignored
 
@@ -201,7 +201,7 @@ graph import {
 dist/
 ```
 
-`.jac/` holds build records, what of neojac's store the builds hold (`.jac/roots/`), each neojac's state and app work (`.jac/build/<builder>/`), the test runners in `.jac/test/<platform>/`, and the Python environment; `dist/` holds apps' artifacts. Both are made again by the commands. Compiled code lives in neojac's store, outside the project (`neojac docs toolchain/store`). Commit `jac.lock` if one appears.
+`.jac/` holds what neojac makes as it works, and `dist/` apps' artifacts. Both are made again by the commands; never commit them. Commit `jac.lock` if one appears.
 
 ### 6. Commit it
 
@@ -228,14 +228,6 @@ neojac fmt --check .                  # quiet, status 0
 neojac git status --short             # after step 6: nothing, the work tree is committed
 ```
 
-```text
-['pen', 'ink'] 3
-neojac test: 1 module with tests, 1 to build, on macos-aarch64
-store.jac: 2 passed
-
-2 passed; 1 of 1 module passed in 0.53s
-```
-
 ## Mistakes to expect
 
 | Symptom | Cause | Fix |
@@ -244,24 +236,17 @@ store.jac: 2 passed
 | W3010 | An impl's signature differs from its declaration's | Copy the declaration's signature |
 | E2016, E2017 | An impl for a body written inline, or a second impl | One body per declaration |
 | W3055 `[separate-impls]`, W3056 `[impls-in-annex]` | A body written in its declaration, an impl in the module, or an annex beside it | `neojac fmt --fix .` |
-| W3050 `[strip-comments]`, W3051 `[strip-docstrings]` | A comment, or a docstring other than the one a module's file opens with | Say what it said in the commit message or the docs, and run `neojac fmt --fix .`, which deletes it; where `[fmt]` says `notes = true`, the fix moves it into `notes/<module>.md` instead |
-| E3058 | `[check.lint] select` names a rule the project keeps already | Remove it: `select` adds only `no-print` and `too-many-params` |
-| E3059 | `[check.lint]` has `ignore` or `exclude` | Remove the key and keep the rules: `human_mode` is not yours to write. Where the project says it, switch it over as the top of Steps says |
+| W3050 `[strip-comments]`, W3051 `[strip-docstrings]` | A comment, or a docstring other than the one a module's file opens with | Say what it said in the commit message (`writing-jac`, step 2), and run `neojac fmt --fix .` |
 | E2231 | The project has no `archwire.jac` | Write it at the root (step 4) |
 | `create: a project's first commit says who made it, and git has no name and email for you` | git has no `user.name` or `user.email`, and `create` had no terminal to ask at | Ask your user for them, run the two `neojac git config --global` commands it names, and run `create` again (step 1) |
 | `create: <directory> holds source files` | `create` makes a project where there is none | Write `jac.toml` and `archwire.jac` by hand there (step 1), or `adopting-a-repository` |
 | `warning[W2083]` at `jac.toml` on every command | A project written by hand is in no git repository | `neojac git init -b main` at the root (step 1) |
 | `git: command not found` | A script or a habit calls `git`, and the machine has none | `neojac git <the same arguments>`: neojac carries it |
 | `.jac/` or `dist/` in `neojac git status` | A project written by hand does not ignore them | The two lines of `.gitignore` (step 5) |
-| E1144 | A module imports another module of the project | Delete the import and add the wire the message gives to `archwire.jac` |
-| E2201 | A module, or a `.py` or `.js` file, that `graph layers` places nowhere | Name it in a layer, or by its name at the top of `graph layers`, or list what is not source under `[project] exclude` |
 | E2373 | A module's, a layer's or an edge rule's docstring opens with a paragraph of more than 120 characters | Say what it is for in a shorter first paragraph, and put the rest after a blank line |
 | E2377 | A module's file does not open with a docstring | Open it with one that says what the module owns (step 2) |
-| E2381, E2379 | A layer in a project of four boxes or fewer | Write what it holds at the top of `graph layers` (step 4) |
-| E1146 | A wire brings a name its module never uses | Remove the name from the wire |
 | W1100 | An import names no module | Check the name, and that the file is under the root |
-| `no tests found`, status 5 | Nothing under the paths has a `test` block | Check `[test] directories`, or name the module |
-| A setting seems ignored | It is in a `jac.toml` that is not the root's | One `jac.toml`, at the top |
+| `no tests found`, status 5 | Nothing under the paths has a `test` block | Check `[test] directories` (`testing-and-formatting`) |
 | A test annex's error not reported by `check main.jac` | Only the main module's tests are checked | `neojac check store.jac` or `neojac test` |
 
 ## Where to look things up
@@ -271,10 +256,6 @@ store.jac: 2 passed
 | `neojac create`, project layout, annexes, variants, `.jac/` | `neojac docs toolchain/projects` |
 | The git neojac carries: its commands, what it refuses, signing in to a server | `neojac docs toolchain/git` |
 | Every `jac.toml` key | `neojac docs reference/jac-toml` |
-| Impl blocks and annex file names | `neojac docs language/impl` |
-| Imports, packages, how a module is found | `neojac docs language/modules` |
-| The lint rules, what `select` adds, `human_mode`, the notes annex | `neojac docs toolchain/lint` |
-| `[fmt] notes` | `neojac docs fmt.notes` |
-| Tests and `neojac test` | `neojac docs language/tests`, `neojac docs toolchain/test` |
-| Layers and wires (`archwire.jac`) | `neojac docs language/modules-wiring` |
+| Wires | `neojac docs language/modules-wiring` |
+| Layers and the shape of a project | `neojac docs layer` |
 | Spaces and apps (`archwire.jac`) | `neojac docs apps/index` |

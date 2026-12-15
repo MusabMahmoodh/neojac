@@ -27,38 +27,17 @@ neojac docs crossings         # access tags, what crosses, remote spaces
 `jac.toml` marks the project's root; `archwire.jac` beside it holds the spaces. Read an existing
 archwire before adding to it: `neojac build` with no app builds every app it declares.
 
-**Never write `human_mode = true`.** If the project's `jac.toml` says it under `[project]`, switch
-the project over before you change anything else:
-
-1. Remove `human_mode`, and the `[check.lint]` `ignore` and `exclude` it allowed.
-2. Run `neojac fmt --fix .` at the project's root.
-3. Run `neojac check`, and fix by hand what it still reports.
-
-From then on the project keeps the rules every project keeps. Never write `kind = "fixtures"` to
-get out of them either: that is for a compiler's test programs.
-
-Every project is held to the `"clean"` rules, and that is intended: `check`, `build`, `run` and
-`test` report every comment, every docstring but the one a module's file opens with, and every
-body written inline (W3050, W3051, W3055), and `neojac fmt --fix` rewrites the code to them,
-moving bodies into `impl/<module>.impl.jac` and deleting those comments and docstrings. The steps
-below write bodies inline to be short: run `neojac fmt --fix` before `check`, or lay the project
-out as `starting-a-project` does. What a module, a layer or an edge rule is for goes in its own
-docstring, a summary of 120 characters at most and, after a blank line, whatever more a reader
-must know (`neojac docs layer`): every module and every layer has one (E2377, E2376). Never write any other comment or docstring: why the code is as it is goes in the commit message, and what a
-reader must know in the project's README or docs. Where the project's `jac.toml` says
-`notes = true` under `[fmt]`, it goes in `notes/<module>.md` instead, under the declaration's
-heading, and `fmt --fix` moves what a comment or a docstring said there.
+Never write `human_mode = true` (`writing-jac`, step 1). The steps below write bodies inline to
+be short, which a project's `check` reports (W3055): run `neojac fmt --fix .` before `check`
+(`writing-jac`, step 2).
 
 ## Steps
 
 1. **Place the module, and declare a space and an app** in `archwire.jac` at the root.
-   `graph layers` places each module as a box: by its name (`notes;`), or in a layer, which
-   groups boxes; a space holds modules on a host; an app whose spaces have no `entry` serves
-   them, and one with an `entry` serves when that code calls `serve()` (`neojac docs hosts`).
-   Keep the shape every project is held to: a project of four boxes or fewer has no layer and
-   lists its modules at the top of `graph layers`; a layer holds two boxes or more, a level ten
-   at most, and each layer opens with a docstring that says what it owns; a project of 5 to 16
-   boxes has layers at the top only.
+   `graph layers` places each module as a box, by its name (`notes;`); a space holds modules on
+   a host; an app whose spaces have no `entry` serves them, and one with an `entry` serves when
+   that code calls `serve()` (`neojac docs hosts`). Placing and wiring modules, and the errors
+   for each, are `starting-a-project`, Wire the modules.
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -141,8 +120,9 @@ walker:prot MyNotes {
 JAC_API_LISTEN=127.0.0.1:8301 neojac run api      # prints: listening on http://127.0.0.1:8301/
 ```
 
-Ctrl-C stops it. `neojac run` becomes the app's program, with the same process id, so in the
-background keep that id and stop the server by it:
+Ctrl-C stops it. In the background, `neojac run` becomes the app's program, with the same
+process id: keep `$!` and stop it by that id, never by a name (`neojac docs apps/building`,
+"Stopping an app"):
 
 ```sh
 JAC_API_LISTEN=127.0.0.1:8301 neojac run api > api.log 2>&1 &
@@ -150,12 +130,6 @@ API_PID=$!
 until grep -q "listening on" api.log; do kill -0 $API_PID || break; sleep 1; done
 kill $API_PID           # SIGTERM: the server stops at once; what it kept stays kept
 ```
-
-The process is the program in `dist/`: `dist/api-<platform>` while the app is native code and its
-pages, which are inside the program, and `dist/api-<platform>/api` once it uses Python or npm
-packages (`neojac build` prints the path). `ps` names it by that file, never `neojac`. Stop it by the id you kept, not by a
-name: `pkill -f <pattern>` can match the shell that runs it. A job a script starts with `&`
-ignores SIGINT, so use `kill`'s default, SIGTERM.
 
 4. **Call the endpoints.** Functions are `POST /__jac/call/<space>/<module>/<name>` with
    `{"args": {...}}`; walkers are `POST /__jac/spawn/<space>/<module>/<name>` with
@@ -168,13 +142,18 @@ curl -X POST http://127.0.0.1:8301/__jac/auth/register -d '{"username": "amy", "
 curl -X POST http://127.0.0.1:8301/__jac/spawn/api/notes/MyNotes -H "Authorization: Bearer <token>"
 ```
 
+`<module>` is the module's dotted name: `lib/store.jac` is `lib.store` (`.../lib/store/hi`
+answers `no such endpoint`). Arguments always go under `"args"` (`{"name": "jac"}` alone is
+`rejected: greet: missing field 'name'`); a call with no arguments sends no body. Every path the
+build made is in `.jac/build/<app>/calls.json`. `/__jac/auth/register` and `/__jac/auth/login`
+answer `{"ok": true, "data": {"user": "amy", "token": "...", "name": ""}}`: send that token as the
+`Authorization: Bearer <token>` header.
+
 5. **Add a program that calls the server** (a crossing). Give it a space with an `entry`, wire
    the server's names into it in `graph import`, and put the types both sides use in a module
    no space holds (`model.jac`, here `obj Summary { has count: int; has newest: str; }`, under
-   its docstring). Three modules are a project of three boxes, which has no layer: place each
-   new module by its name at the top. The wires between them say it all, so they need no edge
-   rule, and a rule between modules alone is E2375. Once it has five boxes or more it may group
-   them in layers, and a wire into or out of a layer then needs an edge rule (E2099 gives it).
+   its docstring). Place each new module by its name at the top of `graph layers`
+   (`starting-a-project`, Wire the modules).
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -263,21 +242,15 @@ kill $API_PID
 
 8. **Deploy** the artifact in `dist/`; it needs nothing installed. Set per machine
    `JAC_<APP>_LISTEN`, `JAC_<APP>_DATA`, `JAC_REMOTE_<SPACE>` (names uppercased), `JAC_DEPLOY_KEY`.
-   An app of native spaces alone is one file: the sign-in pages at `/__jac/auth/` (a program's
-   sign-in, mailed links), and any library's pages, are inside the program.
-
-   A desktop app (one that runs a browser space, or whose program calls `show()`) builds what its
-   platform installs instead: `dist/<app>-<platform>.deb` on Linux, `-setup.exe` on Windows (from
-   any system, with `--target windows-x86_64`), `.dmg` on macOS (on a Mac only). Give it
-   `name`, `identifier`, `version`, `publisher` and a square PNG `icon` of 1024 pixels under
-   `[apps.<app>]`; run it while you work with `neojac run`, which installs nothing
-   (`neojac docs installing`).
+   An app of native spaces alone is one file, its sign-in pages at `/__jac/auth/` inside it. A
+   desktop app (one that runs a browser space, or whose program calls `show()`) builds an
+   installer instead: `neojac docs installing`.
 
 ## What a correct result looks like
 
 - `neojac check api` prints nothing; `neojac run api` prints `listening on http://127.0.0.1:8301/`.
 - The `greet` call answers `{"ok": true, "data": "hello jac!"}`; the spawn answers
-  `{"ok": true, "data": {"fields": {"text": "milk"}, "reports": [["milk"]]}}`.
+  `{"ok": true, "data": {"fields": {"text": "milk", "tag": "inbox"}, "reports": [["milk"]]}}`.
 - `MyNotes` without a token answers `{"ok": false, "kind": "rejected", "detail": "This needs a signed-in caller."}`.
 - The cli prints `hello amy!`, the reports, then `<count> from the cli`. Without the key it
   prints `failed: RemoteRejected an internal endpoint`; with no server, the detail is the
@@ -290,14 +263,8 @@ kill $API_PID
 | Code or message | Means | Fix |
 |---|---|---|
 | E1212 | An app reaches a space it does not run, with no URL | Add `[apps.<app>.remote]` in `jac.toml` |
-| E1146 | A wired name the consuming module never uses | Drop it from the wire's payload, or use it |
 | E1182 `'Summary', which f()'s signature names, is not wired into 'client'` | The result's type is not known where it is called | Add the wire the message gives and annotate: `s: Summary = f()` |
-| E1144 | A module under the archwire writes `import` of a project module | Delete the import; add a `++>` wire |
-| E2201 | A module is placed nowhere, in an `archwire.jac` with a `graph layers` block | Name it in the layer it belongs to, or by its name at the top: `client;` |
-| E2099 | A wire into or out of a layer that no rule admits | Add the rule the message gives, `edge Name: source --> target;` |
-| E2375 | An edge rule between modules alone | Delete it: the wire says it |
-| E2377 | A module whose file does not open with a docstring | Open it with what the module owns, in a first paragraph of 120 characters at most |
-| E2381, E2379 | A layer in a project of four boxes or fewer | Place its modules by their names at the top of `graph layers` |
+| E2346, E1144, E1146, E2201, E2375, E2381 | A wire or a placement in `archwire.jac` is wrong | `starting-a-project`, Wire the modules |
 | E1211 | `:pub` or `:prot` in a module no space holds | Move it into a space's module, or drop the tag |
 | E1210 | A browser, hermes or node space calls an untagged endpoint | Tag it `:pub` or `:prot` |
 | E0013 | An app, space or function named after a keyword | Rename it |
@@ -309,9 +276,7 @@ kill $API_PID
 
 - `neojac docs apps/server`: endpoints, replies, streams, calls at once, signing in, `@restspec`,
   `@limit`, `@schedule`, `@job`.
-- `neojac docs plugins`: what carries the graph, the callers, the requests and the model, the
-  place an app is built for and the plugins it provides (`--place`), and binding one in
-  `jac.toml` where the app must have it.
+- `neojac docs plugins`: what carries the graph, the callers, the requests and the model.
 - `neojac docs apps/data`: whose `root`, `root.shared`, `allroots()`, `jobj`, `commit()`, `--fresh`.
 - `neojac docs apps/building`: commands, artifacts, several arrangements of an app in one
   artifact, deployment values, `jac.toml` for apps.

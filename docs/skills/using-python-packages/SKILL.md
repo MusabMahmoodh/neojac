@@ -106,9 +106,7 @@ with entry {
      or by the builtin they derive from (`except ValueError`).
 
 4. **Check, build, run.** A project is built by its apps: its `archwire.jac` declares a native
-   space with the program as its `entry`, and an app that runs it (`neojac docs graph spaces`).
-   `main.jac`, as every module of a project, opens with a docstring that says what it owns
-   (E2377):
+   space with the program as its `entry`, and an app that runs it (`neojac docs graph spaces`):
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac

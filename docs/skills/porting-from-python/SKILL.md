@@ -20,11 +20,11 @@ Try `neojac port stock.py` first (`neojac docs port`). It translates Python mech
 
 In a project (a `jac.toml` above the file, as `neojac absorb` writes one), port reads the file as the project builds it, and a port is one change.
 
-**Never write `human_mode = true`.** If the project's `jac.toml` says it under `[project]`, switch the project over before you port: remove `human_mode` and the `[check.lint]` `ignore` and `exclude` it allowed, run `neojac fmt --fix .` at the project's root and `neojac check` on its programs, and fix by hand what is left. From then on the project, and every module you port into it, keeps the rules every project keeps.
+**Never write `human_mode = true`** (`writing-jac`, step 1).
 
 - `neojac port --check <dir>` prints the plan: each module after the modules it imports, and modules that import each other as one group. Port in that order, a step at a time, and run the project's tests after each.
-- `neojac port shop/use.py` writes `shop/use.jac` as the project's lint rules want it (its bodies in `shop/impl/use.impl.jac`, with no comment and no docstring but the module's own, which is the Python module's docstring: the others are removed, or, where `jac.toml` says `notes = true` under `[fmt]`, what they said is in `shop/notes/use.md`; a module of a `cpython` space keeps its docstrings, which are Python's `__doc__`), moves `use.py` to `replaced-by-neojac/shop/use.py`, writes its imports of the project's modules as wires in `archwire.jac`, and does all of it only if the project then checks (E4008). Nothing is half done: on a refusal, every file is as it was.
-- Every Jac module of a project opens with a docstring that says what it owns, in a first paragraph of 120 characters at most (E2377). Port keeps the Python module's own. Where the `.py` has none, the Jac module opens with `"""Ported from use.py."""`, which names its source and nothing more: write what the module owns in its place.
+- `neojac port shop/use.py` writes `shop/use.jac` as the project's lint rules want it (its bodies in `shop/impl/use.impl.jac`, with no comment and no docstring but the module's own, which is the Python module's docstring: the others are removed; a module of a `cpython` space keeps its docstrings, which are Python's `__doc__`), moves `use.py` to `replaced-by-neojac/shop/use.py`, writes its imports of the project's modules as wires in `archwire.jac`, and does all of it only if the project then checks (E4008). Nothing is half done: on a refusal, every file is as it was.
+- Port keeps the Python module's docstring as the Jac module's own. Where the `.py` has none, the Jac module opens with `"""Ported from use.py."""`, which names its source and nothing more: write what the module owns in its place.
 - A module of the project imported by a script in no space is refused (E4009): put the script in a space, or port it too.
 - A class Python makes (a `NamedTuple` or SQLModel base, `@dataclass`, a run-time `if` in its body, a class in a function) and a decorated function stay Python's in a `cpython` space; natively they are E5174, E5175 and E5176 (`neojac docs interop/python-classes`).
 - A Python project's tests and scripts (files of its tree its wheel does not list) are its space's clients: they import the package as the space builds it, so the modules they import port. A module the wheel ships ports too: port lists its `.jac` in `[wheel."<dir>"] files`, and the wheel holds it as Python's own module.
@@ -50,8 +50,8 @@ For each `import` in the Python module, look it up with `neojac docs <module>` (
 
 | The import is | Then |
 |---|---|
-| A native module (`os`, `sys`, `json`, `re`, `math`, `random`, `datetime`, `collections`, `itertools`, `functools`, `pathlib`, `subprocess`, ...) | Keep the import; it is compiled into the program |
-| CPython's standard library only (`decimal`, `shlex`, `argparse`, ...) | Keep it: it runs on the CPython neojac embeds, and gives Python values |
+| A native module (`os`, `sys`, `json`, `re`, `math`, `random`, `datetime`, `collections`, `itertools`, `functools`, `pathlib`, `subprocess`, `argparse`, `decimal`, ...) | Keep the import; it is compiled into the program |
+| CPython's standard library only (`pickle`, `tkinter`, `unittest`, ...) | Keep it: it runs on the CPython neojac embeds, and gives Python values |
 | A PyPI package | Keep it through CPython (`using-python-packages`), or port its use if it is small |
 | A name the native module leaves out on purpose (E5142, E5143) | Do what the message says: usually a declared `obj`, or `importlib.import_module(...)` for CPython's |
 

@@ -17,22 +17,15 @@ Choose the shape first:
 | A record, a flat list, a lookup table, a buffer of numbers | `obj`, `list`, `dict`: no graph |
 | A tight numeric loop | Plain values; nodes add cost without clarity |
 
-## Before you start
-
-Nothing about nodes, edges and walkers can be inferred from Python, and the reference design's rules differ in places. Read the overview, then the idioms:
-
-```sh
-neojac docs language/object-spatial
-neojac docs graph-queries
-```
+Nothing about nodes, edges and walkers can be inferred from Python, and the reference design's rules differ in places: read `neojac docs language/object-spatial` once, then `neojac docs graph-queries` for the idioms.
 
 ## Steps
 
 1. **Declare a node type per kind of thing**, with `has` fields: `node Person { has name: str; }`. Kinds are types, not a `kind` field: a walker then picks its ability by type, with no `if kind == ...`. A shared base node (`node Expr {}`, `node Num(Expr) {...}`) lets one ability handle every kind.
 2. **Declare an edge type per relationship**, with its endpoints and any fields: `edge Member: Team --> Person { has since: int = 2020; }`. An edge always names its endpoints.
-3. **Build the graph from `root`.** `root` is the node every program starts with; hang top-level nodes off it so they can be found again. A connect expression evaluates to its right operand, so `x = a +>:E(f=1):+> B(...)` makes, connects and returns the new node. Make each edge inside its connect expression, and connect it from its declared source to its declared target.
-4. **Query a fixed number of hops with an edge reference.** `[a ->:Member:->]` is the nodes `Member` edges lead to from `a`, typed by the edge's target; `[a <-:Member:<-]` goes backward; `[edge a ->:Member:->]` gives the edges with their fields; `[root --> [?:Team, name == called]]` filters by type and field.
-5. **Walk to unknown depth with a walker.** Its fields are the walk's state and its result. Each `can name with T entry { ... }` runs when it arrives at a `T`; `here` is the node, `self` the walker. It goes only where `visit` sends it.
+3. **Build the graph from `root`.** `root` is the node every program starts with; hang top-level nodes off it so they can be found again. A connect expression evaluates to its right operand, so `x = a +>:E(f=1):+> B(...)` makes, connects and returns the new node. Make each edge inside its connect expression, and connect it from its declared source to its declared target. `a del ->:E:-> b` removes the `E` edges from `a` to `b`; `del x;`, where the local `x` is typed as a node or an edge type, takes that node out with every edge it has, or that edge.
+4. **Query a fixed number of hops with an edge reference.** `[a ->:Member:->]` is the nodes `Member` edges lead to from `a`, typed by the edge's target; `[a <-:Member:<-]` goes backward, so what points at `a` is one hop, never a scan of every node; `b in [a ->:Member:->]` tests one link; `[edge a ->:Member:->]` gives the edges with their fields (`[edge a ->:Member:-> b]`, the ones to `b`), and on such an edge `e`, `[e <--][0]` is its source and `[e -->][0]` its target (an edge has no `source` or `target` field); `[root --> [?:Team, name == called]]` filters by type and field.
+5. **Walk to unknown depth with a walker.** Its fields are the walk's state and its result. Each `can name with T entry { ... }` runs when it arrives at a `T`; `here` is the node, `self` the walker. It goes only where `visit` sends it. An ability's `impl` repeats its trigger: `impl Payroll.at_team with Team entry { ... }`.
 6. **Start it with `spawn`**: `w = start spawn Payroll();` runs the whole walk and returns the walker. Read the result from its fields, or from its `reports`.
 7. **Check, format, build and run** as in `writing-jac`.
 
@@ -117,7 +110,7 @@ test "payroll counts every member and reports the well paid" {
 2 ['eng', 'infra']
 ```
 
-The program's main code is in `with entry:__main__`, which runs when the program is run but not under `neojac test`: the test builds a graph of its own. `team` is find-or-create: the second `team("infra")` finds the node the first made. `has reports: list[Person]` types the walker's reports, so `w.reports` items have their fields. `cat` leads `eng`, a cycle; the `seen` set keyed by `jid` stops the walk going round it.
+`team` is find-or-create: the second `team("infra")` finds the node the first made. `has reports: list[Person]` types the walker's reports, so `w.reports` items have their fields. `cat` leads `eng`, a cycle; the `seen` set keyed by `jid` stops the walk going round it.
 
 ## The rules that matter in practice
 
@@ -127,11 +120,11 @@ The program's main code is in `with entry:__main__`, which runs when the program
 - **Exit abilities run after the queue is empty,** in reverse order of arrival: in a tree every child's exit runs before its parent's, which makes them the place for bottom-up work (`neojac docs graph-queries`, "Compute bottom-up"). Put `visit` in entry abilities.
 - **`report x;` adds to the walker's reports and carries on; `disengage;` ends the walk; `skip;` ends this node's abilities.** A second spawn of the same walker adds to the same reports.
 - **A walker has one set of fields for the whole walk.** Keep per-node values in a `dict` keyed by `jid`.
-- **`root` is new in every run of a native program.** Nothing persists between runs unless an app's served space keeps it.
+- **`root` is new in every run of a native program.** Nothing persists between runs unless an app's served space keeps it. A command-line program that keeps its data in a file loads it into nodes under `root` when it starts, finds them with queries such as `[root --> [?:Item, name == called]]`, and writes the file back before it exits, rather than keeping its own `dict` of nodes.
 
 ## What a correct result looks like
 
-`neojac check` is quiet, and the program prints what the walk collected. Test a walker with a `test` block that builds a small graph, spawns it, and asserts on its fields, as the program above does, and keep the program's own main code in `with entry:__main__`, which a test run leaves out (`testing-and-formatting`). `neojac test` passes.
+`neojac check` is quiet, and the program prints what the walk collected. Test a walker with a `test` block that builds a small graph, spawns it, and asserts on its fields, as the program above does. `neojac test` passes.
 
 ## Mistakes to expect
 
@@ -167,7 +160,8 @@ with entry {
 | E2086 | `edge Leads {}` names no endpoints | `edge Leads: Person --> Team {}` |
 | E1116 | `with root entry`: a trigger is a type, not a value | `with Root entry` |
 | E5090 | `spawn W()` with no start, or `can` outside an archetype | `root spawn W()`; abilities belong to a walker, node or edge |
-| E1277 | A `report` in a node's ability that may run for a walker with typed reports | Report from that walker's own abilities |
+| E1136 | A connect from the edge's declared target to its source | Swap the ends: `team +>:Member:+> person` |
+| E0026 | `del a --> b`, the Python order | `a del --> b`, or `a del ->:Member:-> b` |
 | E2083 | `visit`, `report`, `skip` or `disengage` outside an ability | Move it into a walker's or node's ability |
 
 ## Where to look things up
