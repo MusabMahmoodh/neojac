@@ -427,6 +427,9 @@ distribution first.
   Windows' own, opened on the distribution's files, and what is chosen is told to the page as
   Linux names it. A folder of Windows, or of another distribution, is refused: `<folder> is not
   in Ubuntu: what Ubuntu's page asks for is a folder of Ubuntu's.`
+- **The App card waits for Windows to reach the preview port.** A server can be ready inside
+  the distribution before Windows forwards its port. The card uses `localhost` so a preview
+  forwarded over either IPv4 or IPv6 can open, including Expo's web preview.
 - **The servers in a distribution end with the app,** as its others do, and a distribution's
   welcome ends when no window shows it.
 - **A Neojac built from source has no release to fetch,** and says so.
@@ -1258,8 +1261,9 @@ host too:
 
 ```text
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
-img-src 'self' data: blob: https://avatars.githubusercontent.com; connect-src 'self';
-frame-src http://127.0.0.1:*; object-src 'none'; base-uri 'none';
+img-src 'self' data: blob: https://avatars.githubusercontent.com;
+connect-src 'self' http://127.0.0.1:*/__neojac/desktop/switch;
+frame-src http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none';
 frame-ancestors 'self' http://127.0.0.1:*
 ```
 

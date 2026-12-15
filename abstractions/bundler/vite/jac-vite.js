@@ -1,6 +1,6 @@
 // `@jac/vite`: hands Vite a space's compiled Jac. Shipped and versioned with neojac;
 // its bundler installs it into the project's node_modules.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 
@@ -73,8 +73,8 @@ export default function jac({ assets } = {}) {
             mkdirSync(path.join(job.public, "static"), { recursive: true });
             if (assets) {
                 const link = path.join(job.public, "static", "assets");
-                rmSync(link, { force: true, recursive: true });
-                symlinkSync(path.join(job.top, assets), link);
+                if (lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()) unlinkSync(link);
+                symlinkSync(path.join(job.top, assets), link, process.platform === "win32" ? "junction" : "dir");
             }
             // Serving the space as it is worked on (`neojac dev`): where the job says.
             const [host, port] = (job.listen || "").split(":");
