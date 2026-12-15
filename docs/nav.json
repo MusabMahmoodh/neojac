@@ -1115,6 +1115,10 @@
           "page": "skills/pages-and-components/SKILL.md"
         },
         {
+          "title": "Designing interfaces",
+          "page": "skills/designing-interfaces/SKILL.md"
+        },
+        {
           "title": "Language models and agents",
           "page": "skills/language-models-and-agents/SKILL.md"
         },

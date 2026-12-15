@@ -13,6 +13,7 @@ Use it for any Jac you write or edit: a new module, a fix, a feature. Every othe
 | An error you do not understand | `resolving-diagnostics` |
 | Data as nodes, edges and walkers | `modelling-with-graphs` |
 | A new project from an empty directory | `starting-a-project` |
+| A new or redesigned interface | `designing-interfaces` |
 | Tests, formatting, lint rules | `testing-and-formatting` |
 | Code written for the reference design | `porting-from-the-reference-design` |
 | A Python module to translate | `porting-from-python` |

@@ -546,8 +546,8 @@ opens [the welcome](#the-welcome-no-project) and no project.
   chevron of a box that opens, a solid arrow and a dotted one, lines that join, the words beside
   an arrow, the colors of what has changed and what a change does not reach, and the outlines of
   the box whose code is shown and of where an agent is. It lists only the marks the picture shown
-  has, each drawn as the picture draws it, so it changes with the picture. A click on **Legend**
-  puts the list away or shows it again, and the page keeps that choice.
+  has, each drawn as the picture draws it, so it changes with the picture. The list starts folded to keep the diagram clear.
+  Click **Legend** to open or close it. The page remembers your choice.
 - **Resting on an arrow says what it carries:** which box takes how many names from which, and
   the edge rules that admit them. **A click lists the names**, in a card beside the line that
   Escape or a click elsewhere puts away. The card says what each rule that admits the arrow is
@@ -603,9 +603,10 @@ opens [the welcome](#the-welcome-no-project) and no project.
 
   `neojac code --diff` opens the page with it on.
 - **A module chosen or opened shows its code on the picture.**
-  The module's file is a card over the picture's lower right, half the picture's height, and the
-  picture is fitted again in the room beside it; the card's left edge drags to make it wider or
-  narrower. A layer and the spaces show none. The `×` at its right puts the code away, and it
+  The file opens in the lower right. Drag its left edge to resize it. For longer lines,
+  use the diagonal arrows beside `×` to expand the file across the picture. Click them again
+  to restore the same file beside the diagram. The conversation stays in place. A layer and
+  the spaces show no code. The `×` at the right puts the code away, and it
   stays away while the picture shows the same place; a double click on the module's box, or a
   click on another module's, shows code again. In a narrow window the card lies across the foot
   of the picture. The browser's Back returns to what was shown before.
@@ -765,8 +766,8 @@ in place of the picture, of the swarm or of the repository. The sessions and the
 where they are,
 so a page can be read beside what an agent says.
 
-- **The map is at the left**, by the documentation's sections, with the page being read marked, and
-  the page beside it, set for reading. Its Jac is colored by neojac's own lexer, as the code is.
+- **The map marks the page you are reading.** It sits to the left of the article and moves
+  above it when the reading pane is narrow. The code view and the docs use the same Jac lexer.
 - **A link to another page moves the reader there**, to the heading it names. The page read and
   its heading are in the address (`#docs=language%2Fwalkers&sect=spawning`), beside what else it
   holds, so an address opens the docs where they were, and the browser's Back goes back.
@@ -777,8 +778,8 @@ so a page can be read beside what an agent says.
   clears the box.
 - **A diagnostic's code opens its entry.** Resting on a diagnostic in the code shows it with its
   code; a click on the code opens the docs at what it means and how to fix it.
-- **`×`, or Docs again, shows the picture**, as do Layers, Spaces, Changes and Find, which show
-  something in it.
+- **`×` closes the reader** and returns to the previous view. Choose **Code** to return to
+  the diagram directly.
 
 The pages are the ones this neojac carries, read by `neojac code`'s server when the page first
 asks for them; [a page served apart](#the-page-apart-from-its-server) asks its server, as it does for
@@ -786,10 +787,14 @@ the picture. A recording has no Docs.
 
 ## Dark and light
 
-The page is dark. The sun at the right of the top bar makes it light, and the moon then makes it
-dark again. The choice is kept for a year in the cookie `neojac_theme` (`light` or `dark`), for
-the whole site: a page whose host names a `site` in [`where.json`](#the-page-apart-from-its-server)
-keeps it for every name under that domain, so one choice holds across the host's pages.
+Open **Settings** from the gear in the top bar. Under **Appearance**, choose **Dark** (the
+default), **Light** or **System** to follow your device. Under **Palette**, choose **Neutral**
+for black and gray or **Blue tint** for cooler shades. Neutral is the default. Changing the
+theme keeps your palette.
+
+Both choices take effect immediately. The page saves them for a year in the cookies
+`neojac_theme` and `neojac_palette`. If the host names a `site` in
+[`where.json`](#the-page-apart-from-its-server), the choices apply across that domain.
 
 ## Working with an agent
 
@@ -873,9 +878,10 @@ neojac agent signin codex-acp chatgpt                  # sign it in by one of th
   or a turn of it is answered. Where the conversation begins, the page says the agent in use is
   ready, or, once a check or a turn has found otherwise, that it is not, and why.
 
-The panel beside the picture is the agent's, under **Agent**. The line between it and the
-picture drags to size it, and the button at the far left of the top bar puts it away and brings
-it back:
+The conversation sits beside the picture. Drag the line between them to resize it.
+The two buttons beside the logo show and hide the project list and the conversation
+independently. Narrowing the window folds the list. On a phone, the conversation opens
+below the picture.
 
 - **Agents work in sessions, as many at a time as you begin.** A session is one conversation with
   an agent, which keeps its own context. The pane at the far left lists
@@ -886,19 +892,19 @@ it back:
   |---|---|
   | **Needs you** | Waits for your answer: its agent asked before it acts |
   | **Working** | Has a turn running |
-  | **Open** | Is idle, its agent still held; a green dot says it finished a turn you have not seen |
+  | **Open** | Is idle with its agent still held. A green bar marks a finished turn you have not seen |
   | **Earlier** | Was put away: its agent is stopped and its conversation kept |
 
   A row says the session's title, its agent, what it is doing or how many turns it has had, and
   when it last did anything. A click shows that conversation beside the pane, opening the session
-  again if it was put away; the others go on working. **New session**, at the pane's head under
-  the project's name, is begun by what you ask in it. A row's two buttons, shown when the pointer
-  is on it, put an idle session away and delete it; **Delete**, at a second click, removes the
-  conversation for good. The agent in use is at the pane's foot, and opens **Agents**.
-  - **The pane and the conversation are hidden and shown apart,** by the two buttons at the left
-    of the top bar. With the pane hidden, its button carries a dot while any session works or
-    waits, and a session that waits for your answer says so above the form, with **Show** to go to
-    it.
+  again if it was put away. The others go on working. Hover over a row or focus it to rename
+  the session, put an idle session away or delete it. A second click on **Delete** removes the
+  conversation for good. The agent at the pane's foot opens **Agents**.
+  - **New session** opens a draft. With an agent added, choose **Explain the architecture** or
+    **Review changes** to add a suggested prompt to your draft. Edit the text before sending.
+    The session begins when you send the first message.
+  - **When the project list is hidden**, its button shows activity. A session waiting for your
+    answer appears above the form. Choose **Show** to go to it.
   - **The picture shows where the others are.** The box the shown session's agent is in is
     outlined as below; a box another session's agent is working in has a dotted outline.
   - **The sessions share the project's files,** and each agent is told when another is at work.

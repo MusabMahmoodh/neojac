@@ -11,6 +11,8 @@ Use it to give an app a browser front end: a `browser` space, its `pages/`, comp
 
 - Load `writing-jac` first. The server the pages call is `building-an-app`: do that first if
   the project has no `graph spaces` yet.
+- For a new screen or a change to layout, appearance or interaction, use
+  `neojac skills designing-interfaces` before choosing components.
 - npm packages beyond the UI library: `using-npm-packages`.
 - A chat pane whose answers a language model streams: `language-models-and-agents`.
 
@@ -20,12 +22,8 @@ them into `impl/`.
 
 ## Before you start
 
-```sh
-neojac docs apps/pages          # routes, layout, entry, the HTML shell, @jac/runtime, signing in
-neojac docs component           # JSX, props, state, effects, refs, hooks
-neojac docs form                # forms, event handlers, onSubmit and preventDefault
-neojac docs apps/ui-bindings    # React (default), Preact, Solid, dom, none
-```
+Check the space's UI plugin and an existing page first. Use the [lookup list](#where-to-look-things-up)
+only for the parts you need.
 
 File routes need the `react` plugin, the standard `ui` plugin of a browser space, or `dom`. Under
 `preact` or `solid` a space has no `pages/` (E1279): render from the entry instead, as
@@ -196,15 +194,13 @@ def:pub layout -> JsxLayout {
 }
 ```
 
-6. **Check the space, build and run:**
+6. **Check the space and run the app.** In neojac code, start it on the App card.
+   From a terminal use
 
 ```sh
 neojac check --space site                    # prints nothing when right
 JAC_WEB_LISTEN=127.0.0.1:8302 neojac run web
 ```
-
-Avoid relying on an incremental rebuild to find a page file you just added, for now: a known
-defect leaves it out of the routes. After adding a page, remove the app's work (`rm -rf .jac/build/*/<app>`) and build.
 
 7. **Look at the result in a browser**, not with `curl`: the HTML shell is the same for every
    route, and the page renders in JavaScript. `neojac browse` drives one, which it fetches the
@@ -234,7 +230,7 @@ Errors a component raises are printed to the browser's console (`neojac browse c
   is empty, and the page has not reloaded.
 - `/item/pear` shows `<p>item pear</p>` inside the layout.
 
-Close the browser session and stop the server before you finish.
+Close the browser session and stop any server you started unless the user wants a live preview.
 
 ## Mistakes to expect
 
