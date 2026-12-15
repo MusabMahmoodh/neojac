@@ -28,8 +28,8 @@ one is written. The client sends requests; the server answers each, and sends a 
 notification for each thing that happens, with the session it happened in.
 
 ```text
-> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":8}}
-< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":8,"role":"drive","reads":[...],"server":{...},"project":{...},"sessions":[],...}}
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":10}}
+< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":10,"role":"drive","reads":[...],"server":{...},"project":{...},"sessions":[],...}}
 > {"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"text":"Add a Clear done button"}}
 < {"jsonrpc":"2.0","id":2,"result":{"session":"20260301-101500","turn":1}}
 < {"jsonrpc":"2.0","method":"session/event","params":{"session":"20260301-101500","event":{"n":2,"kind":"turn","turn":1,...}}}
@@ -38,7 +38,7 @@ notification for each thing that happens, with the session it happened in.
 > {"jsonrpc":"2.0","id":3,"method":"session/answer","params":{"session":"20260301-101500","request":"ask5","option":"yes"}}
 ```
 
-- **The protocol has a version,** now 8, which `initialize` answers with. `neojac turns --schema`
+- **The protocol has a version,** now 10, which `initialize` answers with. `neojac turns --schema`
   prints the version, each method with its `params` and whether a watcher may call it (`watch`),
   and each event with its fields, as JSON; a name ending in `?` may be left out. Its `eventsSince`
   is the oldest version whose events are the ones this version declares ([below](#sessions)).
@@ -62,11 +62,12 @@ notification for each thing that happens, with the session it happened in.
 A session is one conversation with an agent: its turns, the agent's own process and context, and
 its log. A project has as many as are begun, and any number of them work at the same time.
 
-- **A `session/prompt` that names no session begins one,** and answers with its id. Every other
-  `session/` method names the session it is for, and a `session/event` says which it is from. Each
-  session counts its own turns and its own events from 1.
-- **`sessions/list` says what each is doing:** its `session` id, its `title` (the first line of
-  what it was first asked), whether it is `open`, its `state` (`idle`, `starting`, `working`), the
+- **`session/prompt` and `session/prepare` can begin a session.** Leave out `session` to
+  start a new one and receive its id. `session/join` returns an id for a conversation selected from the agent.
+  Other `session/` methods require the local id. Each
+  `session/event` identifies its session, which counts its turns and events from 1.
+- **`sessions/list` says what each is doing:** its `session` id, its `title` (initially the first
+  line of its first prompt), whether it is `open`, its `state` (`idle`, `starting`, `working`), the
   `agent` of its last turn, its `turn`, when it last did something (`at`), the numbers of its
   `last` event and of the one that `ended` its last turn, how many requests wait for an answer
   (`asks`) and how many prompts wait for a turn (`waiting`), and under `doing` the tool calls it
@@ -109,6 +110,30 @@ its log. A project has as many as are begun, and any number of them work at the 
   agent of the session the undo was asked in knows a turn that is no longer so: it is stopped,
   and at the next turn begins a new session of its own, told what was said and what was undone.
 
+### Resuming a conversation
+
+For a session already running on this server, select its id from `sessions/list`.
+Read `session/events` from the last event you received. The same turn continues and
+pending requests keep their ids. A client joining for the first time starts at zero.
+
+To find work from another client, call `sessions/discover` with no parameters. The
+selected agent must advertise ACP session listing and either loading or resuming.
+Only conversations whose working directory resolves to this project appear.
+
+1. Keep the returned `search` id. While `pending` is true, poll `sessions/discover` with
+   that id. The result gives the agent name, `history` indicating support for text
+   replay, and a page of `sessions` with `remote`, `title` and `updated`.
+2. If `more` is true, pass `more: true` once with the search id for the next page.
+   To abandon the search, pass `cancel: true`. An unused results page expires after
+   five minutes.
+3. Call `session/join` with `search` and one of the returned `remote` ids. If the
+   result is pending, poll `sessions/discover` as before. Use the resulting local
+   `session` id for events and future prompts. A failed join returns an error.
+
+When available, ACP `session/load` supplies earlier user and agent text. Otherwise
+`session/resume` continues the agent's context without replay. The agent decides
+whether another client can join a conversation and whether work is still active.
+
 ### Methods
 
 A watcher may call a method marked yes; a caller who drives may call them all.
@@ -119,16 +144,24 @@ A watcher may call a method marked yes; a caller who drives may call them all.
 | `sessions/list` | `session?` | yes | Every session the project has kept, as [above](#sessions), with the agent `chosen` for a new turn, its `check` as `agents/check` answers it (`null` until one is made) and the project's `stamp`, which moves when a file the picture reads has changed; with `session`, that session's `state` too, as `session/state` answers |
 | `session/state` | `session` | yes | The session's state: its `title`, its `state` (`idle`, `starting`, `working`), its `turn`, how many seconds that turn has run (`ran`) and how many its agent has sent nothing (`quiet`), both 0 when no turn runs, the `agent`, the agent's `modes` and `options`, the revision the project `stands` at, the number of the `last` event, and the project's `stamp` |
 | `session/events` | `session`, `since?` | yes | The session's events numbered after `since`, to the end of the run of 64 that `since` falls in, with the `next` to ask from and whether the run is `whole` ([above](#sessions)): for a client that polls, and to replay a session |
-| `session/prompt` | `text`, `session?`, `scope?`, `plan?`, `agent?`, `images?` | no | Starts a turn in the session, or with no `session` in a new one, and answers with the `session` and its `turn`. While a turn runs in that session, what is asked waits instead and the answer is its `queued` id. An agent that takes a prompt while a turn runs is handed it at once ([below](#what-is-asked-while-a-turn-runs)); otherwise what waits is asked as the next turn when this one ends, several plain messages of one agent as one. `scope` is ids of the picture's boxes (`layer:core`, `module:core.clock`) sent with what is asked; `plan` asks for the change as architecture first; `agent` names one in place of the one in use; `images` are sent with what is asked, each its `mime` (`image/png`, `image/jpeg`, `image/gif`, `image/webp`) and its `data` in base64, eight at most and 8 MB each, and are refused for an agent that takes none |
+| `sessions/discover` | `search?`, `more?`, `cancel?` | no | Starts or polls a search for conversations the selected agent keeps in this project. See [Resuming a conversation](#resuming-a-conversation) |
+| `session/join` | `search`, `remote` | no | Reuses a matching local session or asks the agent to open the selected conversation. No prompt is sent |
+| `session/prepare` | `session?` | no | Connects the selected agent to a new or idle session so the caller can choose a model before the first prompt. Returns the session id without starting a turn |
+| `session/prompt` | `text`, `session?`, `scope?`, `plan?`, `agent?`, `images?`, `submission?` | no | The caller can supply a `submission` string to identify the resulting `turn` or `queued` event. Starts a turn in the session, or with no `session` in a new one, and answers with the `session` and its `turn`. While a turn runs in that session, what is asked waits instead and the answer is its `queued` id. An agent that takes a prompt while a turn runs is handed it at once ([below](#what-is-asked-while-a-turn-runs)); otherwise what waits is asked as the next turn when this one ends, several plain messages of one agent as one. `scope` is ids of the picture's boxes (`layer:core`, `module:core.clock`) sent with what is asked; `plan` asks for the change as architecture first; `agent` names one in place of the one in use; `images` are sent with what is asked, each its `mime` (`image/png`, `image/jpeg`, `image/gif`, `image/webp`) and its `data` in base64, eight at most and 8 MB each, and are refused for an agent that takes none |
 | `session/image` | `session`, `turn`, `index`, `tool?` | yes | An image a turn was asked with, counted from 0: its `mime` and its `data` in base64. With `tool`, the id of a tool call of that turn, an image that call's result holds |
 | `session/build` | `session`, `turn` | no | Starts the turn that builds what a plan turn proposed |
 | `session/answer` | `session`, `request`, `option?` | no | Answers what the agent asked, with the id of one of the options it offered; with no option, refuses |
 | `session/withdraw` | `session`, `id` | no | Takes back what waits by that id, so that it is not asked. What an agent has been handed is not taken back |
 | `session/cancel` | `session` | no | Stops the turn that is running in it; what waits there is then the next turn |
 | `session/undo` | `session`, `turn` | no | Puts the project's files back as they stood before that turn of the session, whatever changed them since |
-| `session/show` | `session`, `focus?`, `view?`, `file?`, `line?`, `app?` | no | Shows something to whoever follows the session, as a `shown` event: a layer or a module (`focus`, by its name), the `layers` or the `spaces` (`view`), a file's code at a line; or, with `app`, that app where a client runs apps, and nothing of the picture. A name, a file or an app the project has none of is refused. It is what the tool `show` of [neojac's tools for an agent](code.md#neojacs-tools-for-an-agent) calls |
+| `session/page` | `session`, `method`, `given` | no | Requests `observe`, `discover`, `act`, `wait` or `ask` in an active turn. Returns a session-local `ticket`. Pass the [tool arguments](code.md#neojacs-tools-for-an-agent) in `given` |
+| `session/claim` | `session`, `ticket` | no | Claims one pending viewer command from the state's `tickets`, returning its method and arguments once. Questions go to the conversation instead |
+| `session/reply` | `session`, `ticket`, `reply` | no | Reports the viewer's result for a claimed command. The viewer has 30 seconds from the request |
+| `session/result` | `session`, `ticket`, `withdraw?` | no | Returns `waiting` or consumes the `reply`. Set `withdraw` to discard the request. Ending a turn retires its tickets |
+| `session/preview` | `session`, `app` | no | Offers the app on the App card as a `shown` event |
 | `session/setMode` | `session`, `mode` | no | Sets the agent's own mode of asking, by its id |
 | `session/setOption` | `session`, `id`, `value` | no | Sets one of the agent's own options |
+| `session/rename` | `session`, `title` | no | Saves and returns the new `title`. After trimming whitespace, it must be a single line of 1 to 120 characters |
 | `session/close` | `session` | no | Puts an idle session away: its agent is stopped, and its log is kept and listed |
 | `session/remove` | `session` | no | Deletes an idle session's log and the images kept with it. Its checkpoints stay in git |
 | `project/picture` | `focus?`, `view?`, `profile?`, `diff?`, `base?`, `at?` | yes | The architecture as [`--json`](arch.md#what-it-takes) prints it, as it stands or `at` a revision, marked with what changed since `base` when `diff` is true; and `wired`, false where the project has no `archwire.jac` and so nothing is drawn |
@@ -150,10 +183,11 @@ were sent, one a line, the first of them `opened`.
 
 | Kind | Fields | Says |
 |---|---|---|
-| `opened` | `protocol`, `session` | A session began, by this id, its events those of this version of the protocol |
-| `turn` | `text`, `scope`, `before`, `agent`, `how`, `images`, `queued?` | A turn began: what was asked, the revision the project stood at, and `how` (`""`, `plan`, or `build:<turn>`). Each of its `images` is its `mime` and the `file` it is kept in, under `.jac/arch/<session>/`; [`session/image`](#methods) gives one back. `queued` is the ids of what had waited and is asked with it |
+| `opened` | `protocol`, `session`, `title?` | A session began, by this id, its events those of this version of the protocol |
+| `turn` | `text`, `scope`, `before`, `agent`, `how`, `images`, `queued?`, `submission?` | A turn began: what was asked, the revision the project stood at, and `how` (`""`, `plan`, or `build:<turn>`). Each of its `images` is its `mime` and the `file` it is kept in, under `.jac/arch/<session>/`; [`session/image`](#methods) gives one back. `queued` is the ids of what had waited and is asked with it |
+| `history` | `role`, `text` | Earlier text returned by the agent during an explicit load, with role `User` or `Agent`. These entries have no local checkpoints or actions |
 | `agent` | `name`, `id`, `how` | The session of its own that the agent is in for the turns from this one on: the agent's `name`, the `id` the agent knows that session by, and `how` it came to be in it. `new`: it began with this session. `resumed` and `loaded`: it is the one the agent was in before it was stopped, taken up again with all it knew, by ACP's `session/resume` or its `session/load`. `retold`: it is a new one, in which the agent was told what was said, the earlier one being one it could not take up. `lost`, with an empty `id`: the agent stopped as it took the earlier one up, so the turn failed, and that one is not asked for again |
-| `queued` | `id`, `text`, `scope`, `how`, `images` | What was asked while a turn ran, waiting by its `id`; its `images` are their `mime`s |
+| `queued` | `id`, `text`, `scope`, `how`, `images`, `submission?` | What was asked while a turn ran, waiting by its `id`; its `images` are their `mime`s |
 | `handed` | `id` | What waited by that id was given to the agent, which takes it up when it can; it can no longer be taken back |
 | `withdrawn` | `id` | What waited by that id was taken back, or was left waiting when its server stopped |
 | `message` | `id`, `text` | A piece of what the agent says; pieces with one `id` are one message |
@@ -161,9 +195,10 @@ were sent, one a line, the first of them `opened`.
 | `tool` | `id`, `title`, `tool`, `status`, `files`, `input`, `said`, `diffs`, `images` | A tool call as it now stands, sent again each time it changes: its kind (`read`, `edit`, `execute`, ...), its status (`pending`, `in_progress`, `completed`, `failed`, `cancelled`), and the files it names, each with its box in the picture. `input` is what the agent called the tool with, as the agent names it (a command is its `command`); `said` is what the tool gave back, as Markdown; each of `diffs` is a change to one `file`: whether the file is `made` by it, the lines `added` and `removed`, and its `lines` as a unified diff's, with the number `left` out of a long one. A long text is cut in its middle, and says so there. Each of `images` is an image the tool's result holds (a picture the agent read), its `mime` and the `file` it is kept in beside the turn's; [`session/image`](#methods) gives one back by the call's id. One that is no PNG, JPEG, GIF or WebP, or is larger than 8 MB, is not kept, and `said` says so |
 | `plan` | `entries` | The agent's own list of steps, each with its status |
 | `request` | `id`, `call`, `options` | The agent asks to do something, and waits: the tool call, and the answers it offers. neojac's own tool `repo` asks the same way before it acts on a repository's host ([neojac's tools for an agent](code.md#neojacs-tools-for-an-agent)): its `call` has what is to be done as its `title` and the words to be sent as `said`, and its options are `allow` and `refuse` |
-| `answer` | `id`, `option` | A request was answered, with that option or, where it is empty, refused |
+| `question` | `id`, `question`, `choices` | The agent waits for a text answer. Use `session/answer` with the id as `request` and the text as `option`, empty to skip. The agent receives `answer` and `skipped`. Only a person can answer through the viewer |
+| `answer` | `id`, `option` | A permission decision or the text answering a question. An empty value refuses or skips it |
 | `changed` | `files` | Files of the project were seen to differ from where the turn began, whatever changed them; each with its box in the picture |
-| `shown` | `focus`, `view`, `file`, `line`, `app?`, `tool?` | The agent showed something: the box the picture is to open (`focus`, a box's id, empty for the whole project), the view, and the file and line whose code is to be open beside it (empty and 0 for none). With `app`, it is that app that is shown, running, and the picture stays as it is. `tool` is the id of the tool call that showed it, where the agent had one running with these arguments: a client may put this in that call's place. A client that follows the session goes there |
+| `shown` | `focus`, `view`, `file`, `line`, `app?`, `tool?`, `command?`, `args?`, `status?` | A viewer command and its arguments with status `applied` or `paused`, or the app offered for preview. Clicking the row repeats the command. Reading the log never executes a command |
 | `usage` | `used`, `size`, `cost`, `currency` | What the agent says of its context and its cost |
 | `end` | `stop`, `before`, `rev`, `how`, `files?`, `added?`, `removed?`, `outside?`, `plan?`, `drift?` | A turn ended: why, and the revisions it began and ended at. Where it has both, it says what changed in the project between them: how many `files`, and the lines `added` and `removed`. A plan turn names the files it changed `outside` the plan; a build names the `plan` it built and, as `drift`, the wiring it changed after it |
 | `error` | `text`, `mends?` | Something failed: the agent stopped, or refused. `mends` names what would mend it where a client can offer that: `sign-in`, when the agent is not signed in, whether it refused the session or what was asked in it |
