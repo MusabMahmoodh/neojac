@@ -1,16 +1,16 @@
-impl load_cpython_space(space: str, dir: str) -> any {
+impl load_cpython_space(space: str, dir: str) -> tuple[any, any, dict[str, str]] {
     sys_ = importlib.import_module("sys");
     sys_.path.insert(0, dir);
-    named = "";
+    manifest: dict[str, any] = {};
     with open(dir + "/@jac/space.json") as f {
-        named = str(json.load(f)["runtime"]);
+        manifest = json.load(f);
     }
-    runtime = importlib.import_module(named);
+    modules: dict[str, str] = manifest["runtime_modules"];
+    runtime = importlib.import_module(str(manifest["runtime"]));
     main = runtime.install(dir, False);
-    importlib.import_module("rt.stdjac.jobs").set_job_command(
-        sys.orig_argv[0:len(sys.orig_argv) - len(sys.argv) + 1], space
-    );
-    return main;
+    jobs = importlib.import_module(modules["rt.stdjac.jobs"]);
+    jobs.set_job_command(sys.orig_argv[0:len(sys.orig_argv) - len(sys.argv) + 1], space);
+    return (main, jobs, modules);
 }
 
 impl run_cpython_space(
@@ -19,8 +19,8 @@ impl run_cpython_space(
     mine: list[str],
     port: Callable[[str, bytes, str, bool], tuple[int, bytes]],
 ) -> list[Scheduled] {
-    main = load_cpython_space(space, dir);
-    remote = importlib.import_module("rt.stdjac.remote");
+    (main, _, modules) = load_cpython_space(space, dir);
+    remote = importlib.import_module(modules["rt.stdjac.remote"]);
     for sp in mine {
         remote.carry_in_process(sp, port);
     }
@@ -51,10 +51,8 @@ impl space_scheduled(t: any) -> Scheduled {
 impl run_cpython_job(
     space: str, dir: str, name: str, input: any, note: Callable[[str, str], None]
 ) -> any {
-    load_cpython_space(space, dir);
+    (_, jobs, _) = load_cpython_space(space, dir);
     theirs = importlib.import_module("json");
-    out = importlib.import_module("rt.stdjac.jobs").run_job(
-        name, theirs.loads(json.dumps(input)), note
-    );
+    out = jobs.run_job(name, theirs.loads(json.dumps(input)), note);
     return json.loads(str(theirs.dumps(out)));
 }

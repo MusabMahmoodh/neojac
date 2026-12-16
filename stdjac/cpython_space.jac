@@ -4,7 +4,7 @@ import json;
 import sys;
 import importlib;
 import from schedule.contract { Scheduled }
-def load_cpython_space(space: str, dir: str) -> any;
+def load_cpython_space(space: str, dir: str) -> tuple[any, any, dict[str, str]];
 def run_cpython_space(
     space: str,
     dir: str,
