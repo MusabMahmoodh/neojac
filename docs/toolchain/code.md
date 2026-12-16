@@ -797,11 +797,11 @@ so a page can be read beside what an agent says.
 - **The map marks the page you are reading.** It sits to the left of the article and moves
   above it when the reading pane is narrow. The code view and the docs use the same Jac lexer.
 - **A link to another page moves the reader there**, to the heading it names. The page read and
-  its heading are in the address (`#docs=language%2Fwalkers&sect=spawning`), beside what else it
+  its heading are in the address (`#docs=language%2Fwalkers&sect=spawn`), beside what else it
   holds, so an address opens the docs where they were, and the browser's Back goes back.
 - **One box searches and looks up.** Typing shows the pages that mention the text, as
   [`docs search`](docs.md#search) finds them, each at the heading it matched. When the text is a
-  word `neojac docs <word>` answers with a page (a diagnostic's code, a keyword, a command, a rule
+  word `neojac docs <word>` answers with a page or section (a diagnostic's code, a keyword, a command, a rule
   of the grammar), what defines it is the first result. Enter goes to the first result, and Escape
   clears the box.
 - **A diagnostic's code opens its entry.** Resting on a diagnostic in the code shows it with its
@@ -1041,8 +1041,8 @@ server is given the command `neojac mcp`, started in the project (or with `--pro
 | `find` | Where a layer, a module or a wired name is: what it is, the module that provides it, its file |
 | `changes` | What has changed since a revision (`base`, or where the branch left the main branch): the modules and layers, and each file with its module and its lines |
 | `check` | What `neojac check` prints for the project, and the status it ended with |
-| `symbols` | What a Jac file declares, with each name's line and column |
-| `docs` | A page of this documentation, what defines a word, or the list of pages |
+| `symbols` | Declarations in a Jac file, with locations, access modifiers, decorators, field types and signatures |
+| `docs` | A page or section (`apps/server#who-is-calling`), what defines a word, or the list of pages |
 
 Each call reads the project as it stands, so an answer is never of a file as it was.
 

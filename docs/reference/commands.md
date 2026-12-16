@@ -39,7 +39,7 @@ neojac docs --check
 
 Alone, prints the map: every section, and under its heading its pages, each by its path and title. `docs section <heading>` prints a section's pages, each with what it covers. The pages are Markdown, for this version of neojac, and need no network.
 
-A word is answered with what defines it: a page by its path (language/walkers) or the last part of it (walkers), a diagnostic code (E1307), a keyword or operator, a builtin, a module, a jac.toml key, an environment variable, a command, or a rule of the grammar.
+A word is answered with what defines it: a page by its path (language/walkers) or the last part of it (walkers), a diagnostic code (E1307), a keyword or operator, a builtin, a module, a jac.toml key, an environment variable, a command, or a rule of the grammar. Append #heading-id to a page path to read that section and its subheadings.
 
 Several words are one name (`neojac docs flow for`), and an operator is a word like any other, quoted where the shell would read it: `neojac docs '-->'`. A word that names nothing is an error, with the nearest that does; `docs search` finds the pages that mention a text. A word that names several things is answered with the first, after a note of the others.
 
@@ -50,7 +50,7 @@ Several words are one name (`neojac docs flow for`), and an operator is a word l
 | `neojac docs` | The map of the pages |
 | `neojac docs section basics` | A section's pages, each with what it covers |
 | `neojac docs start/primer` | The language in one page |
-| `neojac docs visit` | The page that defines a keyword |
+| `neojac docs visit` | What defines a keyword |
 | `neojac docs E1307` | What an error means, and the fix |
 | `neojac docs search edge filter` | Pages that mention a text |
 

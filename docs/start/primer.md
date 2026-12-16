@@ -640,7 +640,7 @@ neojac fmt app.jac              # the one layout; --fix also rewrites old spelli
 
 `check` reports every error it finds, each as `file:line:col: error[CODE]: message`; a code that
 starts with `W` is an error too. `neojac docs <code>` prints what the code means, an example and the
-fix. Once `check` is clean, build and run. `neojac docs <word>` prints the page for any keyword,
+fix. Once `check` is clean, build and run. `neojac docs <word>` prints the section or page for any keyword,
 builtin, module or command, and `neojac docs search <text>` finds the rest.
 
 Every project is held to the `"clean"` lint rules, by design, in `check`, `build`, `run` and

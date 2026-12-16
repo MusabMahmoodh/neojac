@@ -27,7 +27,7 @@ neojac docs start/primer               # the language in one page: read it once
 neojac docs start/coming-from-python   # what a Python habit gets wrong here, with its code
 neojac docs                            # the map: every section and its pages
 neojac docs section <heading>          # a section's pages, each with what it covers
-neojac docs <word>                     # the page that defines a keyword, builtin, module or code
+neojac docs <word>                     # the section or page that defines a keyword, builtin, module or code
 neojac docs search "<text>"            # pages and sections that mention a text
 ```
 
