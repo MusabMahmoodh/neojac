@@ -37,6 +37,8 @@ conversion, even when the handler ignores the value. A preceding typed clause st
 Jac exception. If it misses, `except any` receives the original value. A bare `raise` inside
 that handler throws the same value again.
 
+<!-- example: node -->
+
 ```jac
 with entry {
     try {

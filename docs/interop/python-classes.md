@@ -660,6 +660,8 @@ Where a point is placed.
 
 In a cpython space, a module can ask Python to defer an import until a name is used.
 
+<!-- example: cpython -->
+
 ```jac
 lazy import colorsys as palette;
 lazy import from fractions { Fraction as ratio }

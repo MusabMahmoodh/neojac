@@ -1519,6 +1519,11 @@ def shelved(s: Shelf, b: &Buf) {
     s.lens = Lens(b=b);
 }
 
+def leaves_a_local(s: Shelf) {
+    b: own Buf = Buf(n=1);
+    shelved(s, &b);
+}
+
 def returned -> Lens {
     b: own Buf = Buf(n=1);
     return Lens(b=&b);

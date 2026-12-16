@@ -248,6 +248,8 @@ the result of the suspended `yield`. A `yield from` delegates to a JavaScript as
 iterable, forwarding sends, exceptions and early returns. Its result is the delegate's final
 value. An `async for` loop sees only the items.
 
+<!-- example: node -->
+
 ```jac
 async def exchange -> AsyncGenerator[int, str, str] {
     reply: str = yield 1;

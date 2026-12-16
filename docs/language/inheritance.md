@@ -147,9 +147,9 @@ An override has the same parameters and return type as the method it
 replaces. It may add parameters after them, each with a default: a call
 through the base leaves them out, and they take their defaults. What it
 returns may be narrower: a subclass of the base method's result, or fewer
-members of its union; and it restates the base's `own` on its result
-(`-> own Shape` where the base returns `own Shape`, and not where it
-does not). Anything else is E2199, at the override: a call
+members of its union. It inherits `own` from the base result and may
+restate it. Adding `own` where the base returns a managed value is an error.
+A violation of these rules gives E2199 at the override. A call
 through the base passes what the base method declares, so an override that
 takes another type would be handed a value it does not expect. An override
 takes its receiver as the method it replaces declares it (`self: &T`,
@@ -453,7 +453,7 @@ obj Shape {
         return "shape";
     }
 
-    def made -> own Shape {
+    def made -> Shape {
         return Shape();
     }
 }
@@ -469,7 +469,7 @@ obj Rect(Shape) {
         return prefix + "rect";
     }
 
-    override def made -> Shape {
+    override def made -> own Shape {
         return Rect();
     }
 }

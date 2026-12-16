@@ -343,8 +343,8 @@ main True
 hub freed: main
 C holds it no more
 TypeError: release() of an address C holds no object at
-TypeError: held_at() of a Hub C does not hold
 hub freed: loose
+TypeError: held_at() of a Hub C does not hold
 ```
 
 The object is freed at the `release`: the local `hub` is not used after it.

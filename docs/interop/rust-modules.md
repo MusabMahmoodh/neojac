@@ -391,11 +391,15 @@ each call goes through a shim it compiles.
   reassignments of the matched record or binding in the case. The
   constructor also checks the handles' origins before calling Rust.
 - **A Jac function can require a shared origin for two parameters.**
-  Import `same_rust_region` from `jaclang.comptime`. For the `Duo` and
-  `Parts` above, each call of the following function must give a `b`
+  Import `same_rust_region` from `jaclang.comptime`. For a crate `regions` with the
+  `Duo`, `Id` and `Parts` above, each call of the following function must give a `b`
   from the same invariant lifetime as `a`.
 
+  <!-- example: not checked: needs the Rust crate defining Parts, Id and Duo -->
   ```jac
+  import from jaclang.comptime { same_rust_region }
+  import from regions { Duo, Id, Parts }
+
   @same_rust_region("a", "b")
   def pair(a: &Parts, b: Id) -> u32 {
       return Duo(a=a.left, b=b).sum();
@@ -410,7 +414,11 @@ each call goes through a shim it compiles.
   A non-generic struct method with an explicit shared receiver can also
   name a direct field of `self`.
 
+  <!-- example: not checked: needs the Rust crate defining Parts, Id and Duo -->
   ```jac
+  import from jaclang.comptime { same_rust_region }
+  import from regions { Duo, Id, Parts }
+
   struct Reader {
       has ctx: Parts;
 
@@ -1336,10 +1344,17 @@ panic: byte index 2 is not a char boundary; it is inside 'é' (bytes 1..3) of `h
   function `fn first(mut it: impl Iterator<Item = u32>) -> u32` that calls
   `it.next().unwrap()`, write
 
+  <!-- example: not checked: needs a Rust crate named pull that exports first -->
   ```jac
-  f = Filtered[Vec[u32], u32](items, lambda (n: u32) -> bool { return n > 0; });
-  m = Mapped[Filtered[Vec[u32], u32], u32, u32](f, lambda (n: u32) -> u32 { return n + 1; });
-  value = first[Mapped[Filtered[Vec[u32], u32], u32, u32]](m);
+  import from pull { first }
+  import from rust { Filtered, Mapped }
+  import from std.vec { Vec }
+
+  def first_incremented(items: Vec[u32]) -> u32 {
+      f = Filtered[Vec[u32], u32](items, lambda (n: u32) -> bool { return n > 0; });
+      m = Mapped[Filtered[Vec[u32], u32], u32, u32](f, lambda (n: u32) -> u32 { return n + 1; });
+      return first[Mapped[Filtered[Vec[u32], u32], u32, u32]](m);
+  }
   ```
 
   The type argument selects the adapter in Jac, including for an `impl Iterator` parameter.
@@ -1631,7 +1646,7 @@ read the `Vec`'s own memory. A view holds the `Vec` it views, which lives as lon
 `own` `Vec` borrows it instead, as a view of any owner does, and is refused where it would outlive
 the owner (E1306).
 
-- **A call that may resize the `Vec` while a view is out raises `BufferError`**, as a
+- **A call that may resize a managed `Vec` while a view is out raises `BufferError`**, as a
   `bytearray`'s does: each method that takes it `&mut` (`push`, `clear`, `reserve`) or by value,
   and the `Vec` given to Rust by `&mut` or moved. A change in place (`v[i] = x`, `sort`, `fill`,
   the slice's methods) is not one, and the view shows it. `m.release()` ends the view.
@@ -1646,7 +1661,7 @@ import from std.string { String }
 import from std.vec { Vec }
 
 def main {
-    v: own Vec[u32] = Vec[u32].new();
+    v = Vec[u32].new();
     for n in [4, 5, 6] {
         v.push(u32(n));
     }
@@ -1675,6 +1690,22 @@ I 4 True 3 [4, 5, 6]
 50 50
 BufferError: Existing exports of data: object cannot be re-sized
 4 0
+```
+
+For an `own Vec`, the shared borrow prevents even an in-place write while the
+view is still in use. Move the write after the last use of the view.
+
+```jac
+# expect: E1302
+import from std.vec { Vec }
+
+def change {
+    v: own Vec[u32] = Vec[u32].new();
+    v.push(u32(4));
+    m = memoryview(v);
+    v[0] = u32(5);
+    print(m[0]);
+}
 ```
 
 ### A Result of Jac's types
