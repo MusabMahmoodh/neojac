@@ -351,7 +351,7 @@ neojac check [<app>] --space <space> [<option>...]
 | `--profile <profile>` | Check the apps as the archwire's profile of that name arranges them |
 | `--place <directory>` | The place the program is for: the directory whose jac.toml provides the plugin of each abstraction the project leaves open (default: this machine, each abstraction's standard plugin) |
 | `--diagnostics <form>` | How diagnostics are written on stderr: human (the default), or json, one record a line |
-| `--explain` | Say which units it checked and which it took from the store, and what of C or Rust it read, compiled or found, and why, as `build --explain` does. For generated Rust bindings, `metadata <package> checked` or `found` reports the type check without code generation. For a project or an app each program has a block headed `check <program>` |
+| `--explain` | Say which units it checked and which it took from the store, and what of C or Rust it read, compiled or found, and why, as `build --explain` does. For Rust modules and generated bindings, `metadata <package> checked` or `found` reports the type check without code generation. For a project or an app each program has a block headed `check <program>` |
 
 Runs everything a build checks (syntax, names, types, ownership, the memory profile's contract) and reports every error it finds, the tests of the modules it checks among them. Exits with status 1 when there are any.
 
