@@ -18,6 +18,72 @@ Builtin types conform to no other interface. A class conforms to one of
 these as to any interface: by listing it and defining the operators' methods
 (`__lt__`, `__add__`, ...) with its own type as the operand.
 
+An enum, a sum among them, lists no interface: it conforms in an `impl`
+apart from its declaration ([Interfaces](interfaces.md)). **A type that
+conforms to `Ordered` is compared by that conformance's `__lt__`**, an enum
+and a sum as a class: `a < b` calls `a`'s, `a > b` calls `b`'s, and
+`sorted`, `min`, `max` and a list's `sort` ask it, as they ask a class's
+(see [Special methods](methods-special.md)). An enum that does not conform
+has no order: `<` of its members is E1110, a `__lt__` in its body too.
+
+**A type that conforms to `Ordered` has all four comparisons**, since
+`Ordered` says its order is total: where it writes no `__le__` or `__ge__`
+of its own, `a <= b` is `not (b < a)` and `a >= b` is `not (a < b)`, each
+operand evaluated once, `a` first. That holds of a class that lists
+`Ordered` and writes `__lt__` alone, and of an enum, which conforms with
+`__lt__` alone. A class with a `__lt__` that does not conform to `Ordered`
+has `<` and no `<=` (E1110).
+
+```jac
+enum Suit {
+    CLUBS,
+    HEARTS,
+    SPADES,
+}
+
+impl Suit(Ordered) {
+    def __lt__(o: Suit) -> bool {
+        return self.value < o.value;
+    }
+}
+
+enum Card {
+    Pip(suit: Suit, rank: int),
+    Joker,
+}
+
+impl Card(Ordered) {
+    def __lt__(o: Card) -> bool {
+        match self {
+            case Card.Pip(suit=s, rank=r):
+                match o {
+                    case Card.Pip(suit=t, rank=k):
+                        return s < t or (s == t and r < k);
+                    case Card.Joker:
+                        return True;
+                }
+            case Card.Joker:
+                return False;
+        }
+    }
+}
+
+with entry {
+    print(Suit.HEARTS < Suit.SPADES, Suit.SPADES > Suit.CLUBS, max(Suit.CLUBS, Suit.HEARTS));
+    hand = [Card.Joker, Card.Pip(Suit.SPADES, 2), Card.Pip(Suit.CLUBS, 9)];
+    print(sorted(hand));
+    print(min(hand), Card.Joker > Card.Pip(Suit.HEARTS, 5));
+    print(Suit.CLUBS <= Suit.HEARTS, Suit.HEARTS >= Suit.SPADES, Card.Joker >= Card.Joker);
+}
+```
+
+```output
+True True Suit.HEARTS
+[Card.Pip(suit=<Suit.CLUBS: 1>, rank=9), Card.Pip(suit=<Suit.SPADES: 3>, rank=2), Card.Joker]
+Card.Pip(suit=<Suit.CLUBS: 1>, rank=9) True
+True False True
+```
+
 In a body bounded by `Number`, `Int` or `Float`:
 
 - **A number literal is a `T`** wherever a `T` is wanted: `2 * x + 1`,
@@ -101,6 +167,7 @@ through a bounded type parameter, compiled for each number type.
 |---|---|
 | E1478 | A class is given to a body that uses a literal as a `T` |
 | E1481 | `T(...)` of a type that neither converts nor constructs, with E1229 at the call that asked for that type |
+| E1110 | `<` of an enum's members, or `sorted` of them, where the enum does not conform to `Ordered` |
 | E1283 | A type that does not conform: `least(Plain(), Plain())` for a `T: Ordered` |
 | E1484 | `dyn Number`, `dyn Ordered` |
 

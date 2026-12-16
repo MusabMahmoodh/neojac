@@ -36,7 +36,7 @@ reports it; `neojac docs <code>` explains each one.
 | `lambda x: x + 1` | `lambda (x: int) -> int { return x + 1; }` | E0022 | Parameters are typed and the body is a block |
 | `a, b = b, a`, `return a, b`, `t = 1, 2` | `(a, b) = (b, a);`, `return (a, b);` | E0002 | A tuple always has its parentheses |
 | `for k, v in d.items():` | `for (k, v) in d.items() {` | E0001 | |
-| `first, *rest = xs` | `first = xs[0]; rest = xs[1:];` | E0130 | A starred target is not accepted |
+| `first, *rest = xs` | `(first, *rest) = xs;` | E0002 | Parenthesize the targets. The rest is a new list. |
 | `case (a, b):` | `case [a, b]:` | E0155 | A sequence pattern is written in brackets |
 | `Optional[int]`, `List[int]`, `Any` | `int \| None`, `list[int]`, `any` | E5090 (`Any`: E2018) | |
 | `xs: list` | `xs: list[int]` | E1036 | A container type names its element types |
@@ -270,7 +270,7 @@ True False <class 'Point'>
 | `del x` only unbinds the name | The same for a local, a list item or a dict entry; but `del n` of a variable typed as a node or an edge also takes it out of the graph. A declared field always exists: `del o.f` is E0083, and a field that can be empty is typed `T \| None` and given `None` |
 | An `except ... as e` may reuse a local's name | A clause binds a name of its own; an existing local of that name is E1453 |
 | `self.__x` is mangled to `_C__x` | No name mangling |
-| `*args` is a tuple | `*args` is a `list` |
+| `*args` is a tuple | `*args` is a `list`. In a cpython space, `*args as tuple` keeps the tuple. |
 | `Box[int]` and `Box[str]` are one class at run time | A generic class keeps its type arguments, and they are checked |
 | An uncaught exception prints a traceback | The same, without the source lines |
 | `isinstance(True, int)` is True and `True + 1` is 2 | The same; only a declared `int` refuses a `bool` |

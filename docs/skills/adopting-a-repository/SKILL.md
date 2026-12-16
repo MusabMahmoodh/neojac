@@ -197,15 +197,26 @@ Once the project is adopted and its tests pass on neojac, its source can move to
 time, each step leaving a project that builds:
 
 ```sh
-neojac port --check                # what would port, what is refused, and the plan
-neojac port shop/mathx.py          # one module: its Jac, the source to replaced-by-neojac/, its wires
+neojac port --check --json         # preview the plan and unresolved sites
+neojac port shop/mathx.py          # translate one module
 neojac test                        # the same tests passing, after each step
 ```
 
-Port in the plan's order: each module after the modules of the project it imports. Each port is
-one change, made only if the project then checks (E4008), and a C file the rest of its C module
-still calls is called through the header beside its Jac; a C function defined with `...` ports
-with every C file that calls it (E4031). Commit after each step. A port that was killed leaves
+Follow the plan's order, with each module after the project modules it imports. Read the
+JSON `status` (`complete`, `partial` or `failed`). For a partial translation, inspect each
+entry in `partial` for its `source`, `outputs` and `preserved` value. Its `sites` give
+the original code, the reason for each unresolved translation and the `locations`
+in the draft. The preview writes no draft.
+
+When a port exits with status 3, keep using the original source. Review the drafts
+under `.jac/port/<source filename>/` in the output directory. Port preserves your edits.
+Replace each `__port_unresolved__` call with equivalent Jac before checking and testing
+the module. Any remaining marker blocks the build with E4057. Use `--strict` to
+reject incomplete sources without writing drafts.
+
+A completed module moves to Jac only if the project then checks (E4008). A C file the
+rest of its C module still calls is called through the header beside its Jac, a C function
+defined with `...` included. Commit after each verified step. A port that was killed leaves
 its change journalled, and `check` and `build` refuse the project (E4013) until the next
 `neojac port` in it undoes the change. An npm tree's own suite keeps running after a file of it is
 Jac: `neojac test` runs its script on what the tree's space emits, where a forwarder stands in

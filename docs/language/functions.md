@@ -1,7 +1,7 @@
 ---
 description: Functions: def and its signature, parameters (defaults, *args, **kwargs, positional-only and keyword-only), return types and return, calls and how arguments bind, lambdas, closures, recursion and return tail, and function values.
 keywords: def, function, functions, return, parameter, parameters, argument, arguments, keyword argument, default argument, *args, **kwargs, positional-only, keyword-only, lambda, closure, nested function, recursion, return tail, tail call, call
-grammar: func_signature, func_params, param, call_args, call_arg, kw_arg, lambda_expr, return_stmt
+grammar: func_signature, func_params, param, call_args, call_arg, kw_arg, lambda_expr, capture_stmt, return_stmt
 ---
 # Functions
 
@@ -16,7 +16,7 @@ func_signature ::= ("(" func_params ")")? ("->" pipe)?
 
 func_params ::= (("*" | "/" | param) ("," ("*" | "/" | param))* ","?)?
 
-param ::= "comptime"? ("*" | "**")? ("self" | NAME) (":" ownership_prefix pipe)? ("=" expression)?
+param ::= "comptime"? ("*" | "**")? ("self" | NAME) ("as" "tuple")? (":" ownership_prefix pipe)? (("=" | ":=") expression)?
 
 return_stmt ::= "return" "tail"? expression? ";"
 ```
@@ -81,11 +81,15 @@ hello
 | Form | Kind |
 |---|---|
 | `x: T` | Positional or keyword: given by position or as `x=...` |
-| `x: T = default` | The same, and may be left out |
+| `x: T = default` | Evaluate the default each time a call omits the argument |
+| `x: T := default` | In a nested function or lambda, evaluate the default when the function is created |
 | `*rest: T` | Takes the extra positional arguments, as a `list[T]` |
+| `*rest as tuple: T` | In a cpython space, keep the incoming tuple of extra positional arguments. The annotation names the element type. |
 | `**opts: T` | Takes the extra keyword arguments, as a `dict[str, T]` |
 | `/` | The parameters before it are positional-only |
 | `*` | The parameters after it are keyword-only |
+
+In a cpython space, an unannotated `*args as tuple` or `**opts` keeps its calling convention when the function reassigns the name. For example, `(first, *args) = args;` binds `args` to a list for the rest of the function. Any reference saved before the assignment still holds the original tuple. With an explicit element type, assignments must preserve the declared container type.
 
 The kinds come in this order: positional-only, `/`, positional-or-keyword, `*rest` or a bare `*`,
 keyword-only, `**opts`.
@@ -114,7 +118,7 @@ a=1 b=2 c=7 rest=[] key=k kw={} 6 10
 
 ### Defaults are evaluated at each call
 
-A default is an expression evaluated each time a call leaves its parameter out, in the function's
+With `=`, the default is an expression evaluated each time a call leaves its parameter out, in the function's
 own module, when the call is made. A default of `[]` is a new list for each call, a default that
 reads a global reads its value at that moment, and a default may be any call (`step: int =
 inc(0)`). A call missing a required argument fails before any default is evaluated.
@@ -139,9 +143,39 @@ with entry {
 [13] [0, 4]
 ```
 
-In Python a default is evaluated once, when the `def` runs, so a list default is shared between
-calls. Here it is not. The same holds for a lambda: a default that reads a variable the lambda
-captures reads it as it is at the call.
+A lambda or nested function can also read a captured variable in a default. With `=`, it
+reads the value the variable holds when the call needs it.
+
+### Retaining a default
+
+Use `:=` on a nested function or lambda to evaluate a default in the enclosing scope when the
+function is created. Every call that omits the argument uses that same value. Passing an argument
+overrides it for that call alone.
+
+```jac
+def example {
+    step = 3;
+    def read(first: int := step, current: int = step) -> int {
+        return first * 10 + current;
+    }
+    step = 5;
+    print(read(), read(7), read());
+}
+
+with entry {
+    example();
+}
+```
+
+```output
+35 75 35
+```
+
+Each execution of the nested definition creates its own defaults. For example, `items: list[int]
+:= []` shares one list across calls to that function. Creating the function again creates another
+list. In a [cpython space](../interop/python-classes.md), a module function or method can also
+use `:=`. Its definition runs in source order, so a method on a Python class can retain an earlier
+class member. On other targets a top-level function or method takes defaults with `=` ([E2388](../reference/diagnostics/e23.md#e2388)).
 
 ## Calls
 
@@ -215,7 +249,9 @@ h [1, 2] [('x', '1'), ('y', '2')]
 ## Lambdas
 
 ```ebnf
-lambda_expr ::= "lambda" ("(" func_params ")")? ("->" expression)? ("{" expression "}" | block)
+lambda_expr ::= "lambda" ("(" func_params ")")? ("->" expression)? ("{" expression stmts? "}" | block)
+
+capture_stmt ::= "capture" NAME ("," NAME)* ";"
 ```
 
 `lambda` makes a function value in an expression. Its parameters are written as a `def`'s, in
@@ -271,12 +307,24 @@ function's variables.
 - **It shares the variables, it does not copy them.** It sees assignments the enclosing function
   makes after it was created, and an assignment in it changes the enclosing function's variable.
   There is no `nonlocal`; see [Variables](variables.md#scope).
+- **A CPython closure can retain a cell without reading it.** Write `capture value;`
+  in a nested function to keep the enclosing function's variable in its
+  `__closure__`. The cell can still be empty when the nested function runs.
+  Later assignments to `value` update the same cell. Use `capture first, second;`
+  to retain several cells. Ordinary reads and assignments capture their variables
+  automatically.
 - **Each pass of a `for` loop has its own target variable.** A closure made in the body shares
   that pass's variable, and sees what the rest of the pass assigns to it (an item of a nested
   target such as `(a, (b, c))` too). The last pass's variable is the one code after the loop goes
   on assigning: `i = 99` after the loop changes what the last closure returns. A comprehension's
   variable is new at each item too: `[lambda -> int { return x; } for x in range(3)]` holds three
   functions returning 0, 1 and 2.
+- **`for:shared` gives a comprehension one target variable for all its iterations.**
+  `[lambda -> int { return x; } for:shared x in range(3)]` saves three functions that
+  all return 2. Evaluating the comprehension again creates a separate variable.
+  Each clause chooses independently. This also works for `async for:shared` and for
+  generator expressions, where a saved closure reads the current value as the generator
+  advances.
 - **A variable the body assigns, other than the target, is one variable of the function.**
   Closures made in successive passes all see its last value.
 - A `lambda` or a `def` inside a module's `with entry` block reads and assigns that block's
@@ -284,7 +332,7 @@ function's variables.
 - A closure outlives the call that made it: what it captured lives as long as it does.
 - Nested functions may call each other, including one declared after its caller, which is
   called by its parameters as it is written, its defaults and keyword arguments included. Its
-  defaults are made where its `def` stands, as Python makes them.
+  retained defaults are made where its `def` stands.
 
 ```jac
 def make_counter -> Callable[[], int] {
@@ -485,7 +533,7 @@ def scaled(a: int, scale) -> int {
 - A function with no parameters is written without parentheses: `def greet { ... }`.
 - Parameters are typed, and argument binding is checked at compile time.
 - `*rest` is a `list`, not a `tuple`.
-- A default is evaluated at each call that needs it, not once.
+- A default written with `=` is evaluated at each call that needs it. Use `:=` in a closure or a cpython space to evaluate it once.
 - There is no `nonlocal` or `global`: a nested function assigns the variable it names.
 - A closure in a loop keeps its own pass's variable.
 - A lambda has typed parameters and a braced body, and may hold statements.

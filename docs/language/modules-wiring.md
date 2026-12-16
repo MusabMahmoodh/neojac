@@ -23,7 +23,7 @@ of no project, and one of a project of fixtures that no `archwire.jac` governs, 
 ```ebnf
 graph_import ::= "graph" "import" wire_module_path? "{" (import_rule | STRING import_rule | import_wire)* "}"
 
-import_wire ::= "comptime"? ("include" | "type")? wire_module_path ("++>" | "-->") ("[" (wire_target ("," wire_target)* ","?)? "]" | wire_target ";"?)
+import_wire ::= ("lazy" | "comptime")? ("include" | "type")? wire_module_path ("++>" | "-->") ("[" (wire_target ("," wire_target)* ","?)? "]" | wire_target ";"?)
 
 wire_target ::= wire_module_path ("|" wire_module_path)* wire_payload?
 
@@ -113,6 +113,11 @@ A wire is `provider ++> consumer`, read "the provider feeds the consumer".
 | `core.clock ++> main;` | `import core.clock;` |
 | `include core.shared ++> main;` | `include core.shared;` |
 | `include core.shared ++> main { pad, trim as strip }` | `include from core.shared { pad, trim as strip }` |
+| `lazy core.clock ++> main;` | `lazy import core.clock;` |
+| `lazy include core.shared ++> main { pad }` | `lazy include from core.shared { pad }` |
+
+A `lazy` wire in a cpython space defers the module or the listed names until first use.
+A second wire from the same module can still load a different name eagerly.
 
 - A payload `{ ... }` lists names. A wire without a payload binds the module, and ends with `;`.
 - `as` on the provider aliases the module and belongs to a wire without a payload (E0089). A name
@@ -120,12 +125,16 @@ A wire is `provider ++> consumer`, read "the provider feeds the consumer".
 - A wire names one provider (E0087). It may name several consumers, either with `|`
   (`core.clock ++> main | app.view { now }`: the payload goes to both) or as a bracketed list in
   which each consumer has its own payload.
-- A wire that binds a module without an alias is the one wire that need not be used: it loads the
-  module for the effect of its `with entry` code.
+- A wire that binds a module without an alias may be left unused. In a JavaScript space,
+  `registry ++> main;` runs the provider's `with entry` code before the consumer starts.
+  This is also the wire for `import from registry {}`. In native and Wasm programs, call
+  `registry.start();` to start a module for its side effects. See
+  [module startup](modules.md#module-code-with-entry).
 - An `include` wire with a payload gives the consumer those names as its own, as
   [`include from`](modules.md#include-and-a-re-export) does: a module that imports the consumer
   takes them from it, and the consumer need not use them itself (no E1146).
-- A payload names each name once (E0090), and an empty payload is an error (E0044).
+- A payload binds each local name once (E0090). You can bind one export under several names,
+  as in `view ++> main { render, render as draw }`. An empty payload is an error (E0044).
 - `comptime` and `type` before the provider are the wire forms of `comptime import` and
   `import type`.
 - The provider may be a `.py` file of a [cpython space](../apps/hosts.md): the wire binds what the
@@ -139,10 +148,14 @@ A wire is `provider ++> consumer`, read "the provider feeds the consumer".
   ([A project's own JavaScript](../interop/npm.md#a-projects-own-javascript)). The wire binds what
   the ES import it stands for binds: an export (`kit.loud ++> page { shout }`), the default export
   (`kit.loud ++> page { default as pick }`), or the module's namespace
-  (`kit.loud as loud ++> page;`).
+  (`kit.loud as loud ++> page;`). A Jac module in a JavaScript space can re-export named
+  bindings from a JavaScript file. For example, `include kit.loud ++> page { shout as say }`
+  exports `say` from `page`. When `kit.loud` changes `shout`, readers of `page.say` see the
+  new value. List the names on the wire, including any aliases.
 
-Three forms the grammar takes are refused today with E5090: a payload of `*`, an `include` of a
-Python module, and a consumer that is a function or a method of a module rather than the module.
+E5090 covers a payload of `*`, an `include` of a Python module, a whole-module `include` of
+JavaScript, a JavaScript `include` on a native host, and a wire whose consumer is a function
+or method.
 
 ### A scoped block
 
@@ -197,7 +210,10 @@ graph import {
   source takes the module whole.
 - The file's own language reads it, and holds wire and source to each other. An import the source
   writes and no wire declares is E1575; a `-->` wire that no file of the consumer writes is E1147;
-  a name the provider lacks is E1145.
+  a name the provider lacks is E1145. How the headers of one library of headers (a C module whose
+  table lists no sources) include each other is that library's inside: no wire is asked for it,
+  and `neojac fmt --fix` writes none. What a module of the project takes from the library's
+  headers is a wire as any other.
 - A `++>` wire into such a file is E1142.
 - Edge rules and layers apply to a `-->` wire as to any other.
 - `neojac fmt --fix archwire.jac` mends the declared wires to the sources: it writes the wire an
@@ -214,7 +230,7 @@ Each language is read by its own engine, the one that runs or compiles the file:
 |---|---|---|---|
 | `.py` | CPython | `import m`, `from m import a`, `from . import m`, resolved from the file's package and from the project | the names `from` lists; none for `import m` |
 | `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx` | TypeScript | `import`, `export ... from`, `require("./m")`, `import("./m")`, resolved as the file's `tsconfig.json` says (its `paths`, its `baseUrl`) | the names the statement lists, `default` for a default import; none for `import * as m`, `import "./m"`, `require` and `import()` |
-| `.c`, `.h`, `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, of a C module whose table `jac.toml` holds | Clang, each unit for every platform | every function, variable, type, enumerator and macro a file uses that another file of the project declares; `#include` itself is no import ([A C module's files](../interop/c-modules.md#a-c-modules-files)) | each name as written. A function or a variable is the file's that defines it; a source and the header of its name are one module |
+| `.c`, `.h`, `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, of a C module whose table `jac.toml` holds | Clang, each unit for every platform | every function, variable, type, enumerator and macro a file uses that another file of the project declares; `#include` itself is no import ([A C module's files](../interop/c-modules.md#a-c-modules-files)) | each name as written. A function or a variable is the file's that defines it; a source and the header of its name are one module, and so are the Jac module a source is ported to and that header |
 | `.rs`, in a crate whose manifest `jac.toml` holds | rustc | every path that names an item another file of the crate defines: in a `use`, a type, an expression or a pattern ([A crate's files](../interop/rust-modules.md#a-crates-files)) | each item's name in its file: a variant's is its enum's. None where the file takes a module whole (`use crate::util::*;`), which covers the names it uses of it |
 
 A module a build makes from native code, which `jac.toml` declares as an
@@ -242,9 +258,12 @@ A stem that holds a dot is quoted too, as is every file under a directory whose 
 directory `twice`. A quoted name that a dotted one could say is E2310: `"lib/tools"` is
 `lib.tools`.
 
-A name the provider lacks is E1145 where the file states all it gives. A CommonJS file, a file
-that exports another's names with `*`, and a Python file with `from m import *` or a module
-`__getattr__` do not, so any name is taken of them.
+A name the provider lacks is E1145 where the file states all it gives. CommonJS modules and
+files that export another module's names with `*` can provide additional names at run time.
+So can Python files that use `from m import *`, define module `__getattr__` or access the global
+namespace through a Python builtin. For example, `globals().update(State.__members__)` publishes
+enum members. Python resolves those imports when the module runs. A local variable called
+`globals` does not by itself open the module's namespace.
 
 A `-->` wire into a Jac module is E1142. A Jac module writes no import of a project module, so a
 wire into it is the import, `++>`; a module whose imports differ by target takes
@@ -285,6 +304,12 @@ A rule that admits more than the project does is a statement nobody checks, so i
 These are judged by every command, over every module the `archwire.jac` governs
 ([What a command judges](#what-a-command-judges)). An `archwire.jac` with other errors is not
 judged at all: what its rules admit is not known yet.
+
+An edge rule can name a module by the same quoted path as its wire. For example,
+`edge Types: "lib/types.gen" --> screen;` admits imports from the module placed as
+`"lib/types.gen"` in `graph layers`. A separate rule using `lib.types.gen` names
+`gen` inside the `lib/types` directory. A quoted path with a non-identifier part
+that resolves to a local module takes precedence over an external package of the same name.
 
 ### Rules over imports written in modules
 

@@ -196,10 +196,16 @@ Objects that refer to each other keep each other's counts above zero, so
 counting alone never frees a cycle.
 
 - **Under `managed`, a cycle collector frees cycles** that nothing else
-  reaches. It runs on its own once enough possible cycles wait, or once the
-  program has taken as much memory since it last ran as it was using then
-  (64 MB at least), and `__rc_collect_cycles()` runs it at once. The order
-  of `__del__` calls within one cycle is unspecified.
+  reaches. The runtime schedules a collection when enough possible cycles
+  wait or when allocations reach a memory threshold. It counts the bytes in
+  pages taken by small objects and in large blocks, including growth when a
+  block is resized. After a collection the next threshold is the space those
+  pages and blocks still hold, with a minimum of 64 MiB. Collection runs at
+  a safe point. `__rc_collect_cycles()` runs it at once. The order of
+  `__del__` calls within one cycle is unspecified. Every object of the cycle has its
+  `__del__` run before any of them ends its `own` fields, since a `__del__`
+  may keep the cycle alive. Each object's `own` fields then end in reverse
+  declaration order, following the order of the `__del__` calls.
 - **Under `rc`, cycles leak**, unless the program breaks them, for example
   by setting a field to `None`.
 - **`JAC_GC=off`** in the environment of a `managed` program stops the
@@ -285,7 +291,8 @@ deleted b
 ## What del does
 
 `del x` unbinds the name `x` (see [Variables](variables.md)), giving up its
-reference: the value is freed if nothing else holds it. `del` of a node also
+reference: the value is freed if nothing else holds it. `del` of an owner
+(`x: own T`) ends its value there, as its scope's end would. `del` of a node also
 detaches the node's edges, as above. `del xs[i]` and `del d[k]` give up the
 container's reference to the item. A field is not deleted: `o.f = None` gives up the field's
 reference, where the field is typed `T | None`.

@@ -82,6 +82,12 @@ The hash above is FNV-1a: each step multiplies at 32 bits and keeps the low
 `k` is past the width. `wrapping_shl(x, k)` shifts by `k` modulo the width
 and keeps the low bits. Its result has `x`'s type.
 
+At compile time, give `x` a sized integer type to set the width.
+`comptime assert wrapping_shl(u8(129), 9) == 2;` shifts by one bit and
+keeps the low eight. A literal count must fit the type of `x` (E1126).
+A count with its own integer type keeps that type, so
+`wrapping_shl(u8(1), i8(-1))` shifts by seven bits.
+
 ```jac
 with entry {
     x: u8 = 0x81;

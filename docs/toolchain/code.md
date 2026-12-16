@@ -1040,11 +1040,26 @@ server is given the command `neojac mcp`, started in the project (or with `--pro
 | `architecture` | The picture as `--json` prints it: the layers, or with `focus` a layer opened or a module with everything it takes and gives; with `view` `spaces`, the spaces and the apps |
 | `find` | Where a layer, a module or a wired name is: what it is, the module that provides it, its file |
 | `changes` | What has changed since a revision (`base`, or where the branch left the main branch): the modules and layers, and each file with its module and its lines |
+| `port_preview` | The [port](port.md) plan, unresolved sites and diagnostics for one or more project paths, without writing drafts or replacing the sources |
 | `check` | What `neojac check` prints for the project, and the status it ended with |
 | `symbols` | Declarations in a Jac file, with locations, access modifiers, decorators, field types and signatures |
 | `docs` | A page or section (`apps/server#who-is-calling`), what defines a word, or the list of pages |
 
-Each call reads the project as it stands, so an answer is never of a file as it was.
+Each call reads the project as it stands.
+
+To preview a translation, call `port_preview` with arguments such as
+`{"paths":["shop/mathx.py","web/total.ts"]}`. Each path is a file or directory relative
+to the project root. Give at least one path. The tool runs `neojac port --check --json`
+and accepts no command-line options.
+
+Read the report in `structuredContent` or as JSON in the text result. Check `status`
+first. A `complete` report lists the translations. For a `partial` report, look in
+`partial` for each source and its `sites`. Each site records the original code,
+why it needs a translation and where it would appear in the draft. Check `refused`
+for sources that could not be translated at all. A `failed` report includes the
+command's diagnostics in `stderr`. The report also includes `exitCode`. A partial or
+failed report is a successful preview. An invalid request or a command that produced
+no usable report sets `isError`.
 
 In `neojac code`, the agent also has the following tools for the current session.
 

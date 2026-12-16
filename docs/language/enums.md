@@ -1,20 +1,26 @@
 ---
-description: Enums, their members' names and values, int-typed and str-typed enums, looking a member up by value or name, iterating an enum, and methods written in an enum's body.
-keywords: enum, enums, enum member, enumeration, typed enum, int enum, str enum, auto value
-grammar: enum_decl, enum_member
+description: Enums, their members' names and values, int-typed and str-typed enums, open enums that hold every value of their integer type, looking a member up by value or name, iterating an enum, methods written in an enum's body, and sums, enums whose members hold fields.
+keywords: enum, enums, enum member, enumeration, typed enum, int enum, str enum, open enum, auto value, sum type, sums, tagged union, member field
+grammar: enum_decl, enum_member, member_fields, member_field
 ---
 # Enums
 
 An `enum` is a type with a fixed set of named members. Each member has a
 `name` and a `value`, is a single object for the whole program, and is
-compared by identity.
+compared by identity. An enum some of whose members hold fields is a
+[sum](#sums-members-that-hold-fields): a value, held in place as a struct is,
+that is one of its members with that member's fields.
 
 ## Syntax
 
 ```ebnf
-enum_decl ::= decorators "enum" access_tag NAME (":" atomic_chain | "(" atomic_chain ("," atomic_chain)* ")")? ("{" (enum_member "," | module_code)* "}" | ";")
+enum_decl ::= decorators "enum" access_tag NAME ("[" type_params "]")? (":" atomic_chain | "(" atomic_chain ("," atomic_chain)* ")")? ("{" (enum_member "," | module_code)* "}" | ";")
 
-enum_member ::= NAME ("=" expression)?
+enum_member ::= NAME ("(" member_fields ")")? ("=" expression)?
+
+member_fields ::= member_field ("," member_field)* ","?
+
+member_field ::= NAME ":" pipe ("=" expression)?
 ```
 
 - Every member is followed by a comma, the last one too. A member without
@@ -25,6 +31,9 @@ enum_member ::= NAME ("=" expression)?
 - An enum takes an [access tag](access.md) (`enum:pub Level {`) and
   [decorators](decorators.md).
 - An enum is declared at module level.
+- A member followed by parentheses holds the fields they declare, and the enum
+  is then a sum; type parameters in brackets after an enum's name make a
+  generic sum (see [Sums](#sums-members-that-hold-fields)).
 
 ## Members, names and values
 
@@ -69,7 +78,9 @@ go False
 ```
 
 - **`E.NAME`** is the member. `m.name` is its name as a `str`, and `m.value`
-  the value it was declared with.
+  the value it was declared with. Both are available at compile time,
+  as in `comptime assert Level.MID.value == 6;`. For an open enum with
+  a sized integer type, `.value` keeps that type's width and signedness.
 - **A member with no value gets one more than the last int value before
   it**, and 1 when there is none: `FIRST` is 1, and `MID` after `LOW = 5`
   is 6.
@@ -81,7 +92,45 @@ go False
   `Color | None`. A value of another type is not a `Color` (E1001), and a
   member is not its value: `Color.RED == 1` and `Color.RED + 1` are errors
   (E1110). Read `.value` for the value.
+- **A member has no order** unless the enum conforms to `Ordered`, in an
+  `impl` apart from it: `<`, `sorted`, `min` and `max` then ask that
+  conformance's `__lt__`, for an int- or str-typed enum too, and for a sum
+  (see [Builtin interfaces](interfaces-builtin.md)). A JS or a cpython
+  space, where an int- or str-typed enum's members are its values, does not
+  sort one so (E5090).
 - **Members cannot be assigned or added** when the program runs.
+
+## Two names of one value
+
+A member whose value is an earlier member's is another name of that member,
+as in Python: an alias.
+
+```jac
+enum Kind {
+    Function = 1,
+    Method = 2,
+    firstFunction = 1,
+}
+
+with entry {
+    k = Kind.firstFunction;
+    print(k is Kind.Function, k, k.name, Kind(1), Kind["firstFunction"]);
+    print([m.name for m in Kind], len(Kind));
+}
+```
+
+```output
+True Kind.Function Function Kind.Function Kind.Function
+['Function', 'Method'] 2
+```
+
+- **An alias is the member it names**: `Kind.firstFunction is
+  Kind.Function`, and it prints, hashes and matches as that member. Its
+  `name` is the first name.
+- **It is no member of its own**: iteration, `list(Kind)` and `len(Kind)`
+  leave it out. `Kind(1)` gives the first member of that value, and
+  `Kind["firstFunction"]` the member it names.
+- An auto value counts from the value written before it, an alias's too.
 
 ## Looking a member up, and iterating
 
@@ -132,7 +181,7 @@ KeyError: 'PINK'
 
 | Expression | Gives |
 |---|---|
-| `Color(v)` | The member whose value is `v`; `ValueError` when there is none |
+| `Color(v)` | The member whose value is `v`; `ValueError` when there is none, and `TypeError` of an enum with no member, as CPython's |
 | `Color["NAME"]` | The member named `NAME`; `KeyError` when there is none |
 | `for c in Color`, `list(Color)` | The members, in declaration order |
 | `len(Color)` | How many members |
@@ -141,6 +190,44 @@ KeyError: 'PINK'
 
 The members of an enum are also available at compile time, as
 `members(Color)` from `jaclang.comptime`; see [Reflection](reflection.md).
+
+### A `match` that names every member
+
+A `match` whose subject is an enum and whose cases name every member covers
+the enum, as one over a [sum](#sums-members-that-hold-fields) does: it is known
+to run one of its cases, so a function that returns from each needs no return
+after it. A case names its member when it has no guard: `case Color.RED:`, an
+`|` of members, which names each, or an alias, which names its member. One that
+leaves a member out, with no `case _:`, does not cover the enum, and a function
+that falls off its end is E1004. An [open enum](#open-enums) is never covered
+but by `case _:` or a capture, since it holds values no member names.
+
+```jac
+enum Color {
+    RED = 1,
+    GREEN = 2,
+    BLUE = 3,
+}
+
+def light(c: Color, loud: bool) -> str {
+    match c {
+        case Color.RED if loud:
+            return "STOP";
+        case Color.RED:
+            return "stop";
+        case Color.GREEN | Color.BLUE:
+            return "go";
+    }
+}
+
+with entry {
+    print([light(c, True) for c in Color], light(Color.RED, False));
+}
+```
+
+```output
+['STOP', 'go', 'go'] stop
+```
 
 ## Int-typed enums
 
@@ -228,11 +315,95 @@ are, and are never the same member.
 `int` and `str` are the value types. A base list (`enum B(IntEnum)`) is
 refused (E5090), so there are no flag enums.
 
+## Open enums
+
+`@open_enum` (from `jaclang.comptime`) before an enum whose value type is an
+integer type (`int`, a sized one such as `u8`, or none written, which is
+`int`) makes it **open**: it holds every value of that type, as a C or C++
+enum does. A member is a name for one value; a value no member names is a
+value of the enum all the same.
+
+```jac
+import from jaclang.comptime { open_enum }
+
+@open_enum
+enum Opcode: u8 {
+    NOP = 0,
+    HALT = 1,
+    STOP = 1,
+}
+
+def decoded(op: Opcode) -> str {
+    match op {
+        case Opcode.NOP:
+            return "nop";
+        case Opcode.HALT:
+            return "halt";
+        case _:
+            return "unknown";
+    }
+}
+
+with entry {
+    op = Opcode(5);
+    print(op, repr(op), op.value, op == Opcode(5), Opcode(0) is Opcode.NOP);
+    try {
+        print(op.name);
+    } except ValueError as e {
+        print("ValueError:", e);
+    }
+    try {
+        Opcode(300);
+    } except ValueError as e {
+        print("ValueError:", e);
+    }
+    print(
+        [m.name for m in Opcode],
+        len(Opcode),
+        Opcode["STOP"],
+        [decoded(Opcode(k)) for k in range(3)],
+    );
+}
+```
+
+```output
+Opcode(5) Opcode(5) 5 True True
+ValueError: 5 is not a valid Opcode
+ValueError: 300 is not a valid Opcode
+['NOP', 'HALT'] 2 Opcode.HALT ['nop', 'halt', 'unknown']
+```
+
+- **Its representation is its value**: two values are equal, and hash, when
+  their numbers are, so `Opcode(0) is Opcode.NOP`.
+- **`E(v)` is the value `v`**, named or not; one its type cannot hold
+  (`Opcode(300)` of a `u8`) is `ValueError`, as `E(v)` of a closed enum is
+  for a value it has not. `v` is an `int`, or a value of the enum's own type
+  that an `int` cannot hold (a `u64` of an `enum Flags: u64`), taken as it is.
+- **A value no member names prints as `Opcode(5)`** (`str` and `repr`), its
+  `.value` is its number and its `.name` raises `ValueError`. A named value
+  prints as any enum's member does.
+- **Iteration, `len`, `in` and `E["NAME"]` are of the named members**, aliases
+  as above.
+- **It is a plain enum otherwise**: not compared or computed with ints, so it
+  has no bit operators (`a | b` is E1110), and `.value` gives the number.
+  A `match` over an open enum covers it only with `case _:` or a capture,
+  as it holds values no member names (see
+  [above](#a-match-that-names-every-member)).
+- It is built natively and on wasm32, and in a `cpython` space (an
+  `enum.Enum` whose `_missing_` makes the value no member names, once for its
+  value) and a JavaScript one, with the same output. A C++ library's enum is
+  one ([C modules](../interop/c-modules.md)): its interface passes a value to
+  C++ and takes one back as its integer. An enum a program declares does not
+  cross to C yet.
+
 ## Methods
 
 A function for an enum's members is written inside the enum, in a `with
 entry` block after the members. It takes the member as an explicit first
-parameter, `self`, typed as the enum, and is called on a member.
+parameter, `self`, typed as the enum (`self: Self`, or the enum's name), and
+is called on a member. In its signature and its body `Self` is the enum, and
+`Self.HIGH` one of its members. A `static def` there takes no member and is
+called through the enum, `Level.parsed("high")`.
 
 ```jac
 enum Level {
@@ -244,12 +415,16 @@ enum Level {
             return self.value * 10;
         }
 
-        def next(self: Level) -> Level {
-            return Level.HIGH if self == Level.LOW else Level.LOW;
+        def next(self: Self) -> Self {
+            return Self.HIGH if self == Self.LOW else Self.LOW;
         }
 
         def label(self: Level, prefix: str = "level") -> str {
             return f"{prefix} {self.name.lower()}";
+        }
+
+        static def parsed(text: str) -> Self {
+            return Level.HIGH if text == "high" else Level.LOW;
         }
     }
 }
@@ -257,15 +432,186 @@ enum Level {
 with entry {
     l = Level.LOW;
     print(l.weight(), l.next(), l.next().next(), l.label(), Level.HIGH.label(prefix="is"));
+    print(Level.parsed("high"), Level.parsed("x").weight());
 }
 ```
 
 ```output
 10 Level.HIGH Level.LOW level low is high
+Level.HIGH 10
 ```
 
 The block holds `def`s only. Any other statement in an enum's body is
 refused (E5090).
+
+A `__str__` declared in the block is what `str`, `print` and an f-string give
+of a member, and a `__repr__` what `repr` gives, and so what a list, a dict or
+an `any` holding the member shows, on every host. Each takes the member alone
+and returns a `str` (E1200 otherwise). As in Python, a `__repr__` alone leaves
+`str` as it was.
+
+```jac
+enum Light {
+    RED,
+    AMBER,
+
+    with entry {
+        def __str__(self: Light) -> str {
+            return "stop" if self == Light.RED else "wait";
+        }
+
+        def __repr__(self: Light) -> str {
+            return f"Light({self.value})";
+        }
+    }
+}
+
+with entry {
+    l = Light.AMBER;
+    print(l, f"[{l}]", repr(l), [Light.RED, l]);
+}
+```
+
+```output
+wait [wait] Light(2) [Light(1), Light(2)]
+```
+
+## Sums: members that hold fields
+
+A member may hold fields, declared in parentheses after its name as a struct's
+are, each a name, a type and an optional default. An enum any of whose members
+holds fields is a **sum**: a value of it is one of its members, with that
+member's fields. A member with no fields is a value of it too.
+
+```jac
+enum Shape {
+    Circle(r: float),
+    Rect(w: float, h: float),
+    Empty,
+}
+
+def area(s: Shape) -> float {
+    match s {
+        case Shape.Circle(r=r):
+            return 3.0 * r * r;
+        case Shape.Rect(w, h):
+            return w * h;
+        case Shape.Empty:
+            return 0.0;
+    }
+}
+
+with entry {
+    shapes = [Shape.Circle(r=1.0), Shape.Rect(2.0, 3.0), Shape.Empty];
+    print(
+        [area(s) for s in shapes],
+        shapes[0],
+        shapes[0] == Shape.Circle(1.0),
+        shapes[2] == Shape.Empty,
+    );
+}
+```
+
+```output
+[3.0, 6.0, 0.0] Shape.Circle(r=1.0) True True
+```
+
+- **A sum is a value, held in place and copied where it goes, exactly as a
+  [struct](structs.md) is**: assigning, passing, returning and storing one
+  copies it, and a field of an `obj` or a struct, or an item of a list, of a
+  sum's type holds it in place. A member's fields are typed, owned and dropped
+  as a struct's fields are: a reference one holds is counted in every place
+  that holds the sum. Natively a sum is a 4-byte tag followed by the storage
+  of its largest member, laid out as C lays out a tag followed by a union of
+  structs.
+- **Making one**: `Shape.Circle(r=1.0)` or by position, `Shape.Circle(1.0)`,
+  checked as a struct's construction is, a field with a default left out as
+  it may be. A member with no fields is `Shape.Empty`, with no parentheses.
+- **Reading one**: a `match` whose cases are class patterns on its members,
+  `case Shape.Circle(r=x):`, `case Shape.Rect(w, h):`, with sub-patterns,
+  guards, `|` and `as` as class patterns have them, and `case Shape.Empty:`
+  for a member with no fields (see [Pattern matching](pattern-matching.md#sums)).
+  In such a case the subject, and a name `as` binds, is narrowed to that
+  member, and its fields are read through it (`s.r`). Outside such a case a
+  member's field is not read (E1030). Over an `any` or a union, a value that
+  is no instance of the sum matches none of its cases.
+- **A `match` whose subject is a sum covers every member, or ends with a case
+  that takes what is left** (`case _:` or a capture); one that does not is
+  E1292, which names the members left out. A case covers its member when it
+  has no guard and its sub-patterns take every value.
+- `==` and `!=` compare the member and then its fields, as a struct's equality
+  compares its fields, and a sum is hashed likewise, so it is a dict's key or a
+  set's member where its fields hash. `str` and `repr` give `Shape.Circle(r=1.0)`
+  and `Shape.Empty`.
+- **A sum's attributes are its methods and, where a case narrows it, its
+  member's fields.** It has no `.name` of its own, so a member may hold a field
+  named `name` (`Tag(name: str)`), and a program that wants the member's name
+  matches. `s.name` outside such a case is E1030, as any field is.
+- A sum has no `.value`, and is not iterated, measured with `len`, called or
+  looked up by name (`Shape(1)`, `Shape["Empty"]`, E1184). `members(Shape)` of
+  `jaclang.comptime` gives its members at compile time, as any enum's, each
+  with its `.name`.
+- Methods are written in a sum's body as in any enum's, and `self` there is
+  the value.
+- **A member's field is written in place where the subject is narrowed to
+  it**, `case Shape.Circle(): s.r = 2.0;`, exactly where it may be read, as a
+  struct's field is written: what the field held is let go of, and the value
+  `s` names holds the new one (an assignment of `s` whole ends the narrowing,
+  for writing as for reading). Elsewhere it is E1030.
+
+### Generic sums
+
+Type parameters in brackets after an enum's name make a generic sum, as they
+make a [generic class](generics-classes.md). A use of a member finds the type
+arguments from the fields it is given, or from the type the place that takes
+it wants, or takes them as written; each set of arguments is an instance of
+its own, laid out for its types, as a generic struct's is.
+
+```jac
+enum Maybe[T] {
+    Some(value: T),
+    Nothing,
+
+    with entry {
+        def present(self: Maybe[T]) -> bool {
+            match self {
+                case Maybe.Some():
+                    return True;
+                case Maybe.Nothing:
+                    return False;
+            }
+        }
+    }
+}
+
+def first_word(words: list[str]) -> Maybe[str] {
+    if len(words) == 0 {
+        return Maybe.Nothing;
+    }
+    return Maybe.Some(words[0]);
+}
+
+with entry {
+    none: Maybe[int] = Maybe.Nothing;
+    print(Maybe.Some(3), none == Maybe[int].Nothing, Maybe.Some(1).present());
+    print(first_word(["hi", "there"]), first_word([]));
+}
+```
+
+```output
+Maybe.Some(value=3) True True
+Maybe.Some(value='hi') Maybe.Nothing
+```
+
+A sum's type parameter takes a bound as a generic class's does: by a class,
+the type given derives from it (E1053 otherwise), and by an interface, the sum
+is checked where it is declared against its bounds and copied for each type it
+is given, which must conform (E1283).
+
+A sum is built natively: in a `cpython` or JavaScript space it is refused
+(E5090), as are a compile-time value parameter on a sum's type parameter, a
+`Callable` or borrowed field of a member, and a sum in a
+[kernel](../accel/kernels.md).
 
 ## What is rejected
 
@@ -276,8 +622,17 @@ refused (E5090).
 | E0077 | Two members with one name |
 | E1030 | `Color.PINK`, a member the enum does not have; assigning a member or its `value` |
 | E1001 | A value that is not a member where the enum is wanted: `c: Color = 1`, and `s: Severity = "low"` for a str-typed one; a member of a str-typed enum whose value is not a str literal, or that has none |
-| E1110 | A member of a plain enum compared or computed with an int, or ordered with `<` |
-| E5090 | A value that is not an int or str literal (`X = 1 + 1`, `X = 1.5`); two members with the same value; a value type other than `int` and `str`; a base list; a statement other than a `def` in the body |
+| E1110 | A member of a plain enum compared or computed with an int, or ordered with `<` where the enum does not conform to `Ordered` |
+| E5090 | A value that is not an int or str literal (`X = 1 + 1`, `X = 1.5`); a value type other than `int` and `str`, but a sized integer type of an open enum; a base list; a statement other than a `def` in the body; of a sum, what [Sums](#sums-members-that-hold-fields) lists as not built |
+| E1492 | `@open_enum` of what is no enum whose value type is an integer type: a str-typed enum, a sum, a class |
+| E1126 | An open enum's member whose value its type cannot hold (`X = 300` of a `u8`) |
+| W3005 | Empty parentheses after a member: `Empty(),` is `Empty,` |
+| E2107 | A sum gives a member a value (`A(x: int) = 1`) or has a value type (`enum S: int`) |
+| E1501 | A member's field holds the sum itself in place, directly or through a struct |
+| E1292 | A `match` over a sum leaves members out, with no case that takes what is left |
+| E1183 | A member that holds fields named without its parentheses: `Shape.Circle` as a value, `case Shape.Circle:` |
+| E1030 | A member's field read or written outside a case that matches it; `.value` or `.name` of a sum |
+| E1184 | A sum called (`Shape(1)`) or looked up by a member's name (`Shape["Empty"]`); a generic sum's member matched over a subject that does not say which instance it is (an `any`) |
 
 ```jac
 # expect: E0002
@@ -285,12 +640,11 @@ enum Color { RED, GREEN }
 ```
 
 ```jac
-# expect: E5090 x4, E0077
+# expect: E5090 x3, E0077
 enum Size {
     SMALL = 1 + 1,
     HALF = 0.5,
     LARGE = 4,
-    HUGE = 4,
     LARGE = 5,
 }
 
@@ -321,6 +675,62 @@ with entry {
 }
 ```
 
+A sum's declaration errors are reported as the program's declarations are
+read:
+
+```jac
+# expect: E2107 x2, E1501
+enum Valued {
+    A(x: int) = 1,
+    B,
+}
+
+enum Typed: int {
+    A(x: int),
+    B,
+}
+
+enum Holds {
+    Here(inner: Holds),
+    Nil,
+}
+```
+
+Then the errors of its uses:
+
+```jac
+# expect: E1292, E1183 x2, E1030 x2, E1184
+enum Shape {
+    Circle(r: float),
+    Rect(w: float, h: float),
+    Empty,
+}
+
+def area(s: Shape) -> float {
+    match s {
+        case Shape.Circle(r=r):
+            return r;
+        case Shape.Rect(w, h) if w > 0.0:
+            return w * h;
+    }
+    return 0.0;
+}
+
+def wrong(s: Shape) -> float {
+    made = Shape.Circle;
+    match s {
+        case Shape.Circle:
+            return 1.0;
+        case _:
+            return s.r;
+    }
+}
+
+with entry {
+    print(Shape.Circle(1.0).value, Shape(1));
+}
+```
+
 ## Differences from Python and from the reference design
 
 - **In Python an enum is a class deriving from `Enum`, `IntEnum`, `StrEnum`
@@ -331,8 +741,6 @@ with entry {
 - **In Python a `StrEnum` member held in a `list[str]` is still the member;
   here a `str` slot holds the str it is**, as an `int` slot holds an
   int-typed member's int.
-- **In Python two members with one value are aliases; here that is
-  refused** (E5090).
 - **In Python a member's value is any expression; here it is an int or str
   literal.**
 - **In Python `Color.RED == 1` is `False`; here it is a compile-time
@@ -341,9 +749,14 @@ with entry {
 - **In the reference design the last member needs no comma; here every member has one.**
 - **Methods live in a `with entry` block and write `self` out**, unlike an
   archetype's methods.
+- **Python and the reference design have no sums**: a Python program writes a
+  class for each member and a union of them, with `match` unchecked for
+  members left out. A sum is Rust's enum and C's tagged union.
 
 ## See also
 
 - [Archetypes](archetypes.md): types with fields.
-- [Pattern matching](pattern-matching.md): `match` on members.
+- [Pattern matching](pattern-matching.md): `match` on members, and on a
+  sum's members with their fields.
+- [Structs](structs.md): values held in place, which a sum is too.
 - [Reflection](reflection.md): `members(E)` and `kind(E)` at compile time.

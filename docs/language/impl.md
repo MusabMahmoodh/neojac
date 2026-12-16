@@ -1,7 +1,7 @@
 ---
 description: Declaring a function, method, ability or accessor without a body and giving the body in an impl block, in the same module or in an impl annex file; an impl whose body is the target's instructions, an asm body, one for each calling convention; what an asm body chooses and repeats as the program compiles; and asm templates, instructions with a name that an asm body expands.
 keywords: impl, impl block, .impl.jac, declaration, forward declaration, asm, asm body, assembly, instructions, calling convention, sysv, win64, aapcs, asm template, masked, zeroed, broadcast
-grammar: impl_def, impl_target_name, asm_block, asm_stmt, asm_if, asm_elif, asm_else, asm_for, asm_use, asm_operand, asm_template
+grammar: impl_def, conformed_builtin, impl_target_name, asm_block, asm_stmt, asm_if, asm_elif, asm_else, asm_for, asm_use, asm_operand, asm_template
 ---
 # Impl blocks
 
@@ -13,24 +13,47 @@ declarations and their docstrings in one file, the code in another.
 ## Syntax
 
 ```ebnf
-impl_def ::= decorators "impl" impl_target_name ("." impl_target_name)* ("[" type_params "]")? (func_signature | "(" (atomic_chain ("," atomic_chain)*)? ")" | event_sig)? ("asm" NAME asm_block | "{" ((NAME (":" pipe)? ("=" expression)? ",")* "}" | block_rest) | "by" expression ";")
+impl_def ::= decorators "impl" (conformed_builtin | impl_target_name ("." impl_target_name)*) ("[" type_params "]")? (func_signature | "(" (atomic_chain ("," atomic_chain)*)? ")" | event_sig)? ("asm" NAME asm_block | "{" ((NAME (":" pipe)? ("=" expression)? ",")* "}" | block_rest) | "by" expression ";")
+
+conformed_builtin ::=
+    "f64"
+    | "f32"
+    | "u128"
+    | "i128"
+    | "usize"
+    | "isize"
+    | "u64"
+    | "i64"
+    | "u32"
+    | "i32"
+    | "u16"
+    | "i16"
+    | "u8"
+    | "i8"
+    | "bytes"
+    | "bool"
+    | "str"
+    | "int"
+    | "float"
 
 impl_target_name ::=
-    NAME
-    | "return"
-    | "deleter"
-    | "setter"
-    | "getter"
-    | "default"
-    | "exit"
-    | "entry"
+    PRIVATE_NAME
+    | NAME
     | "init"
     | "postinit"
+    | "entry"
+    | "exit"
+    | "default"
+    | "getter"
+    | "setter"
+    | "deleter"
+    | "return"
 ```
 
 `impl_target_name` is a name, or one of the listed keywords where it names
 part of a declaration (`init`, `getter`). The same names are the path of a
-[`sem`](by-and-sem.md) declaration.
+[`sem`](by-and-sem.md) declaration. `conformed_builtin` is a builtin value
+type an impl conforms to an interface, `impl int(Shown) { ... }`.
 
 The forms neojac compiles:
 
@@ -43,11 +66,21 @@ The forms neojac compiles:
 | `can tally with Room entry;` in walker `Count` | `impl Count.tally with Room entry { ... }` |
 | `getter;` or `setter(v: float);` in property `diameter` of `Circle` | `impl Circle.diameter.getter { ... }`, `impl Circle.diameter.setter(v: float) { ... }` |
 
+An impl with a base list, `impl Meters(Shown) { ... }`, conforms a type to an
+interface: see [Interfaces](interfaces.md#conforming-apart-from-the-type). Its
+body holds the methods and compile-time members the interface requires. Of a
+generic type, the brackets restate its type parameters only to bound them,
+`impl Duo[T: Shown](Shown) { ... }` (see
+[Generic types](interfaces.md#generic-types)). An
+impl whose parentheses hold bare names reads as one of a function where its
+target is a function whose parameters have no types, as a `cpython` space
+allows (`def twice(n);` and `impl twice(n) { ... }`), and as a conformance
+where its target is a type.
+
 The other forms the grammar has are refused for now with E5090: an impl of
-an enum's members (`impl Color { RED = 1, }`), an impl with a base list
-(`impl A(B) { ... }`), a target of more than three names, and an impl with
-a `by` body. An archetype cannot be declared without a body (`obj A;` is
-E5090), so there is no impl of a whole archetype.
+an enum's members (`impl Color { RED = 1, }`), a target of more than three
+names, and an impl with a `by` body. An archetype cannot be declared without
+a body (`obj A;` is E5090), so there is no impl of a whole archetype.
 
 ## Declaring and implementing
 
@@ -106,6 +139,15 @@ with entry {
   body is E2016, and a second impl is E2017.
 - **An impl names a declaration that exists.** Otherwise it is E2009. An
   impl cannot add a method to an archetype.
+- **The impl's body reads the names of the module it is written in.** An
+  impl may give the body of a function or a method that another module
+  declares, where its own module names the declaration (by an import, or
+  by a wire in a project): its body sees its own module's globals,
+  functions, classes, imports and wires, as any code written there does.
+  The declaration gives it its signature and its `self`, and nothing of
+  the declaring module's scope: a name both modules have is the impl's
+  module's, and a name only the declaring module has is unknown in the
+  body until an import or a wire brings it (E2346 where a wire would).
 
 ## What an impl restates
 
@@ -550,7 +592,7 @@ See `neojac docs separate-impls`.
 | E2087 | A declaration with no body and no impl |
 | E0047 | An impl with neither a `{ ... }` body nor `by` |
 | E1496 | A decorator before an impl; write it before the declaration |
-| E5090 | An impl of an enum, an impl with bases, a `by` body, a target of more than three names |
+| E5090 | An impl of an enum, a `by` body, a target of more than three names |
 
 ```jac
 # expect: E2009, E2016, E2017
@@ -599,7 +641,8 @@ with entry {
   disagree with the declaration's is accepted; here it must match exactly**
   (W3010).
 - **In the reference design `impl` also fills in archetypes and enums declared without a
-  body; neojac refuses those forms for now** (E5090).
+  body; neojac refuses those forms for now** (E5090). **An impl with a base list conforms a
+  type to an interface in neojac**, which the reference design has no form for.
 
 ## See also
 

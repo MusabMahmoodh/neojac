@@ -5,8 +5,9 @@ grammar: jsx_element, jsx_children, jsx_child, jsx_tag_name, jsx_attributes
 ---
 # Components and JSX
 
-A component is a function that returns a `JsxElement`: what part of a page shows, computed from
-its parameters (its **props**) and its own **state**. Components are written in the modules of a
+A component is a function that returns a `JsxElement` and accepts its parameters by name.
+It computes what part of a page shows from its parameters (its **props**) and its own **state**.
+Components are written in the modules of a
 `browser` or `hermes` space, and of a module no space holds that such a space imports
 ([the archwire](archwire.md)).
 
@@ -63,6 +64,29 @@ def Hint(text: str) -> JsxElement | None {
 `<Hint text="" />` shows nothing, and `<Hint text="!" />` an italic `!`. Under a fine-grained
 `ui` plugin, which takes no `return` before the end (below), write it as one expression:
 `return <i>{text}</i> if text != "" else None;`.
+
+## Helpers that return JSX
+
+A function with a positional-only parameter or a positional rest parameter takes
+ordinary arguments even when it returns a `JsxElement`. Use `/` after the
+positional parameters of a helper you call inside a JSX expression.
+
+<!-- example: not checked: a helper in a browser space with JSX -->
+```jac
+def label(active: bool, /) -> JsxElement {
+    if active {
+        return <b>Active</b>;
+    }
+    return <i>Off</i>;
+}
+
+def Status(active: bool) -> JsxElement {
+    return <div>{label(active)}</div>;
+}
+```
+
+Here `<Status active={True} />` gives `Status` the named prop `active`, and
+`label(active)` passes its value directly.
 
 ## JSX
 
@@ -243,7 +267,12 @@ how many times it runs. So the only statements its body may hold are:
 - assignments;
 - calls of hooks (below), and calls of functions of the packages its `ui` plugin owns.
 
-Any other statement, `print("rendering");` for one, is E1216: move it into an effect.
+A ported method call such as `js_method(React, "useEffect", run, deps)` counts as setup
+when `React` names an import from a package the plugin owns. The method name must be a
+string literal. Aliasing the import keeps this behavior. A parameter with the same name
+is a different binding.
+
+Other statements, such as `print("rendering");`, belong in an effect (E1216).
 
 A function that assigns state and then reads a local derived from it does not read the same
 value under every `ui` plugin: under a rerender plugin the local is still the one for the state

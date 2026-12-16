@@ -232,7 +232,9 @@ the Jac's lines and left the JavaScript as it was.
 
 - A Jac name that JavaScript reserves is written with a `$` after it: a function `undefined` is `undefined$`, and so are `catch`, `throw`, `debugger`, `globalThis`, `arguments` and `eval`. Every other name is kept as written, `Set`, `Error`, `Array` and `print` among them.
 - In a `.jsx` module, another module's functions are read through its namespace: `import * as $m0 from "./helper.jsx"`.
-- `@jac/bundle.json` holds `aliases`, the file each of the runtime's module names is (`@jac/runtime/lib/sys` is `@jac/lib/sys.js`, and in a hermes space `@jac/lib/sys.hermes.js`), and the space's `bundler` plugin: its name, its scripts, and the settings `jac.toml` gives it.
+- `@jac/bundle.json` holds `aliases`, the file each of the runtime's module names is (`@jac/runtime/lib/sys` is `@jac/lib/sys.js`), and the space's `bundler` plugin: its name, its scripts, and the settings `jac.toml` gives it.
+- `@jac/` holds the runtime's JavaScript as the space's host has it: a file of the runtime with a variant for that host (`lib/_sys_platform.hermes.js`, which gives `sys.platform` on a phone) is laid at its base's place (`@jac/lib/_sys_platform.js`), so the runtime's own relative imports of the base reach the variant there, and another host's variant is not laid. A file of the runtime that is ported to Jac is chosen the same way: its variant for the host (`lib/_sys_platform.hermes.jac`) is the module the space compiles at the base's place.
+- `@jac/` holds the runtime's files the space's program uses, each laid as JavaScript or, where it is ported, compiled from its Jac: `core.js`, `graph.js` and every `lib/` file for every space; `node_server.js` for a node space, whose `__main.mjs` serves its endpoints with it; `session.js` for a space that imports `@jac/runtime` (it is `@jac/runtime` where the `ui` plugin names no runtime file, and every plugin's runtime file gives what it has); `wasm_host.js` for one that imports `@jac/wasm_host`; and `mobui.js` for one that imports `@jac/mobui`, whatever its host and its `ui` plugin.
 
 ### --app and --profile
 

@@ -63,7 +63,9 @@ The second error is an import that names no module: The reference design's `impo
 ## Importing
 
 ```ebnf
-import_stmt ::= "comptime"? ("include" | "import" "type"?) ("from" from_path import_items | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
+import_stmt ::=
+    "include" "{" any_word "as" NAME ("," any_word "as" NAME)* ","? "}"
+    | ("lazy" ("include" | "import") | "comptime"? ("include" | "import" "type"?)) ("from" from_path import_items | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
 
 from_path ::= ("." | "...")* (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*)?
 
@@ -71,6 +73,10 @@ import_items ::= "{" (element* | import_item ("," import_item)* ","?) "}"
 
 import_item ::= ("*" | "default" | any_word | NAME) ("as" NAME)?
 ```
+
+In a cpython space, `lazy import colorsys;` asks Python to load the module when its name
+is first used. A [lazy import](../interop/python-classes.md#lazy-imports) can also name
+individual bindings. Use `lazy include from` to re-export named bindings from a Jac module.
 
 **In a project, a module's imports of the project's other modules are wires.** The project's
 `archwire.jac` states them ([Import wiring](modules-wiring.md)), and one written in the module
@@ -205,18 +211,26 @@ it (`import from . { util as u }`); `import from .. { util }` takes the one a di
 
 A module keeps its file's name though the stem is no identifier (`sqlite-error.jac`, as a
 JavaScript package names its files), and is imported by its path, quoted, from the importing
-file's directory and without the extension: `import from "./sqlite-error" { SqliteError }`. The
-quoted path stands wherever a module's path does: in an import in a code body, in `include from`,
+file's directory and without the extension: `import from "./sqlite-error" { SqliteError }`.
+To bind the whole module, give the quoted path an alias with `import "./sqlite-error" as errors;`.
+You can then refer to `errors.SqliteError`. The quoted path stands wherever a module's path does: in an import in a code body, in `include from`,
 and in a wire and in `graph layers`, from the archwire's directory
 (`"lib/sqlite-error" ++> main { SqliteError }`, `"lib/sqlite-error";`). A
 stem that holds a dot is no identifier either: `types.gen.jac` is imported as
 `import from "./types.gen" { Row }`, since `.types.gen` would name `gen` in a package `types`, and
 its wire names it so too: `"gen/types.gen" ++> main { Row }`. Its variant files keep their tags
 after the stem (`types.gen.darwin.jac` is the macOS form of `types.gen`). So does a module in a
-directory whose name is no identifier: `import from "./v1.2/util" { two }`. A module whose path is
+directory whose name is no identifier: `import from "./v1.2/util" { two }`. The path starts at
+the importing file's own directory, never the project's root, and climbs with `../` as a
+relative import climbs with its dots: in `app/view/main.jac`, `"./sqlite-error"` is
+`app/view/sqlite-error.jac`, `"../sqlite-error"` is `app/sqlite-error.jac` and
+`"../../lib/sqlite-error"` is `lib/sqlite-error.jac`. A module whose path is
 all identifiers, the stem and each directory, is imported by its dotted name, and a quoted path to
 one is E2310, in an import as in a wire or a layer: `import from "./util" { two }` is
-`import from .util { two }`, and `"util" ++> main { two }` is `util ++> main { two }`.
+`import from .util { two }`, and `"util" ++> main { two }` is `util ++> main { two }`. A quoted
+path whose items are names is a module's import wherever it leads, and one that leads to no
+module is E1134, as a relative import that finds none is: only braces of declarations
+(`def ...;`) make a quoted name a [C library's file](../interop/c-libraries-linking.md).
 
 In a cpython space a module is a Python module, named by its path's parts joined by `.`
 (`pkg/mod.jac` is `pkg.mod`). Python cannot name a module with a dot inside a part, so a dot in a
@@ -252,6 +266,18 @@ with entry {
 5 3 3
 ```
 
+A quoted path is read from the importing file's directory however far it climbs, so one that
+climbs to where no module stands names nothing there, wherever else a file of that name may be:
+
+```jac
+# expect: E1134
+import from "../no-such-part" { twice }
+
+with entry {
+    print(twice(2));
+}
+```
+
 ### `include` and a re-export
 
 `include` makes another module's names this module's own, as if they were written here: a module
@@ -261,6 +287,11 @@ module's too);
 `include from util { twice, counter as count }` takes those named, under the names given. A
 relative path takes no items for all of it: `include from .util`, with no `;`.
 
+A module can give its own binding a second name with `include { counter as count }`.
+An assignment through either name changes the same global. A private `counter` can have
+a public `count`. This form creates no dependency on another module. It is unavailable
+in a cpython space.
+
 - **It takes what the module itself says.** `include pkg;` takes what the package's
   `__init__.jac` declares and imports, and never a module of the package that some other module's
   `import pkg.part;` made a member of it there ([above](#importing)): what an including
@@ -269,9 +300,38 @@ relative path takes no items for all of it: `include from .util`, with no `;`.
   assignment to it either way is seen through both.
 - **It is a re-export.** A module made of other modules' parts gives them on in one place, as
   JavaScript's `export { a, b as c } from "./x"` and `export * from "./x"` do. On a JavaScript host
-  it is written as that ES re-export, so the binding stays live there too.
+  it is written as that ES re-export, so the binding stays live there too. When a JavaScript
+  file loads the module, the modules that supply its re-exports start in import order before
+  JavaScript can read those bindings. A module that supplies several names starts once.
 - **Under an `archwire.jac`** it is a wire: `include util ++> shapes { twice }`
   ([Import wiring](modules-wiring.md#wires)).
+- **It takes a Rust item as `import from` takes one**
+  ([Rust's own API](../interop/rust-modules.md#rusts-own-api-natively)): a constant, a function,
+  a class, a generic function, of `std` or of a crate the module's crate depends on, each named
+  (`include from std.mem { size_of as width_of }`). A module that imports it calls a generic
+  function as its own instance (`width_of[u64]()`). Every name of a Rust module, with none named,
+  is not given (E5090).
+
+`rusty.jac`, which gives on three of Rust's items, and `main.jac`:
+
+```jac
+include from std.f32.consts { LN_2 }
+include from std.mem { size_of as width_of }
+include from std.net { Ipv4Addr as Address }
+```
+
+<!-- example: not checked: needs the file rusty.jac beside it -->
+```jac
+import from .rusty { Address, LN_2, width_of }
+
+with entry {
+    print(LN_2, width_of[u64](), width_of[u16](), Address.LOCALHOST.is_loopback());
+}
+```
+
+```text
+0.6931472 8 2 True
+```
 
 `lib/util.jac`, `lib/shapes.jac` and `lib/main.jac`:
 
@@ -326,8 +386,15 @@ function is:
   its globals gets its value where the import runs, one made with no code (`glob seen: dict[str,
   int] = {};`) as much as one code makes, so a function of it called there finds every global
   made.
-- **It is synchronous on every host**: a JavaScript host starts the module at the statement, as
-  a native program and a `cpython` space do.
+- **It is done when the module's start is done, on every host.** A module's start awaits where
+  its code awaits, or where it imports a module whose start awaits, at its top or in its code's
+  body: an import is a start's wherever it is written. Such a start awaits the starts of the
+  modules it imports at its top before its own code runs. Where the start awaits, the import is
+  an await: in module code it makes that code a coroutine, as an `await` there does; in an
+  `async def` or an `async` ability it is awaited there; and in a function that is not async, a
+  lambda among them, it is E2386. Where the start does not await, the import is synchronous: a
+  JavaScript host starts the module at the statement, as a native program and a `cpython` space
+  do.
 - **A module the importing module also imports at its top** starts as a top-level import starts
   it, before the importing module's code; the import in the body binds its names there. Only a
   module that no top-level import names starts where a body's import runs. In module code,
@@ -402,10 +469,14 @@ decorators. A module has at most one (E2250), and `default` marks one declaratio
 - **`import from greet { default as hello }`** binds a module's default under a name of the
   importer's, on every host, and so does a wire (`greet ++> page { default as hello }`). The
   declaration keeps its own name too, for Jac modules.
-- **On a JavaScript host** it is the module's default export, and only that, as JavaScript's
-  `export default function welcome` is: a JavaScript file's `import hello from "./greet.js"`
-  takes it, and a CommonJS `require` gives it, but `import { welcome } from "./greet.js"` finds
-  no export `welcome`, and a wire naming it to a JavaScript file is E1145.
+- **On a JavaScript host** the declaration supplies the default export.
+  `default def welcome` gives a JavaScript file `import hello from "./greet.js"` and
+  a CommonJS caller `require("./greet.js")`. A wire naming `welcome` to a JavaScript
+  file is E1145 unless the declaration explicitly says `:pub`.
+- **`default glob:pub count: int = 0;`** exports the same binding as both `default`
+  and `count` to JavaScript. An ES module sees later assignments to the global through
+  either import. Write `:pub` on a default function, class or enum to export its
+  name too.
 
 `greet.jac`:
 
@@ -545,13 +616,13 @@ module_code ::= "with" ("entry" | "exit")? (":" NAME)? block
 ```
 
 A `with entry` block is code the module runs when it starts. A module may have any number of them.
-The main module starts when the program does. Every other module starts the first time the program
-uses it, and one the program never uses never starts: its code is not in the executable.
+The main module starts when the program does. Other modules normally start on first use.
+The host can also start a module when it is imported, as described below.
 
 - **What starts a module:** the first of a call of one of its functions, a read or write of one of
   its globals, or making an instance of one of its classes (or of a class derived from one).
-  Importing it at the top level does not; an import in a code body does, where it runs. Its code
-  then runs once, before that use goes ahead.
+  An import in a code body starts its module where it runs. The module runs once before
+  that use goes ahead.
 - **Reading an enum's member does not start its module**, whatever the member's value type:
   `palette.Color.RED` is a constant of the enum's declaration. What reads the enum's tables does
   start it, as a read of a global does: a member's `.name`, the `.value` of a member of an enum
@@ -559,19 +630,29 @@ uses it, and one the program never uses never starts: its code is not in the exe
   ([Enums](enums.md)).
 - **Order within a module:** globals are given their values in the order written, and `with entry`
   blocks run in the order written. Declare a global above the entry blocks that read it.
-- **A module imported for what its code does** is started by calling a function of it. The
-  convention is a function named `start`, which may be empty: `registry.start();`.
+- **Imports for side effects.** In a JavaScript space, `import from registry {}` and
+  `import registry;` start the provider before the importing module runs its own code.
+  The corresponding wire is `registry ++> main;`. An import of selected names or an
+  aliased module normally starts the provider on first use. In a native or Wasm program,
+  call a function such as `registry.start();` to start the module. The function may be empty.
 - **Modules that use each other:** a use of a module from inside that module's own starting code,
   on the same thread, goes ahead with the module as far as it has got, as a cycle of imports does
   in Python.
-- **An exception** from a module's code is raised at the use that started it. The module has not
-  started, and its next use runs its code again from the top.
+- **An exception** from a module's code is raised at the use that started it, an awaited start's
+  at the import that awaits it. The module has not started, and its next use runs its code again
+  from the top.
 - **Threads:** one thread runs a module's code. Another that uses the module meanwhile waits for
   it to end.
 - **Constant globals are there from the start.** A global whose value is a constant or a display
   of constants, functions and classes has its value before any code runs.
-- **Hosts:** this is how a native or wasm program starts its modules. A JavaScript or CPython
-  space starts a module when it is imported, as that host does.
+- **Hosts:** this is how a native or wasm program and a JavaScript space start their modules. In a
+  JavaScript space, a module whose start awaits, and that is not imported in a body alone, starts
+  with the program, in the order of the imports: a use of it is no `await`, and no read of it is
+  made one, so a use could not wait for its start; and a module that a JavaScript file of the
+  program imports starts where that file is loaded, in a browser space as in a node space. A JS
+  space loads its modules' host packages when the program loads, as a native program's libraries
+  are loaded with it; a module's own code runs where the module starts. A CPython space starts a
+  module when it is imported, as that host does.
 - **`with entry:__main__`** runs only when its module is the program's main module. It does not run
   when the module is imported, nor under `neojac test`.
 - **Names assigned in an entry block** are the module code's locals. Later entry blocks of the same
@@ -743,12 +824,13 @@ program, every top-level name of a module can be imported, whatever its tag.
 ## Differences from Python
 
 - `from m import a, b as c` is `import from m { a, b as c }`, and `from m import *` is `include m;`.
-- Importing is declarative and happens before the program runs: a missing module or name is a
-  compile error, not an `ImportError`, and there is no import inside a function.
+- Jac checks imports before the program runs. A missing module or name is a compile error.
+  An import inside a function starts the module where the import runs.
 - A module's top level holds no statements. What Python runs at import time is written in
   `with entry`, and `if __name__ == "__main__":` is `with entry:__main__`.
-- A module's code runs at its first use, not where it is imported, and never for a module the
-  program does not use. A module imported only for its side effects needs a call: `m.start();`.
+- In native and Wasm programs a module's code runs on first use. For side effects alone,
+  call `m.start();`. See [module startup](#module-code-with-entry) for the JavaScript and
+  CPython rules.
   In a serving app a module that serves an endpoint, or declares a node or an edge type the app
   [keeps](../apps/data.md), starts with the program, which reads what it kept as it starts.
 - Names assigned in `with entry` are not module globals; a global is declared with `glob`.

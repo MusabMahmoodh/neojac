@@ -1,6 +1,6 @@
 ---
-description: What a compile-time value may be and compute (ints of any size, floats, strs, bytes, collections, structs of plain data), what the evaluator runs, how a value is read where code runs, and target(), bits(), signed(), sizeof(), offsetof() and embed() from jaclang.comptime.
-keywords: compile-time value, target, vector_bits, bits, signed, sizeof, offsetof, embed
+description: What a compile-time value may be and compute (ints of any size, floats, strs, bytes, collections, structs of plain data), what the evaluator runs, how a value is read where code runs, and target(), define(), bits(), signed(), sizeof(), offsetof() and embed() from jaclang.comptime.
+keywords: compile-time value, target, define, value of the build, vector_bits, bits, signed, sizeof, offsetof, embed
 ---
 # Compile-time values
 
@@ -26,12 +26,30 @@ a compile-time value becomes part of the running program.
 An `obj`, or a struct that is not plain data (one holding a `str`, a list or
 any other reference), is not a compile-time value (E0108, with the reason).
 
+Any of these is held by a module's `comptime` global and by a class's
+compile-time member (`comptime ZERO: Version = Version();` in a struct, or a
+member an interface requires; see
+[Interfaces](interfaces.md#compile-time-members)).
+
+A member declared with `type` can hold a fixed array or vector type. For
+example, `comptime Row: type = array[i32, 3];` in `Batch` lets a program
+write `row: Batch.Row = array[i32, 3](1, 2, 3);`. The same rule applies
+to `simd[i32, 4]`. A local variable named `array` or `simd` keeps its
+usual indexing behavior.
+
 ## Ints
 
 Compile-time ints are exact and of any size, as Python's are: their
 arithmetic never overflows, and `int()` of a float is exact too. An int of
 more than 65536 bits is refused (E0108). `i8.MAX`, `u128.MAX` and the other
 sized types' `MIN` and `MAX` are compile-time ints.
+
+A sized conversion's value (`u64(8)`, `i8(-100)`) carries its type's width
+into a wrapping or a saturating operation, which is of that width as where
+code runs: `u64(8) *% 8` is 64, `u8(250) +% 10` is 4, `i8(100) +| 100` is
+127. The other operand is a plain int or of the same sized type; such an
+operation with no sized operand has no width to take (E0108). Every other
+operation of a sized value is exact, as an int's is.
 
 ## Floats
 
@@ -230,6 +248,60 @@ darwin aarch64 128 16384
 That is its output on an Apple-silicon Mac; built with
 `--target linux-x86_64 --cpu x86-64-v3` it prints `linux x86_64 256 4096`.
 
+## define()
+
+`define(name)`, from `jaclang.comptime`, is a value of the build: what the table of the
+C module that lists the module in its `jac` gives the define `name`, for the target being built
+([C modules](../interop/c-modules.md#the-manifest)). The defines are the table's own, its target
+table's and the module's files table's, as Clang is given them for the C the module was ported
+from. The value is
+
+- a `str` for a quoted value (`HOME_DIR="{dir}"`), with `{lib}`, `{dir}` and `{platform}` filled
+  as the build fills them when it compiles the module's C;
+- an `int` for a number (`LEVEL=2`);
+- `True` for a bare name (`PLAIN`).
+
+It is read in compile-time code alone: a `comptime` global's or local's initialiser, a
+`comptime if`'s condition, a `comptime def`. A compile-time global holding it is read where code
+runs as any is, and `ptr[i8](HOME_DIR)` is its C string. The value is part of what the module is
+built from: a build after the table changes it compiles the module again. A name the table does
+not define, a module no table lists, and a call where code runs are E2383.
+
+With this table in jac.toml, where `m/main.c` calls the Jac module's functions:
+
+```toml
+[c.m]
+sources = ["main.c"]
+jac = ["vals.jac"]
+defines = ['HOME_DIR="{dir}"', "LEVEL=2", "PLAIN"]
+```
+
+<!-- example: not checked: it needs a C module's table -->
+```jac
+import from jaclang.comptime { define }
+
+comptime HOME_DIR: str = define("HOME_DIR");
+
+comptime LEVEL: int = define("LEVEL");
+
+comptime PLAIN: bool = define("PLAIN");
+
+def vals_home -> ptr[i8] {
+    return ptr[i8](HOME_DIR);
+}
+
+def vals_level -> i32 {
+    return i32(LEVEL);
+}
+
+def vals_plain -> i32 {
+    return 1 if PLAIN else 0;
+}
+```
+
+a C `main` printing `vals_home()`, `vals_level()` and `vals_plain()` prints the module's own
+directory, `2` and `1`.
+
 ## bits(), signed() and sizeof()
 
 `bits(T)` and `signed(T)`, from `jaclang.comptime`, describe a number type:
@@ -364,8 +436,8 @@ A file that cannot be read is an error (E0108, with the reason).
 ## What is rejected
 
 ```jac
-# expect: E0108 x7, E1126, E1245, E1570, E1636
-import from jaclang.comptime { target, bits, sizeof }
+# expect: E0108 x7, E1126, E1245, E1570, E1636, E2383
+import from jaclang.comptime { target, bits, sizeof, define }
 
 obj Thing {
     has n: int = 0;
@@ -383,6 +455,7 @@ comptime E = [i for i in range(3)];
 comptime T = Thing(n=1);
 comptime N = Named(name="x");
 comptime M = 2 ** 100;
+comptime H: str = define("HOME_DIR");
 
 def f -> int {
     t = target();
@@ -397,6 +470,7 @@ def f -> int {
 | E1245 | `target()`'s record (or a type) is used as a value of the program. |
 | E1570 | `bits()` or `signed()` of a type that is not a number type. |
 | E1636 | `sizeof()` of a type C does not lay out: an `obj`, a `str`, a `list`, a struct holding one. |
+| E2383 | `define()` in a module no C module's table lists, of a name the table does not define, or where code runs. |
 
 ## Differences from Python and the reference design
 

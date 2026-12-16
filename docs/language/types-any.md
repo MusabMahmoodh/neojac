@@ -111,6 +111,18 @@ None
 TypeError: expected ValueError, found int
 ```
 
+`+` of a typed list and a `list[any]`, in either order, is a new `list[any]` of both's items,
+as a typed list is a `list[any]` where one is wanted: `[1, 2] + held` and `held + [1, 2]` are
+`list[any]`s. On the cpython host, `[1] + ["two"]` also gives a new `list[any]`. Each list
+contributes its items unchanged. Other hosts reject joining a `list[int]` and a `list[str]`
+(E1110).
+
+`xs += ys` of two lists is typed as `xs.extend(ys)` is, on every host: `ys` is given to a place
+of `xs`'s type. So `held += ns` puts the items of a typed list `ns` into the `list[any]` `held`,
+and `ns += held` puts `held`'s items into `ns`, each checked as it arrives: an item of another
+type raises `TypeError` and leaves `ns` as it was. A list of another item type is refused
+(E1001).
+
 A `tuple[int, str]` assigns to a `tuple[int, any]` item by item. `v as list[any]` asserts that an
 `any` holds a list and lets typed code walk it: `for (i, w) in enumerate(v as list[any])`.
 

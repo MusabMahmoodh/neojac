@@ -29,14 +29,14 @@ A program is a file, known by its extension, or a directory, known by the first 
 | Named | The program |
 |---|---|
 | `main.jac` | The Jac program that main module starts |
-| `hello.c`, `hello.cc`, `hello.cpp` | A C or C++ program of one file, built with its language's standard library ([C and C++](../interop/c-and-cpp.md)) |
+| `hello.c`, `hello.cc`, `hello.cpp` | A C or C++ program of one file, built with its language's standard library ([C and C++](../interop/c-and-cpp.md)); a file that a C module's table of its project lists builds that module's program, with the table's flags and the files it lists |
 | `hello.rs` | A Rust program of one file ([Rust](../interop/rust.md)) |
 | `hello.py` | A Python program of one file, built into the directory `-o` names: the program, the CPython it runs on with its standard library, and a launcher of the program's name |
 | A directory with a `jac.toml`, or an `archwire.jac` that declares spaces | The Jac project's apps ([Building apps](../apps/building.md)) |
 | A directory with a `Cargo.toml` | The Rust package |
-| A directory with a `cmodule.toml` | The C module, whose sources define `main` |
+| A directory with a `cmodule.toml` | The C module, whose sources define `main`, with the project's C modules `archwire.jac` wires its files to; an extension built from the module links those too |
 
-A manifest named itself (`app/Cargo.toml`) is the program of its directory. `-o` and `--release` are every program's options; the others are a Jac program's.
+A manifest named itself (`app/Cargo.toml`) is the program of its directory. `-o` and `--release` are every program's options, and `--target` a C program's and a C module's too ([C modules](../interop/c-modules.md#building)); the others are a Jac program's.
 
 ```sh
 neojac build hello.c -o hello
@@ -45,7 +45,7 @@ neojac run hello.rs                       # build it, then run it
 neojac run -- input.txt                   # the Rust package in this directory, with an argument
 ```
 
-`neojac run` builds a program as `build` does, in its project's `.jac/build/` unless `-o` says where, then runs it with what follows `--` and exits with its status. It takes the options of a build for this machine that is then run: `-o`, `--release`, `--cpu`, `--gui`, `--icon`, `--monitor` and `--memory`. One it does not take is named with the command that does: ``it has no option '--lib' (`neojac build` and `neojac check` have it)``.
+`neojac run` builds a program as `build` does, in its project's `.jac/build/` unless `-o` says where, then runs it with what follows `--` and exits with its status. A Jac module that a `cpython` or a `node` space of its project holds runs on that space's host, as `__main__`: `neojac run scripts/gen.jac` of a module of `space oracle: cpython { scripts.gen; }` builds the space's program with that module as its entry, whatever entry the space names (a space with none too), and runs it on CPython. It takes the options of a build for this machine that is then run: `-o`, `--release`, `--cpu`, `--gui`, `--icon`, `--monitor` and `--memory`. One it does not take is named with the command that does: ``it has no option '--lib' (`neojac build` and `neojac check` have it)``. A module of the runtime a space runs on (`rt/hosts/js`, `rt/hosts/py`) is no program, and naming one is [E5278](../reference/diagnostics/e51-2.md#e5278).
 
 What is no program is refused: a file of another extension (E5150), a directory with none of the manifests (E5151), a Jac project that declares no app (E5152), a Jac file that is a module of a project (E5153), and a plugin, a library, an abstraction or a contract, which the programs that use it build (E5184). A Python project (`pyproject.toml`), an npm package (`package.json`) and a JavaScript or TypeScript file are recognized and refused until their builds are made (E5090).
 
@@ -201,6 +201,8 @@ neojac: unknown platform 'plan9'; one of macos-aarch64, macos-x86_64, linux-aarc
 
 A release carries every target's C headers and runtime. What it carries only for its own platform (the C libraries, the CPython and the Node a program using Python or Node links) is inside that platform's neojac, which the first build that needs it fetches from the same release, and says so (`neojac: fetching neojac for <platform>, for its <what>`). The file is checked against the release's SHA-256 and kept in the store, and neojac reads those parts out of it as it reads its own ([The store](store.md#what-neojac-writes-out-of-itself)). A neojac built from source has no release to fetch from, and builds for another platform only what needs none of them.
 
+A C program and a C module's program build for another platform the same way, with that platform's C runtime and start files; a Rust program, and an extension module built from C, for this one alone (E5090).
+
 Windows programs are built the same way on every platform, and neojac's own Windows release is built on Linux; neojac's tests run its Windows build on Windows.
 
 ### What a program does on each platform
@@ -221,6 +223,11 @@ neojac node "$(dirname "$(neojac docs --path)")/rt/node/wasi.mjs" hello.wasm
 ```
 
 - Its C library is wasi-libc, so functions a program imports `from c` resolve as on any target.
+- Its `_start` is neojac's, the one start of every WASI command neojac links: a Jac program's, a
+  C program's (`neojac cc`) and a Rust program's. It runs the constructors, the program's `main`,
+  then the destructors, and ends the process with `main`'s status when that is not 0 (a Jac
+  program ends inside its `main`, through C's `exit`, which runs the destructors and passes its
+  status on). Called a second time, it traps.
 - A C library whose name starts with `wasi_` is a WASI host module the program imports, and [a library the project provides](../interop/c-libraries-linking.md#a-library-the-project-provides) is its archive, linked into the module. Any other C library is unavailable to a program; in a module built with `--lib`, a [wasm space](../apps/hosts.md#wasm)'s among them, its functions are what the module imports from its host.
 - C's words are 32 bits there, as wasm32's C ABI is ILP32: `int` and `ptr` in a C declaration, and the pointers that `str`, `bytes` and callbacks pass as. `i64` and `u64` are 64 bits on every target, so a C function's 64-bit integer is declared `i64`.
 - With `--lib` the module is a WASI reactor: it has no entry, exports its `:pub` functions, and its globals are set by its `_initialize`.
@@ -384,13 +391,13 @@ What C sees of each type:
 
 | Jac | C |
 |---|---|
-| `int`, `bool`, `i64` | `int64_t` |
+| `int`, `bool`, `i64` | `int64_t`; a `bool` in a function pointer's signature is C's `_Bool` (below) |
 | `u64` | `uint64_t` |
 | `i8`, `i16`, `i32`, `u8`, `u16`, `u32` | The C integer of that width and sign (`int32_t`, `uint8_t`, ...) |
 | `float` | `double` |
 | `f32`, `f16`, `bf16` | `float`, `_Float16`, `__bf16` |
 | A `glob:pub` global | C data of its type, declared `extern` (`extern int64_t counter;`); a Windows C program declares it `__declspec(dllimport)` |
-| `Callable[[P, ...], R]` of those types | A pointer to a C function of that signature, which the Jac function calls: `def:pub apply_twice(f: Callable[[int], int], x: int) -> int` is `int64_t apply_twice(int64_t (*f)(int64_t), int64_t x)`, given a C function by its name |
+| `Callable[[P, ...], R]` of those types | A pointer to a C function of that signature, which the Jac function calls: `def:pub apply_twice(f: Callable[[int], int], x: int) -> int` is `int64_t apply_twice(int64_t (*f)(int64_t), int64_t x)`, given a C function by its name. A `bool` in the pointer's signature is C's `_Bool`, as in any C function's: `def:pub test_with(f: Callable[[int], bool], x: int) -> bool` is `int64_t test_with(_Bool (*f)(int64_t), int64_t x)` |
 | An `obj` (or any other value) | An opaque handle, `void *`, which C only passes back |
 
 - **A handle** stays valid while the library is loaded: what the library hands out is never freed. `jac_retain(void *)` and `jac_release(void *)` are the calls for a C program that holds and drops handles; neither is needed for a handle to stay valid.

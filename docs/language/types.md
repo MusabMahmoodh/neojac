@@ -111,9 +111,10 @@ Some first bindings give no type, and need an annotation (W1051):
 - `d = {};` Write `d: dict[str, int] = {};`. Annotate an empty `[]` the same way.
 - `xs = list();` and a bare `list`, `dict` or `set` used as a value.
 
-An empty `[]` or `{}` among a tuple display's items needs no annotation where nothing gives that
-item a type: it is a `list[any]` or a `dict[any, any]`, so `value not in (0, 0.0, [], None, "", {})`
-checks. Where the tuple's type is known (`t: tuple[list[int], int] = ([], 0);`), the item takes it.
+Inside a list or tuple, or as a dictionary value, an empty `[]` or `{}` takes its type from
+the surrounding display. When no type is supplied it becomes `list[any]` or `dict[any, any]`.
+For example, `maps = [{}];` gives the inner dictionary type `dict[any, any]`, while
+`maps: list[dict[str, int]] = [{}];` gives it type `dict[str, int]`.
 
 ```jac
 # expect: W1051 x2
@@ -177,7 +178,10 @@ with entry {
 
 Narrow before use. An operation on a union value that has not been narrowed is checked against
 the value's actual type when it runs, and raises `TypeError` or `AttributeError` when that type
-does not support it.
+does not support it. A field read through a union whose members other than `None` are classes
+(structs, objects) that all have the field at one type has that field's type, so
+`q: Reserve | Spare` gives `q.more` as the `i64` both declare; where their fields differ in type,
+or a member has no such field, the read is `any`.
 
 `==` and `!=` between a `T | None` and a `T`, either side first, compare values without narrowing:
 `None` is equal only to `None`, so for `maybe: str | None = None`, `maybe == "#"` and
@@ -358,7 +362,7 @@ with entry {
 ## Type aliases
 
 ```ebnf
-type_alias ::= "type" access_tag (KEYWORD | NAME) ("[" type_params "]")? (":=" | "=") pipe ";"
+type_alias ::= "lazy"? "type" access_tag (KEYWORD | NAME) ("[" type_params "]")? (":=" | "=") pipe ";"
 ```
 
 `type Name = T;` at a module's top level gives a type another name. The alias and the type it
@@ -425,13 +429,28 @@ FileNotFoundError True
 An alias written above the class it names is a type only: used as a value it is refused
 (E5090).
 
-`type Name := T;`, a distinct type, is refused today (E5090). An alias is a module-level
-declaration; inside a function it is a syntax error.
+A distinct type written `type Name := T;` is refused with E5090.
+An ordinary `type` declaration belongs at module level.
+
+### Lazy aliases in a cpython space
+
+Write `lazy type` in an entry block, a function or a Python class to
+create a Python type alias when the statement runs. For example,
+`lazy type Pair[T] = tuple[T, T];` binds `Pair` immediately. Reading
+`Pair.__value__` evaluates the right side and caches the result on the
+alias. The name `T` refers to the parameter in `Pair.__type_params__`.
+
+The right side may refer to the alias itself, a later definition or a
+name in the enclosing class. If a name is still missing when the value
+is read, Python raises `NameError` at that read.
 
 ## Types as values
 
 `type(v)` gives the type of a value, which compares with the type names and has a `__name__`.
-`isinstance(v, T)` takes a class, a builtin type or a tuple of them (E1179 otherwise).
+`isinstance(v, T)` takes a class, a builtin type or a tuple of them (E1179 otherwise), or a
+type parameter, which in each copy of its function is the type the copy is for, refused
+there as it would be written out
+([Reflecting on a type parameter](generics-compiling.md#reflecting-on-a-type-parameter)).
 
 A type is a value: it may be held in an `any` or passed, and keeps its identity there (`held is
 int`), its `__name__` and `__qualname__`, and its call. So are `int`, `float`, `str` and `bool`:

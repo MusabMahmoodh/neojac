@@ -77,7 +77,8 @@ What `graph layers` holds, and what a layer holds, is boxes, in the order writte
   descendants. `*` covers everything the archwire governs. If the package contains only
   `app.view` and `app.menu`, then `layer screen { app.*; }` means exactly
   `layer screen { app.view | app.menu; }`. Each module gets its own box. A wildcard at the
-  top of the block is E2374.
+  top of the block is E2374. If the package path needs quotes, put `.*` after the closing quote.
+  For example, `"typing-examples".*` selects modules under `typing-examples/`.
 - Each name and each pattern matches at least one module (E2098).
 - A layer holds something: one with no module and no layer is E2203. One that holds a single
   box is E2378.

@@ -41,7 +41,7 @@ function's `i32` parameter takes no `int` but by `i32(n)`.
 import from c {
     def strlen(s: str) -> u64;
     def abs(x: i32) -> i32;
-    def snprintf(buf: bytearray, n: int, fmt: str, *args: any) -> i32;
+    def snprintf(buf: bytearray, n: int, fmt: str, *args: VaList) -> i32;
     def calloc(n: int, size: int) -> ptr[i32];
     def free(p: ptr[i32]) -> None;
     def qsort(base: ptr[i32], n: int, size: int, cmp: Callable[[ptr[i32], ptr[i32]], i32]) -> None;
@@ -93,9 +93,10 @@ data, `hold(obj)`, taken back in the callback by `held[T](p)` (a `TypeError` for
 does not hold) and given up by `release(p)`. A C record field of an `obj` is kept in the object
 (a read of it copies; `addressof(t.f)` is its address), and `held[T](f=p)` is the `T` C holds whose
 field `f` is at `p` (E1638 where `f` or `p`'s type does not fit).
-Only a named function is a callback as it is; a function value (a variable, a parameter, a
-record's field) is passed converted, `Callable[[ptr, ptr], i32](cmp)` or `ptr(cmp)`, and one with
-no C address (a closure that captures) raises `TypeError` there. A function pointer C may give
+Only a named function, or a lambda that captures nothing, is a callback as it is; a function value
+(a variable, a parameter, a record's field) is passed converted, `Callable[[ptr, ptr], i32](cmp)`
+or `ptr(cmp)`, and one with no C address (a closure or a lambda that captures) raises `TypeError`
+there. A function pointer C may give
 as `NULL` is `Callable[...] | None`, `None` where C's is null: test it before calling it.
 A callback that raises returns zero to C, which runs on; its exception is raised where Jac called
 the C function that ran the callback, whichever call gave C the callback, and a `try` around
@@ -104,8 +105,11 @@ traceback printed on standard error.
 `ptr[u16]("text")` and `ptr[u32]("text")` are C's `u"text"` and `U"text"`, of a literal only.
 A C++ library's pointer to a function of C++ types (`int (*f)(Counter &, int)`), a member's
 parameter or a free function's, takes a def or a static method by its name, of exactly its Jac
-form (`def bump_by(c: Counter, step: i32) -> i32`); a lambda, a bound method or another
-signature is E1639. A pointer to a member function of the class a Jac class derives
+form (`def bump_by(c: Counter, step: i32) -> i32`), or a lambda that captures nothing.
+A capturing lambda, a bound method or a different signature raises E1639. For a pointer
+with a C signature, forward the original address with the matching explicit conversion
+(`self.saved = Callable[[i32], i32](fn)`). A null address stays null.
+A pointer to a member function of the class a Jac class derives
 (`int (T::*m)(int)`) takes a method by its class (`Drop.plus_size`), E1623 otherwise. C++ must
 call it on the thread that called into C++: from a thread of the library's own the program ends,
 naming the function. In an extension module or a Node addon, a thread of the loading process that
@@ -182,8 +186,8 @@ code keeps the program's lock. `neojac docs Rust module` has what crosses.
 
 4. **Call Jac from C.** A wire gives a C module a Jac function by name
    (`jhelp --> shapes.shapes { jhelp_scale }` for the project's own C file), and the C includes
-   `jac/jhelp.h`, which neojac writes. Such a function takes and gives integers, floats and
-   pointers (E1249). A C++ class is an `obj` Jac uses, and derives with `super.init(...)` as
+   `jac/jhelp.h`, which neojac writes. Such a function takes and gives integers, floats,
+   pointers and C records by value (E1249). A C++ class is an `obj` Jac uses, and derives with `super.init(...)` as
    the first statement of its `init` (E2335 elsewhere); a class template's instance is named by its template form, `Box[i32]`,
    and a member template's or a header library's function template's by its type arguments,
    `c.to[float]()`, `kept_[Counter](c)` (`neojac docs C module`).
@@ -227,7 +231,9 @@ def magnitude(x: i32) -> i32 {
 with entry {
     n = 5;
     print(magnitude(n));
-    qsort(ptr[i32](), 0, 4, lambda (a: ptr[i32], b: ptr[i32]) -> i32 { return a[0] - b[0]; });
+    qsort(
+        ptr[i32](), 0, 4, lambda (a: ptr[i32], b: ptr[i32]) -> i32 { return a[0] - b[0] + i32(n); }
+    );
 }
 ```
 
@@ -235,12 +241,12 @@ with entry {
 |---|---|---|
 | E1053 `expects i32, found int` | An `int` to a Jac function's `i32` parameter: only C's parameters and fields narrow one | Declare the parameter `int`, which narrows where it reaches C, or pass `i32(n)` |
 | E1053 `expects ptr[float], found list[float]` | A list passed as a C array | Copy into `calloc`'d memory, pass the pointer |
-| E1195 | A lambda or bound method as a callback | A named `def` |
-| E1639 | A lambda, a bound method or another signature for a C++ library's function pointer | A `def` of the module, of the pointer's exact signature |
+| E1195 | A lambda that captures a variable of the function around it, or a bound method, as a callback | A named `def`, or a lambda that uses none; pass the value through C's user data |
+| E1639 | A lambda that captures, a bound method or another signature for a C++ library's function pointer | A `def` of the module, or a lambda that captures nothing, of the pointer's exact signature |
 | E5090 `... as a C type` | A list, dict or Jac object in a declaration | Use the C types (`neojac docs C library`) |
 | E1021 `cannot iterate PtrView` | A view in a `for` | `for i in range(len(v))` |
 | E1145 | The header or crate has no such name | Check spelling; for Rust, `pub` and `#[unsafe(no_mangle)]` |
-| E5138 | A Rust item or method Jac cannot bind; the message says why (a type that borrows, a type parameter the call must name, a `&Path` or another reference to a type that is not `Sized`, a type its crate gives no public path) | Use what it returns instead, name the type (`c.first_as[u64]()`), or give it a C signature |
+| E5138 | A Rust item or method Jac cannot bind; the message says why (a type that borrows, a type parameter the call must name, a mutable reference to an unsized struct such as `&mut Path`, a type its crate gives no public path) | Use what it returns instead, name the type (`c.first_as[u64]()`), pass a shared view (`p.as_path()`) to a parameter of type `&Path`, or give it a C signature |
 | E1625 | No instance of a generic Rust function or method for these types | Give an argument of a type the bounds hold for (`u32(3)`, not `"three"`) |
 | E1308 | A task of a foreign call is given what another thread could change, or a Rust value that is not `Send` | Give it numbers, a `str`, `bytes` or a `ptr`; or call it with no `flow`, inside a Jac function |
 | E1637 | An `own` binding takes a Rust value whose drop runs code from a managed local or field | Bind it `own` where it is made (`s: own HashSet[u32] = HashSet[u32].new();`), or keep the binding managed |

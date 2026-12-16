@@ -31,12 +31,33 @@ A class is made by Python, as its `class` statement runs, when it has any of the
 
 - **a base that is a Python name** (`NamedTuple`, `enum.Flag`, a SQLModel or pydantic model), or
   a base that is such a class;
+- **an import in the class body**. Python executes it when the class is created.
+  For example, after `import math as numbers;` the class can define
+  `answer = numbers.isqrt(1764);`. The alias is a class attribute. A function
+  imported with `import from helpers { display }` binds the instance when
+  called through it, just like a method.
+- **a subscripted base in a `class` statement**, such as `typing.Generic[T]` or
+  `Visitor[builtins.int]`. Python evaluates the subscription and resolves the bases.
+  The class retains the original generic argument in `__orig_bases__` when Python
+  replaces a generic alias with its origin.
 - **keywords** after its bases (`class Item(Base, table=True)`);
 - **a decorator that is not a compile-time function of the program**: a Python callable
-  (`@dataclass`, `@functools.total_ordering`), or a function of the program's own
+  (`@dataclass`, `@functools.total_ordering`), a decorator produced by nested calls
+  such as `@factory()()`, or a function of the program's own
   (`@retry_on_failure()`, [below](#a-class-decorated-by-a-function-of-the-program));
 - **an `if` among its members that is not `comptime`**, whose test is known only as the program
   runs, or **a `try` among its members** ([below](#a-class-bodys-try)).
+
+Each base expression keeps its own binding and its position. For example,
+`class Mixed(collections.UserDict, UserDict) {}` takes the first base from
+`collections` and the second from the surrounding scope. The two classes
+can share a name.
+- **an assignment to names in a `class` body**, including a chain such as
+  `first = second = make();`. The class namespace receives the same value under each
+  name, from left to right. The second store needs no lookup of the first name.
+  An assignment can also replace a value in the class namespace. For example,
+  `second = second + [7];` reads the previous value and changes only `second`.
+  A method that retained the earlier value as a default keeps it.
 - **a static field whose value reads a global its module's code makes** (`glob POSIX: any;`
   set in `with entry`, then `static has kinds: any = ["a"] if POSIX else [];`): made where its
   statement stands, after that code has run, as Python would. Natively, the class's statics are
@@ -46,10 +67,13 @@ A class is made by Python, as its `class` statement runs, when it has any of the
 Such a class is Python's, from its body:
 
 - **Its `has` fields are the class body's annotated names**, with their values, evaluated once as
-  the class is made, and its annotations as written (`any` is `typing.Any`).
+  the class is made, and its annotations as written (`any` is `typing.Any`). A subclass can
+  annotate a name without giving it a value. Its inherited constructor need not set that name.
 - **Its static fields are the body's plain assignments**, and its keywords are the class
   statement's.
-- **Its methods are as written.** Jac generates no constructor, `__eq__`, `__hash__` or
+- **Its methods are as written.** An override of a method on a Python base keeps its own
+  signature and annotations. Python binds arguments to the method selected at run time.
+  Jac generates no constructor, `__eq__`, `__hash__` or
   `__repr__` for it: its base's or its decorator's machinery reads the fields. Its `init` is
   Python's `__init__`, its constructor, and `super.init(...)` calls the base's `__init__`: a
   class Python makes is constructed as Python constructs it.
@@ -58,7 +82,13 @@ Such a class is Python's, from its body:
 - **Its comparisons, arithmetic and attributes are Python's.** A call of the class, and a member
   it does not declare (one its base gives it), are dynamic to the checker; an operator no Jac
   method of the class defines is too (`total_ordering`'s `>=`). An instance takes any attribute:
-  `self.pid = pid` in an `__init__` adds one.
+  `self.pid = pid` in an `__init__` adds one. Python looks up inherited item and
+  membership operations too. A subclass of `dict` can use `key in self`,
+  `self[key] += 1` and `del self[key]`. A subclass of `list` can read, assign
+  and delete slices in the same way.
+- **Python calls its copy hooks.** The `copy` module passes the memo dictionary to
+  `__deepcopy__`. Both `__copy__` and `__deepcopy__` can return `any`, including an instance
+  constructed with `type(self)` at run time.
 
 <!-- example: not checked: runs in a cpython space -->
 ```jac
@@ -217,6 +247,12 @@ names, as a Python class body reads them: `static has big: int = small + 1;` aft
 `static has small: int = 1;` reads the class's `small` ahead of any global of that name.
 Natively a class's statics are not names in its body (W2001).
 
+A class body can remove temporary names after using them. For example, after
+`static has small: int = 1;` and `static has big: int = small + 1;`, the statement
+`del small;` leaves `big` equal to 2 and removes `small` from the class namespace.
+CPython executes the deletion where it appears. A later bare read can see a global of
+the same name. Separate multiple names with commas.
+
 ### A class body's `try`
 
 ```ebnf
@@ -254,6 +290,39 @@ with entry {
 
 ```text
 4 env False True
+```
+
+### A class inside a class
+
+In a cpython space a `class` can declare another `class`. Python builds the inner class when
+it reaches the declaration. The next member can use it by name, including as a base. Outside the
+body, qualify it with the enclosing class. The module gains no name for the inner class.
+
+<!-- example: not checked: runs in a cpython space -->
+```jac
+import builtins;
+import enum;
+
+class Props(builtins.object) {
+    class Option(`enum.Enum) {
+        static has YES: any = "yes";
+        static has NO: any = "no";
+    }
+
+    static has default_option: any = Option.YES;
+
+    def picked -> any {
+        return Props.Option.YES;
+    }
+}
+
+with entry {
+    print(Props.Option.YES, Props.Option.__qualname__, Props().picked(), Props.default_option);
+}
+```
+
+```output
+Option.YES Props.Option Option.YES Option.YES
 ```
 
 ### A class in a code body
@@ -315,7 +384,14 @@ with entry {
 21
 ```
 
-On a JavaScript host, which makes a class in a code body too, such a class is refused (E5177).
+Its bases and its attributes' values are evaluated where the statement runs, as Python evaluates
+them, so they may read the body's names too: a base an import in the function gives
+(`import ctypes;` then `class iovec(ctypes.Structure) { ... }`), or an attribute made from a local
+(`static has wide: any = width;`). A base that names a class of the program is that class.
+
+On a JavaScript host the base may also be a local value of type `any`. Each evaluation of
+the statement uses the current value of the base. A method or field that captures a local
+of the enclosing body is refused (E5177).
 
 ### In a space of another host
 
@@ -376,7 +452,23 @@ with entry {
 A `static def` is Python's `staticmethod` and a `class def` its `classmethod`, made one after
 its decorators run. Where Python would apply the wrapper among other decorators, the method names
 it in its place: `@builtins.staticmethod` on a `static def`, `@builtins.classmethod` on a
-`class def`. On any other method it is E2241.
+`class def`. A function marked `@python_function` can also take an explicit
+`@builtins.classmethod`. Other mismatches give E2241.
+
+A plain Python function in a class can have no positional parameters at all.
+With `import from jaclang.comptime { python_function }`, put `@python_function`
+on a `static def` in a class Python makes. It leaves the function itself in the
+class dictionary. Reading it through the class returns the function. Reading it
+through an instance binds that instance, so a call with no argument passes one
+argument. A variadic function can accept it. A zero-argument function raises
+`TypeError` on such a call, just as in Python.
+
+The same declaration keeps an explicit receiver in the function signature.
+For example, Python's `def read(obj, self)` uses `obj` for the instance and
+accepts `self` as a separate keyword. In a class method like
+`def read(meta, cls)`, `@builtins.classmethod` binds `meta` to the class.
+The caller still supplies `cls`. Both names remain visible on the underlying
+function when inspected with `inspect.signature`.
 
 ## Annotations
 
@@ -388,6 +480,9 @@ fields) finds what the source said:
 - `Annotated[T, ...]` is carried with its metadata, and to the checker it is `T`;
 - a `type` alias over Python names is its value: `type SessionDep = Annotated[Session,
   Depends(get_db)];`;
+- a Python generic class or a global that holds a generic alias can take arguments in
+  an annotation. For example, `typing.get_type_hints` sees the argument in `Entry[int]`
+  and the result of applying `Entries[int]` when `Entries` holds `list[T]`.
 - a sized number (`i64`, `f32`) is `int` or `float`, and `any` inside a type (`list[any]`) is
   `typing.Any`;
 - a parameter written with no annotation, `def f(a, b: int)`, has none: `check` reads it as `any`,
@@ -421,6 +516,14 @@ abab 9
 
 A Python name used as a type (`EmailStr`, `uuid.UUID`, `Literal["a", "b"]`) is `any` to the
 checker, on every host.
+
+In a cpython space, `import from jaclang.comptime { PythonAnnotation }` lets a signature
+carry a Python class or type parameter as metadata. For example, the return annotation
+`-> PythonAnnotation[Record]` gives Python the class `Record`. The function can return any
+value. The checker still resolves the name `Record`. The wrapper itself has no runtime
+representation. This lets `neojac port` preserve a Python abstract method whose body
+falls through and a generic decorator that writes an attribute on the function it receives.
+An ordinary Jac return type such as `-> Record` keeps its usual static checks.
 
 **An annotation may name a variable of the module, and may be a string**, as Python's may. A
 `glob` named where a type stands (`Annotated[Kind, "which"]`, where module code binds
@@ -456,14 +559,11 @@ with entry {
 
 ### A default made once
 
-A parameter's default is made each time a call leaves the parameter out, on every host, so a
-default that reads a global reads its value at the call. In a cpython space a module-level def's
-default that reads a global bound once is instead Python's own default value, made when the def is
-made, so `inspect.signature` and `__defaults__` show it and a library that reads the signature
-(typer, click) passes it. A global is bound once where it is given a value at its declaration and
-never again, or declared with none and stored once, by a top-level statement of a `with entry`
-block of the def's own file above the def; no write of it anywhere in the program (an attribute
-write of its name included) and no `del`. Any other default is made at each call, as natively.
+A default written with `=` reads its value each time a call leaves the parameter out.
+Use [`:=`](../language/functions.md#retaining-a-default) to evaluate the default when the
+definition runs. Python keeps that object in the function's defaults, so tools such as
+`inspect.signature` see it. A method of a class made by Python can use names already bound in
+the class body. A function defined in a loop gets a separate set of defaults each time.
 
 <!-- example: not checked: runs in a cpython space -->
 ```jac
@@ -475,7 +575,7 @@ with entry {
     SHELF_DEFAULT = [1];
 }
 
-def shelved(where: any = SHELF_DEFAULT) -> any {
+def shelved(where: any := SHELF_DEFAULT) -> any {
     return where;
 }
 
@@ -488,15 +588,15 @@ with entry {
 (where=[1]) True
 ```
 
-Within the program nothing changes: the global holds that one value whenever a call reads it.
-**The one difference** is for a Python file of the space that rebinds the module's attribute
-after the def is made (`used.SHELF_DEFAULT = [2]`): the def's default is still the value it was
-made with, `[1]`, as Python's own default would be, where a per-call default would read `[2]`.
+If the module later sets `SHELF_DEFAULT = [2]`, `shelved()` still returns the original list.
+With `where: any = SHELF_DEFAULT`, it would return the new list.
 
 `import from __future__ { annotations }` is Python's own future statement in a cpython space:
 Python postpones the module's annotations, keeping each as its text, so a raw `__annotations__`
 read gives strings and `typing.get_type_hints` gives the objects. It governs the whole module, its
-classes too, and `neojac fmt --fix` keeps it there. In a program of any other host it does
+classes too, and `neojac fmt --fix` keeps it there. It also binds Python's feature object to
+`annotations`, or to the name given by `as`. A second module can import that name.
+In a program of any other host it does
 nothing, and is W3009.
 
 In such a module every annotation is the text written, a nested def's and an annotated local's
@@ -556,12 +656,53 @@ with entry {
 Where a point is placed.
 ```
 
+## Lazy imports
+
+In a cpython space, a module can ask Python to defer an import until a name is used.
+
+```jac
+lazy import colorsys as palette;
+lazy import from fractions { Fraction as ratio }
+```
+
+The choice belongs to the import. Another name from the same module can be imported
+eagerly. Python resolves the binding on first use and reports any import error there.
+A wildcard import needs the names immediately and cannot be lazy.
+
 ## An import in a code body
 
 An `import` in a function loads its module where it runs, as on every host
 ([Modules](../language/modules.md#an-import-in-a-code-body)). In a cpython space it may also name
 a Python module, which Python loads there; its names are `any` to the checker. What Python cannot
 load as it runs, a path or an `include`, is E5173.
+
+A project module imported only inside a function is absent from `sys.modules` until
+the import runs. This holds for a space with an entry and for a wheel. The import
+binds its name in the function, so a local alias can shadow a module global or
+replace a parameter without changing the module's attributes.
+
+In a `with entry` block, `import from _bisect { * }` runs in the module namespace. For
+example, a package can put it inside a `try` after defining its own functions. If loading
+the extension succeeds, Python replaces those bindings with the extension's exports.
+If the extension is absent, the package can catch `ImportError` and keep its own functions.
+The checker still requires declarations for names used by the program.
+
+Project wildcard imports follow the same rules. For example, `import from .stock { * }`
+uses the actual value of `stock.__all__` at that point, including any changes made during
+initialization. A wire such as `shop.stock ++> shop { * }` records the dependency while
+the statement in the module performs the import. The module can also export these names.
+
+A CPython module that populates its namespace at run time can declare `glob *;`.
+A caller can import a name that the checker cannot see in advance. Its type is `any`
+and Python raises an exception if the requested name is absent. A module wildcard
+import also opens the module's exports. Explicit declarations keep their types.
+The declaration creates no values and introduces no local names.
+
+The wildcard must stand alone. Using it inside a function, or in a module with
+entry-local variables, is E5090. Use `glob` for bindings that belong to the module.
+In a CPython space, a handler in module code can bind a declared global. With
+`glob caught: any;`, the name in `except ValueError as caught` is visible to
+other functions while the handler runs. Python clears it when the handler exits.
 
 <!-- example: not checked: runs in a cpython space -->
 ```jac
@@ -800,6 +941,19 @@ and a module that finds its files beside itself (`os.path.dirname(__file__)`) fi
   (`raise HTTPException(status_code=404)`) is raised as it is, and an object that is no exception
   raises Python's `TypeError`.
 
+## Template strings
+
+In a cpython space, `import jaclang.templates as forms;` gives you CPython's
+`Template` and `Interpolation` types. For example, the Python template
+`t"Total {amount!r:>4}"` becomes
+`forms.Template("Total ", forms.Interpolation(amount, "amount", "r", ">4"))`.
+The interpolation keeps the value and the Python spelling of the expression separately.
+A consumer decides how to format the value.
+
+When you build a wheel, neojac includes the Jac runtime modules your code imports.
+Their Python names are private to the distribution. Import them by their Jac names
+in the source.
+
 ## Other forms Python reads as it runs
 
 - **`super()` in a `class def` of a class Python makes** is Python's: it reaches the base's
@@ -827,5 +981,5 @@ and a module that finds its files beside itself (`os.path.dirname(__file__)`) fi
 | E5175 | Outside a cpython space: an `if` among a class's members that is not `comptime` |
 | E5220 | Outside a cpython space: a `try` among a class's members |
 | E5176 | Outside a cpython space: a class in a code body |
-| E5177 | On a JavaScript host: a class in a code body that reads a name of that body |
+| E5177 | On a JavaScript host a method or field of a local class captures a name of the enclosing body |
 | E0077 | A member declared in two arms of a class body's `if` or `try`, but a static of one annotation |

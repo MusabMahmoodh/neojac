@@ -10,7 +10,10 @@ passes to `__getitem__`.
 
 ## tuple
 
-A tuple's type lists its items' types: `(1, "a", 2.5)` is a `tuple[int, str, float]`.
+A tuple's type lists its items' types: `(1, "a", 2.5)` is a `tuple[int, str, float]`. A
+`tuple[int, ...]` is a tuple of ints of any length, which has the same operators and methods; each
+of its items is an `int`, and an index is not checked against a length at compile time, so one
+out of range raises `IndexError`.
 
 | Expression | Result |
 |---|---|
@@ -53,8 +56,8 @@ Where it differs from Python:
 
 - **An index that is out of range is a compile error** when it is a literal (E1174), since the
   tuple's length is part of its type. Assigning to an item is E1191.
-- **Unpacking must match the length** (E1020), and a starred target (`(a, *rest) = t`) is not
-  supported (E0130).
+- **Unpacking checks the length at compile time** (E1020). With one starred target,
+  `(first, *rest) = t;` requires at least one item and gives `rest` a new list.
 - **`tuple()` with no argument is refused**: write `()`.
 
 ## range

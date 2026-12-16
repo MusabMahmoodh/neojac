@@ -175,7 +175,8 @@ CodecError: .item: expected an int, got 'x'
 
 A generic class's type parameter may have a default, `= T` after it, as Python's PEP 696 has: a
 use of the class that gives fewer arguments takes the defaults of the rest. `Tagged[int]` is
-`Tagged[int, str]`.
+`Tagged[int, str]`. A default may name the parameters before it, and is then the type made with
+the arguments given for them: `Keyed[str, int]` is `Keyed[str, int, list[str]]`.
 
 ```jac
 obj Tagged[T, L = str] {
@@ -183,19 +184,29 @@ obj Tagged[T, L = str] {
         label: L;
 }
 
+obj Keyed[K, V, Order = list[K]] {
+    has seen: Order,
+        values: dict[K, V] = {};
+}
+
 with entry {
     a: Tagged[int] = Tagged[int](value=1, label="one");
     b = Tagged[int, int](value=2, label=2);
     print(a.label, b.label + 1);
+    k = Keyed[str, int](seen=["b", "a"]);
+    k.seen.append("c");
+    print(k.seen, Keyed[str, int, set[str]](seen={"x"}).seen);
 }
 ```
 
 ```output
 one 3
+['b', 'a', 'c'] {'x'}
 ```
 
-- **A default is resolved where the class is declared**, in its module, and is a type of its
-  own: one that names another type parameter is E1254.
+- **A default is resolved where the class is declared**, in its module, with the parameters
+  before it standing for the arguments a use gives them. One that names itself or a parameter
+  after it is E1254.
 - **The parameters with defaults come last**: one without a default after one with a default
   is E1255.
 
@@ -349,7 +360,7 @@ Tally(total=1.6) Tally [1, 3]
 | E1560 | `isinstance(x, Box[int])`: a generic class given type arguments |
 | E1164 | A generic class given the wrong number of type arguments |
 | E1478 | A class given to a body that makes a `T` from a number |
-| E1254 | A type parameter's default names another type parameter |
+| E1254 | A type parameter's default names itself or a type parameter after it |
 | E1255 | A type parameter without a default follows one with a default |
 | E5090 | An override of a generic base's method taking or giving `T`, in a class giving `T` a type |
 

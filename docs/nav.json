@@ -924,7 +924,7 @@
               "page": "reference/diagnostics/e00-2.md"
             },
             {
-              "title": "E0100 to E0117: tokens, compile-time values and archwire blocks",
+              "title": "E0100 to E0119: tokens, compile-time values, archwire blocks and named jumps",
               "page": "reference/diagnostics/e01-1.md"
             },
             {
@@ -944,11 +944,11 @@
               "page": "reference/diagnostics/e11-1.md"
             },
             {
-              "title": "E1150 to E1170: C data and type expressions",
+              "title": "E1150 to E1171: C data and type expressions",
               "page": "reference/diagnostics/e11-2.md"
             },
             {
-              "title": "E1173 to E1199: expressions, edge references and assignment",
+              "title": "E1172 to E1199: expressions, edge references and assignment",
               "page": "reference/diagnostics/e11-3.md"
             },
             {
@@ -964,7 +964,7 @@
               "page": "reference/diagnostics/e12-3.md"
             },
             {
-              "title": "E1263-E1289: archwire rules, reports, coroutines, interfaces, npm trees and phone apps",
+              "title": "E1263-E1293: archwire rules, reports, coroutines, interfaces, apps, Rust and sums",
               "page": "reference/diagnostics/e12-4.md"
             },
             {
@@ -972,7 +972,7 @@
               "page": "reference/diagnostics/e13-1.md"
             },
             {
-              "title": "E1313-E1332: parallel loops, views and borrowed places",
+              "title": "E1313-E1336: parallel loops, views, borrowed places and C++ lifetimes",
               "page": "reference/diagnostics/e13-2.md"
             },
             {
@@ -1000,7 +1000,7 @@
               "page": "reference/diagnostics/e15-2.md"
             },
             {
-              "title": "E1615 to E1645: type parameter packs, wide text, C++ and Rust templates, C++ comparisons, C++ constructors, C++ function pointers, objects lent to C, sizeof, managed places, objects found by a field, statics written through a subclass, C++ templates deduced from a function, several C++ functions written as one name, @reads functions that change something, and what markup cannot hold",
+              "title": "E1615 to E1653: type parameter packs, wide text, C++ and Rust templates, C++ comparisons, C++ constructors, C++ function pointers, objects lent to C, sizeof, managed places, objects found by a field, statics written through a subclass, C++ templates deduced from a function, several C++ functions written as one name, @reads functions that change something, what markup cannot hold, C's variadic arguments read as what `...` does not carry, arrays of no length where none may be, C arrays declared lists, function parameters given no function's name, @jac/mobui without react-native, const[T] outside a C++ template instance's argument list, and a C name of a C++ number type outside one",
               "page": "reference/diagnostics/e16.md"
             },
             {
@@ -1036,7 +1036,7 @@
               "page": "reference/diagnostics/e22-4.md"
             },
             {
-              "title": "E2373 to E2381: what a box says it is for, a box with no name, a rule between modules, and the shape of the layers",
+              "title": "E2373 to E2391: project structure, thread-local globals, definitions, startup and private names",
               "page": "reference/diagnostics/e23.md"
             },
             {
@@ -1056,7 +1056,7 @@
               "page": "reference/diagnostics/e51.md"
             },
             {
-              "title": "E5173 to E5277: what a host makes, JSX, C calling Jac, a package that is no program, Rust and C++ instances, a class body's try, a surrogate pair, an extension's links and entries, a space with no bundler, React's names under the dom form, what an assembler does not take, what a bare program's C needs, a module a platform has not",
+              "title": "E5173 to E5281: host restrictions, runtime modules and crossing language boundaries",
               "page": "reference/diagnostics/e51-2.md"
             },
             {
@@ -1068,7 +1068,7 @@
               "page": "reference/diagnostics/w30-1.md"
             },
             {
-              "title": "W3021 to W3056: lint rules and probable mistakes",
+              "title": "W3021 to W3057: lint rules and probable mistakes",
               "page": "reference/diagnostics/w30-2.md"
             },
             {

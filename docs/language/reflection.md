@@ -207,7 +207,7 @@ Author Guest | Post
 
 | Function | Gives |
 |---|---|
-| `fields(T)` | A class's or struct's fields in declaration order, a base's first: records with `name`, `type`, `has_default`, `doc` and `postinit` (whether the class sets the field in `postinit`, so that no constructor takes it) |
+| `fields(T)` | A class's or struct's fields in declaration order, a base's first: records with `name`, `type`, `has_default`, `doc` and `` `postinit `` (whether the class sets the field in `postinit`, so that no constructor takes it), read behind its backtick, `` f.`postinit ``, since after a dot the word names the post-initializer |
 | `params(f)` | A function's parameters: records with `name`, `type`, `has_default` and `doc`. `f` is a function, or a method named by its class (`params(Greeter.greet)`), whose `self` is not among them |
 | `returns(f)` | The type a function is declared to return (an `async` function's, the type its call gives when awaited). `f` is as for `params`. `@restspec` serves a function that returns `Markup` as HTML by it |
 | `kind(T)` | What a type is: a member of the enum `Kind` |
@@ -223,6 +223,7 @@ Author Guest | Post
 | `noted(name)` | The functions a decorator marked with `note(f, name, value)` under that name, in the order the program declares them ([Decorators](decorators.md#writing-your-own)): records with `decl` (the function, as `params()` takes it), `value` (what the decorator gave), `name` and `module`. It is answered once every decorator has run, and not while one runs: in a decorator's own code it is E0108. It is how stdjac finds the functions its `@job` marks |
 | `holds(T, U)` | Whether a value of `T` may hold a value of `U`: `T` is `U`, or one of `T`'s fields, items, keys, values or members may hold one, or a class that derives from `T` may. What a walk over a value's parts is written with, so that it is no code for a type that holds nothing it looks for |
 | `target()` | What the build targets: its `os`, `arch` and `device`; see [Compile-time values](compile-time-values.md) |
+| `define(name)` | A value of the build: what the table of the C module that lists the module gives the define `name` for the target, a `str`, an `int` or `True`; see [Compile-time values](compile-time-values.md#define) |
 
 `Kind`'s members are `INT`, `FLOAT`, `STR`, `BOOL`, `BYTES`, `NONE`, `ANY`,
 `LIST`, `DICT`, `SET`, `TUPLE`, `UNION`, `ENUM`, `OBJ`, `NODE`, `EDGE`,

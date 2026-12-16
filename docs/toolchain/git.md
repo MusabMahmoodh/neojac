@@ -45,7 +45,8 @@ neojac create shelf
   `.jac/` there. It says so in what it wrote: `wrote jac.toml, archwire.jac, .gitignore, .git`.
 - **A project in no repository is warned of it.** Every command that loads the project reports
   [W2083](../reference/diagnostics/w00-w20.md#w2083) at `jac.toml`, and goes on: the warning fails
-  nothing. `neojac git init` at the project's root ends it.
+  nothing. `neojac git init` at the project's root ends it. Fixture projects and the runtime
+  that neojac carries are exempt.
 - **`.jac/` is ignored.** It holds what neojac makes (build records, what of the store a build holds, a virtual environment), and
   none of it is the project's source. `.gitignore` says `.jac/`.
 

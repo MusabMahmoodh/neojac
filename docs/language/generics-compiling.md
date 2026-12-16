@@ -42,12 +42,55 @@ by an interface.
 
 ## Reflecting on a type parameter
 
+A class pattern can use the type a call gives. In `case T(x):`, `x` binds
+the first field of that class. In `case T.Found(value):`, `Found` names a
+variant of that sum, including a Rust enum imported as a sum. The compiler
+checks the variant and its fields separately for each specialization.
+
 A body may use a type parameter as a value: `T(x)` makes a `T`, `T.BYTES`
 reads a [compile-time member](interfaces.md), `fields(T)` takes it apart
-(see [Reflection](reflection.md)), `T is None` tests it, and `f[T](...)`
-passes it on. For an [array or a vector](../accel/vectors.md) type, `T(x)`
-puts `x` in every element. Such a body is copied for each type, and checked
-in each copy.
+(see [Reflection](reflection.md)), `T is None` tests it, `isinstance(x, T)`
+asks whether `x` is a `T`, `issubclass(T, C)` whether `T` is the class `C`
+or derives from it, and `f[T](...)` passes it on. For an [array or a
+vector](../accel/vectors.md) type, `T(x)` puts `x` in every element. Such a
+body is copied for each type, and checked in each copy: in each,
+`isinstance(x, T)` is `isinstance(x, <that type>)`, refused there (E1179)
+where that type is one `isinstance` does not take, such as an enum or
+`list[int]` (a copy cannot tell `list` from `list[any]`, and takes both as
+`list`), and `issubclass(T, C)` is a compile-time `bool`, the same answer
+`issubclass` gives at run time, so a `comptime if` on it compiles only the
+branch its copy picks, and that branch may use what only its `T` has. A
+type that conforms to `C` by an `impl` alone is not a subclass of it:
+
+```jac
+obj Keyed {
+    static def key -> str abst;
+}
+
+obj Named(Keyed) {
+    static def key -> str {
+        return "named";
+    }
+}
+
+obj Plain {}
+
+def key_of[T](x: any) -> str {
+    comptime if issubclass(T, Keyed) {
+        return T.key();
+    } else {
+        return f"plain {isinstance(x, T)}";
+    }
+}
+
+with entry {
+    print(key_of[Named](1), key_of[Plain](Plain()), key_of[str](2));
+}
+```
+
+```output
+named plain True plain False
+```
 
 ```jac
 def conv[T: Number](x: float) -> T {

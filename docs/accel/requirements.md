@@ -46,7 +46,7 @@ makes need.
 | launching kernels | `kernel(f)` |
 | the native runtime's intrinsics | the runtime's own builtins (`__sdiv`, the steps of a walk, ...) |
 | the native runtime's own definitions | a function, class or global of the native runtime that a host's own runtime does not give |
-| native memory | pointers, `pin`, `addressof`, the raw memory intrinsics |
+| native memory | pointers, `pin`, `addressof`, `disown`, `adopt`, the raw memory intrinsics |
 | bit intrinsics | `popcount`, `clz`, `ctz`, `bswap`, `bitrev`, `rotl`, `rotr` |
 | a float's bits | `__float_bits` and the other float bit intrinsics |
 | values held in place | an `f32`, `f16`, `bf16` or a small float format, a vector, and an array or a struct of them |

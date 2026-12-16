@@ -221,6 +221,12 @@ An `entry` decides what the program does when it starts:
 
 - **A native, node or cpython space with an `entry`** makes its app a program that runs: the
   entry module's `with entry` block is its main code, and the program ends when that code does.
+  A cpython space can also start in a Python file. For example, `entry shop.use;` runs
+  `shop/use.py` as `__main__` with the package context and arguments of `python -m shop.use`.
+  This works when the entire space is Python and when some modules have moved to Jac.
+  A named wire such as `include shop.pong ++> shop.typed { pong }` lets `shop/typed.jac`
+  re-export `pong` while `shop/pong.py` stays in Python. Name the items explicitly because
+  a whole-module include cannot determine every name Python may define at run time.
   A native or cpython one serves when that code calls `serve()`, and a native one shows its page
   in a window when it calls `show()` ([An app's program](hosts.md#an-apps-program)).
 - **An app whose spaces have no `entry`** has the entry its declaration implies: it serves, its

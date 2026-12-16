@@ -186,7 +186,7 @@ def lend {
 | E1401 | A heap parameter with no state (contract) | `&T`, `&mut T`, `own T` or `imm T` |
 | E1404 | `any` or a union parameter (contract) | One concrete type |
 | E1405 | A closure captures a heap value (contract) | Pass it as an argument |
-| E1406 | A heap global under `nogc`; a borrowed value appended to an owning container | Move the data into a function; append a fresh or moved value |
+| E1406 | A heap global under `nogc`; a borrowed local or `imm` value appended to an owning container (a `&` parameter is E1306) | Move the data into a function; append a fresh or moved value |
 | E1403 | A heap value passed to a module not held to the contract | `managed(x)` (under `managed`/`rc` only) |
 | E1407 | The entry block leaves an exception unhandled (contract) | `try`/`except` around the call |
 

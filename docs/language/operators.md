@@ -59,7 +59,9 @@ logical_and ::= logical_not ("and" logical_not)*
 
 logical_not ::= "not" logical_not | compare
 
-compare ::= cast (("==" | "!=" | "<" | ">" | "<=" | ">=" | "in" | "is" | "not in" | "is not") cast)*
+compare ::=
+    PRIVATE_NAME "in" cast
+    | cast (("==" | "!=" | "<" | ">" | "<=" | ">=" | "in" | "is" | "not in" | "is not") cast)*
 
 bitwise_or ::= bitwise_xor ("|" bitwise_xor)*
 
@@ -85,13 +87,14 @@ pipe_call ::= ("|>" | ":>") atomic_chain | atomic_chain
 
 atomic_chain ::= atom ("?" (("<." | "." | ".>")? attr_name | index_slice) | ("<." | "." | ".>") attr_name | "(" ("=" (kw_arg ("," kw_arg)* ","?)? | call_args) ")" | "[" filter_body | index_slice)*
 
-attr_name ::= NAME | KEYWORD
+attr_name ::= PRIVATE_NAME | KWESC_NAME | NAME | KEYWORD
 
 atom ::=
     graph_expr
     | INT
     | FLOAT
     | multistring
+    | do_block
     | NAME
     | "None"
     | KEYWORD
@@ -205,11 +208,14 @@ ValueError: negative shift count
 ## Comparisons
 
 `==` and `!=` compare values; `<`, `>`, `<=` and `>=` order them; `in` and `not in` test
-membership; `is` and `is not` test whether two operands are the same object. Every comparison gives
-a `bool`.
+membership; `is` and `is not` test whether two operands are the same object. Comparisons usually give a `bool`.
+In a CPython space, the six equality and ordering operators can return a Python object.
+For example, when `a.__lt__(b)` returns a list, `result = a < b;` keeps that list.
+A condition such as `if a < b` tests its truth. Membership and identity always give a `bool`.
 
 - **Comparisons chain.** `a < b < c` means `a < b and b < c`, with `b` evaluated once. Evaluation
-  stops at the first comparison that is false.
+  stops at the first comparison that is false. A CPython chain keeps that result, or the
+  result of the last comparison if it reaches the end.
 - **Both sides must be comparable.** Comparing a `str` with an `int`, or a list with an `int`, is a
   compile error (E1110), not `False`. An `int` compares with a `float` (`1 == 1.0`).
 - **Sequences compare item by item:** `[1, 2] < [1, 3]`, `(1, "a") < (1, "b")`, and strings by

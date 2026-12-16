@@ -17,7 +17,7 @@ are those of Python; see `neojac docs builtin exceptions`.
 ```ebnf
 try_stmt ::= "try" block ("awaiting" block)? except_clause* else_stmt? ("finally" block)?
 
-except_clause ::= "except" expression ("as" NAME)? block
+except_clause ::= "except" "*"? expression ("as" NAME)? block
 ```
 
 1. The `try` block runs.
@@ -30,6 +30,22 @@ except_clause ::= "except" expression ("as" NAME)? block
 4. The `finally` block runs last, whatever happened: after a handled exception, while an unhandled
    one unwinds, and when a `return`, `break` or `continue` leaves the `try`, `except` or `else`
    block.
+
+In a JavaScript space, `except any as value` catches the original value JavaScript threw.
+It may be an object, a number, `null` or `undefined`. A sole `except any` clause does no
+conversion, even when the handler ignores the value. A preceding typed clause still tests the
+Jac exception. If it misses, `except any` receives the original value. A bare `raise` inside
+that handler throws the same value again.
+
+```jac
+with entry {
+    try {
+        raise 42 as any;
+    } except any as value {
+        print(value);  # 42
+    }
+}
+```
 
 ```jac
 def run(k: int) -> str {
@@ -129,6 +145,31 @@ finally runs
 - **The class is checked**: one that is not an exception class is an error (E1206).
 - `try ... awaiting { ... }`, which the grammar takes, is refused today (E5090).
 
+### Exception groups in a cpython space
+
+Use `except*` to handle the members of an exception group by type. CPython
+passes each matching subgroup to its handler, keeping the nesting of the
+original group. More than one handler can run. After the last handler,
+CPython combines unhandled members with exceptions raised by the handlers
+and propagates them.
+
+<!-- example: cpython -->
+```jac
+def process(work: Callable) {
+    try {
+        work();
+    } except* ValueError as invalid {
+        print(invalid.exceptions);
+    } except* TypeError as wrong_type {
+        print(wrong_type.exceptions);
+    }
+}
+```
+
+Use either `except` or `except*` throughout one `try`. A `return`, `break` or
+`continue` cannot leave an `except*` handler. A loop inside it can still
+break or continue.
+
 ## `raise`
 
 ```ebnf
@@ -138,9 +179,13 @@ raise_stmt ::= "raise" expression? ("from" expression)? ";"
 | Form | Meaning |
 |---|---|
 | `raise ValueError("msg");` | Raise an exception object. A class must be called: `raise ValueError;` is an error (E1090). |
-| `raise;` | In an `except` clause, raise again the exception that clause is handling, even after a `try` inside the clause has handled another (E2125 outside a clause) |
+| `raise;` | In an `except` clause, raise again the exception that clause is handling, even after a `try` inside the clause has handled another (E2125 outside a clause except in a cpython space) |
 | `raise E("new") from e;` | Raise `E("new")`, recording `e` as its `__cause__` |
 | `raise E("new") from None;` | Raise it with no cause |
+
+In a cpython space, `raise;` uses the exception Python is handling when the statement
+runs. A helper called from an `except` clause can re-raise that same exception. Calling
+the helper with no active exception raises `RuntimeError`.
 
 ```jac
 def again -> str {
@@ -392,7 +437,7 @@ program with status `n` and prints nothing.
 | E1206 | `except` naming something that is not an exception class |
 | E1161 | `from` with something that is neither an exception nor `None` |
 | E0150 | `raise from e;` with nothing to raise |
-| E2125 | A bare `raise;` outside an `except` clause |
+| E2125 | A bare `raise;` outside an `except` clause on a host other than cpython |
 | E1453 | `except ... as name` where `name` is already a local |
 | E5090 | `try ... awaiting` |
 

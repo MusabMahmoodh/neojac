@@ -1,6 +1,6 @@
 ---
-description: ptr[T], a pointer into C memory - indexing, arithmetic, bounds-checked views, pin and Pinned for addresses C keeps, hold, held, held_at and release for Jac objects C keeps, addressof, and load, store and vector for packed, aligned, volatile and streaming accesses.
-keywords: ptr, ptr[T], pointer, null pointer, is_null, PtrView, pin, Pinned, hold, held, held_at, user data, addressof, C plain data, native memory, volatile, nontemporal, unaligned access
+description: ptr[T], a pointer into C memory - indexing, arithmetic, bounds-checked views, pin and Pinned for addresses C keeps, hold, held, held_at and release for Jac objects and callables C keeps, addressof, disown and adopt for who ends an object of a C++ class, and load, store and vector for packed, aligned, volatile and streaming accesses.
+keywords: ptr, ptr[T], pointer, null pointer, is_null, PtrView, pin, Pinned, hold, held, held_at, user data, callback C keeps, addressof, disown, adopt, delete this, C plain data, native memory, volatile, nontemporal, unaligned access
 ---
 # Pointers and native memory
 
@@ -41,15 +41,22 @@ False True True
 ## What a pointer does
 
 `T`, the item, is C plain data: a number of any sized type, a `bool`, another pointer, a C
-record, a plain [struct](../language/structs.md) (one holding no reference), or a C function
-pointer, `Callable[[P], R] | None` of a signature C has
-([A pointer to a function pointer](c-libraries.md#a-pointer-to-a-function-pointer)). A pointer to
-anything else is refused where it is indexed (E1152).
+record, a plain [struct](../language/structs.md) (one holding no reference), an `array` of
+those (C's pointer to an array, `int (*p)[2]`, is `ptr[array[i32, 2]]`: `p[i]` is the array at
+the `i`th place, where it is, `p[i][j]` an item of it, and `p + 1` steps by an array's size), or
+a C function pointer, `Callable[[P], R] | None` of a signature C has
+([A pointer to a function pointer](c-libraries.md#a-pointer-to-a-function-pointer)), or a list of
+C's variadic arguments, `ptr[VaList]`, C's `va_list *`
+([Functions of C's variadic arguments](c-libraries.md#functions-of-cs-variadic-arguments)). A
+pointer to anything else is refused where it is indexed (E1152).
 
 | Expression | Meaning |
 |---|---|
 | `ptr[T](x)` | `x` as a `ptr[T]`: `x` is an `int` address, another pointer (a cast), or a `str` (the address of its UTF-8 bytes, for as long as the program holds the str) |
 | `ptr[T]()`, `ptr()` | The null pointer, as a value. An argument to a C function's pointer parameter is written `None` |
+| `ptr(o)` | The address of the C++ object `o`, a value of a [C++ module's](c-modules.md) class, as C++ converts a `T *` to `void *`; null where `o` is `None`. Of an owner it is a loan of the object, as [a pointer into it](c-modules.md#a-pointer-into-an-object) is |
+| `with hold(x) { ... }` | On a native target, register the local `x` for the block. Jac releases this reference on every exit, including a return or an exception. This form also accepts a [view](../language/ownership-borrows.md#views) for a synchronous callback |
+| `held[T](p)` of a [C++ module's](c-modules.md) class `T` and a pointer | The handle of the `T` at the address `p`, as C++'s `static_cast<T *>` of a `void *` is, unchecked; `None` where `p` is null, so its type is `T \| None` |
 | `p[i]` | The `T` at `p + i`. `i` may be negative. Unchecked |
 | `p[i] = v`, `p[i] += v` | Writes the `T` at `p + i`. The index is evaluated once |
 | `p + n`, `p - n` | The pointer `n` items on: the address moves by `n` times the size of `T` |
@@ -63,6 +70,13 @@ anything else is refused where it is indexed (E1152).
 
 A value of type `ptr[T]` fits where a bare `ptr` is wanted. A bare `ptr` has no item type, so it
 is not indexed or viewed (E1040, E1191, E1199): cast it first, `ptr[u8](p)`.
+
+A cast to `ptr[i8]`, `ptr[u8]` or `ptr` accepts a union of `str`, `bytes`, `bytearray` and
+byte pointers. For example, given `s: str | bytes | bytearray | ptr[i8] | None`, `ptr[i8](s)`
+points at the UTF-8 bytes of a string, the bytes of a buffer, or the address already held by a
+pointer. `None` gives a null pointer. The cast makes no copy. Keep the source alive while using
+the pointer and do not resize a bytearray while its address is in use. Treat strings and bytes
+as read-only. Pass the length separately for buffers that may lack a terminating NUL.
 
 Reading through a null, freed or out-of-range pointer is undefined, as in C. Nothing checks it.
 A pointer a C++ class's member gives into its object, where C++ declares it so (`s.c_str()`, a
@@ -201,15 +215,23 @@ True True
 ## Objects C keeps: `hold`, `held`, `held_at`, `release`
 
 A C library that calls back often takes a `void *` beside the callback, its user data, and hands
-it back on every call. `pin` lends C plain data; `hold` lends it a Jac object:
+it back on every call. `pin` lends C plain data; `hold` lends it a Jac object, or a Jac callable
+it will call later:
 
 | Expression | Meaning |
 |---|---|
-| `hold(x)` | A `ptr`: the address of the object `x`, with one reference to it that C holds. The object stays, at that address, until the reference is released, though nothing in Jac holds it |
-| `held[T](p)` | The object at `p`, as a `T`: a reference of Jac's own, for as long as the program uses it. `TypeError` where C holds no object at `p` (null, an address C released, any other address), asked before the object is read, and where it holds one of no class that is or derives from `T` |
+| `hold(x)` | A `ptr`: the address of the object or the callable `x`, with one reference to it that C holds. It stays, at that address, until the reference is released, though nothing in Jac holds it. It keeps `x`, so a borrowed object (a `&` parameter), or a closure that carries a borrow, is not given to it (E1306) |
+| `held[T](p)` | The object or the callable at `p`, as a `T`: a reference of Jac's own, for as long as the program uses it. `TypeError` where C holds nothing at `p` (null, an address C released, any other address), asked before anything is read; where `T` is a class and C holds a callable there, or an object of no class that is or derives from `T`; and where `T` is a `Callable` and C holds an object there, or a callable it was given as another type |
 | `held[T](f=p)` | The `T` C holds whose field `f`, a C record it keeps in place, is at `p`: the object found by the address of a record inside it. `TypeError` as for `held[T](p)` |
-| `held_at(x)` | The address C holds the object `x` at, with no reference of its own: what `hold(x)` gave. `TypeError` where C holds none of `x` |
-| `release(p)` | C's reference goes. The object is freed when nothing else holds it. `TypeError` where C holds no object at `p` |
+| `held_at(x)` | The address C holds the object or the callable `x` at, with no reference of its own: what `hold(x)` gave. `TypeError` where C holds none of `x` |
+| `release(p)` | C's reference goes. What it held is freed when nothing else holds it. `TypeError` where C holds nothing at `p` |
+
+For a callback that finishes before the call returns, a local view can borrow data from the
+caller. Pass `held_at(view)` directly to the call inside `with hold(view)`. In the callback,
+`held[View](p)` borrows the registered view from the local pointer `p`. The class must match
+the registered view exactly. Taking a base class would lose the loan. Storing the address or
+returning the view from the callback is E1306. The foreign function must finish using the
+address before the block ends. Jac releases the registration itself.
 
 ```jac
 import from c {
@@ -259,8 +281,9 @@ tally freed at 12
 released
 ```
 
-- `x` is a counted object: an instance of an `obj`, `node`, `edge` or `walker`. A number, a
-  struct or a C record is refused (E1635), and so is a struct or a C record as `held`'s `T`.
+- `x` is a counted object, an instance of an `obj`, `node`, `edge` or `walker`, or a callable
+  ([A callable C keeps](#a-callable-c-keeps)). A number, a `str`, a struct or a C record is refused
+  (E1635), and so is a struct or a C record as `held`'s `T`.
 - Each `hold` is one reference of C's, and each is released once. `held` leaves C's reference as
   it is: it may be called on the same address any number of times, and `release` after the last.
 - While C holds it, the object is a root of the cycle collector: a cycle one of whose objects C
@@ -276,7 +299,12 @@ released
 `held_at` is for an object C holds from where it gets it to where it lets it go, as a C++ object is
 held from its `new` to its `delete`: the program keeps the object as a Jac reference and gives C
 its address each time, with no new reference, and releases it once at the end. This is how
-`neojac port` writes a C++ class whose objects' addresses go to C ([Porting C++](port-cxx.md)).
+`neojac port` writes a C++ class whose objects' addresses go to C ([Porting C++](port-cxx.md)),
+and a Rust crate's own struct that the crate hands C by raw pointer
+(`Box::into_raw(Box::new(v))` is `hold(v)`, `&*p` is `held[T](p)`, `drop(Box::from_raw(p))` is
+`release(p)`: [Porting Rust](port-rust.md)), and a `CString` whose pointer the crate hands C is
+the `rust` module's `CString`, whose bytes stay at the address `as_ptr()` gives while the string
+lives.
 
 ```jac
 obj Hub {
@@ -320,6 +348,74 @@ hub freed: loose
 ```
 
 The object is freed at the `release`: the local `hub` is not used after it.
+
+### A callable C keeps
+
+A C library that calls back later keeps the function it was given. `hold(f)` of a
+`Callable[[A, ...], R]` lends C one reference to it, and `held[Callable[[A, ...], R]](p)` takes it
+back, to be called as any callable is. What C keeps is what the program would keep of the value:
+
+- A closure is held by its own object, which holds what the closure captured: it stays, with them,
+  until the `release`, though nothing in Jac names it.
+- A method bound to an object (`t.add`) is such a closure, holding its object.
+- A function, and a lambda that captures nothing, is no object: each is one address for the
+  program's life. `hold` of it counts that address, as `hold` of an object held twice does, and its
+  `release` frees nothing.
+- C's hold records the type the callable was given to `hold` as, and `held` asks for that type: an
+  object, or a callable held as another type, is `TypeError`.
+- A closure that carries a borrow (one that names a borrowed struct or an owner, or a `&Callable`
+  it was lent) would be kept past what it borrows, so it is not given to `hold` (E1306), as a
+  borrowed object is not ([Values that carry a borrow](../language/ownership-borrows.md#values-that-carry-a-borrow)).
+
+```jac
+obj Tally {
+    has total: int = 0;
+
+    def __del__ {
+        print("tally freed at", self.total);
+    }
+}
+
+def register -> ptr {
+    t = Tally();
+    add = lambda (n: int) -> int {
+        t.total += n;
+        return t.total;
+    };
+    return hold(add);
+}
+
+def twice(n: int) -> int {
+    return n * 2;
+}
+
+with entry {
+    p = register();
+    print(held[Callable[[int], int]](p)(5), held[Callable[[int], int]](p)(7));
+    release(p);
+    print("released");
+    q = hold(twice);
+    print(q == hold(twice), held[Callable[[int], int]](q)(4));
+    release(q);
+    release(q);
+    try {
+        held[Callable[[int], int]](q);
+    } except TypeError as e {
+        print("TypeError:", e);
+    }
+}
+```
+
+```output
+5 12
+tally freed at 12
+released
+True 8
+TypeError: held[Callable[[int], int]]() of an address C does not hold
+```
+
+`register` returns once `add` is made: nothing in Jac names the closure, or the `Tally` it
+captured, after it. Both stay while C holds the closure, and end at its `release`, once.
 
 ### An object found by a record it keeps
 
@@ -377,38 +473,277 @@ TypeError: held[Tally]() of an address C does not hold
 
 ## `addressof`
 
-`addressof(x)` is the address of a C global or of a C record value, as a `ptr[T]`. For a C array
-defined in an import block it points at the first element. For a C record field of an `obj` or a
-struct (`addressof(t.pair)`) it is the field's own address inside the object, good while the object
-lives ([An object found by a record it keeps](#an-object-found-by-a-record-it-keeps)).
-[C libraries](c-libraries.md) shows it with a global.
+`addressof(place)` is the address of a place that holds C plain data, as a `ptr[T]`, `T` the
+place's type. A place is:
 
-It is the address of a global of the module too, where the global is held in place: an `array`
-(its first element's, a `ptr` to the item type), a struct, a number or a pointer of 64 bits.
-Such an address is good for as long as the program runs, and what is written through it is
-written to the global. A global that is a reference (a `list`, a `str`, an `obj`) has no such
-address, and neither has a local (E1154).
+- a `glob`, a C global of an import block among them;
+- a local variable or a parameter;
+- a mutable struct borrow returned by a call. If `pick(&mut row)` returns
+  `&mut Row`, both `addressof(pick(&mut row))` and
+  `addressof(pick(&mut row).items)` refer to storage in the original row.
+  A call that returns a struct by value or by shared borrow cannot supply
+  that mutable address;
+- a field of a place: `addressof(p.x)` of a struct `p`, a C record's field wherever the record is,
+  and a field of an `obj` whose type is a C record, a struct or an array, kept in the object's own
+  memory (`addressof(t.pair)`, [An object found by a record it keeps](#an-object-found-by-a-record-it-keeps));
+- an item of an `array` place, `addressof(a[i])`, or of a pointer, `addressof(p[i])`.
+
+`T` is C plain data, as a pointer's item is ([What a pointer does](#what-a-pointer-does)): a sized
+number, `int`, `float`, `bool`, a pointer, a C record, a plain struct, a union, or an `array` of
+those. Of an `array[T, N]` place, and of a C array an import block defines, it is a `ptr[T]` to the
+first item. A place that holds C's function pointer, a struct's or a C record's `Callable` field
+or an item of an `array[Callable[[P], R] | None, N]`, gives a `ptr[Callable[[P], R] | None]`
+([A pointer to a function pointer](c-libraries.md#a-pointer-to-a-function-pointer)); a variable
+of a `Callable` type holds a function value, which is no C data.
 
 ```jac
-glob tally: int = 40,
-     gains: array[f32, 4] = array[f32, 4](0.5, 1.5, 2.5, 3.5);
+import from c {
+    def memset(p: ptr, c: i32, n: int) -> ptr;
+}
+
+struct Point {
+    has x: f32 = f32(0.0),
+        n: i32 = i32(0);
+}
+
+glob calls: i32 = i32(0);
+
+def bump(p: ptr[i32]) {
+    p[0] = p[0] + i32(1);
+}
 
 with entry {
-    at = addressof(tally);
-    at[0] += 2;
-    g = addressof(gains);
-    g[3] = 9.0;
-    print(tally, g[1], gains[3]);
+    n: i32 = i32(41);
+    bump(addressof(n));
+    bump(addressof(calls));
+    pt = Point(x=f32(1.5), n=i32(2));
+    bump(addressof(pt.n));
+    xs = array[i32, 3](i32(1), i32(2), i32(3));
+    bump(addressof(xs[1]));
+    first = addressof(xs);
+    first[2] = i32(30);
+    memset(addressof(n), 0, 4);
+    print(n, calls, pt.n, xs[1], xs[2]);
 }
 ```
 
 ```output
-42 1.5 9.0
+0 1 3 3 30
 ```
 
-Where it names a global, `addressof(g)` is a compile-time value, as `ptr(f)` of a named function
-is, so a global array of pointers holds them as data
-([Data in the image](../accel/arrays.md#data-in-the-image)).
+- **The place and the pointer are one memory.** A write through the pointer is what the name reads
+  next, and a write to the name is what the pointer reads.
+- **The pointer is good while the place lives**, as in C: a `glob` for the whole run, a local or a
+  parameter until its function returns, a field or an item while what holds it lives. Nothing
+  checks it, as nothing checks any `ptr`.
+- **Native and wasm.** On a JavaScript or CPython host, whose memory is not laid out as C's, it is
+  E5090, as a union is.
+- **A captured array or struct** of C plain data with alignment at most eight bytes
+  has the same address in the function and its closures. A closure that outlives the
+  function keeps its captured value alive. A raw pointer alone never keeps it alive.
+  A closure that captures a borrow must still stay within the borrow's lifetime.
+- **E5090** applies to locals of generators and async functions, captured variables
+  without suitable C storage, and variables of small float types (`f16`, `bf16`,
+  the 8- and 4-bit ones), which Jac holds widened to a float.
+
+Of a variable or a field that holds an object of a C++ library's class it is that class's
+handle, the object a library's function gives for a `C *`: `addressof(m)` of `m: own Module` is a
+`Module`, which does not own the C++ object. If a Jac class derives from `Module`,
+`addressof` of an owner of that subclass also gives a `Module` handle.
+It takes nothing from `m`, which stays its owner and
+ends it where its scope ends, and nothing checks that the object outlives the handle, as nothing
+checks C++'s pointer ([C modules](c-modules.md#c-values-whose-destructor-runs-code)). It is taken
+of an `own` place alone, a global aside: a variable or a field with no ownership annotation is a
+managed place, which could end the object while the handle is used (E1333). Native only.
+
+It takes nothing else (E1154): a value no variable, field or item holds (`addressof(f())`), an
+item of a `list` or a field of an `obj` of a type Jac lays out, a bit-field, a `str`, any other
+object, a function, a variable of a `Callable` type.
+[C libraries](c-libraries.md) shows it with a C global.
+
+## `disown` and `adopt`
+
+An object of a class that stays C++'s (a C++ library's class, or one a header of a C++ module
+declares) has one owner on the Jac side, an `own` place, or none: a handle, which owns nothing
+([C modules](c-modules.md#c-values-whose-destructor-runs-code)). C++ does not say who ends an
+object a raw pointer names, and a program may say it nowhere Jac can see: an object that deletes
+itself, a member another function deletes, a parameter that keeps what it is given. Two forms say
+it where the program changes hands:
+
+| Expression | Meaning |
+|---|---|
+| `disown(x)` | `x` is an owner (`own T`, `own T \| None`), and the value is the object's handle (`T`, `T \| None`). The owner is given up, as it is when it is passed to an `own` parameter of a C++ function: nothing of the Jac side ends the object after, and using `x` after it is E1301, as a use after a move is |
+| `adopt(h)` | `h` is a handle, and the value is an owner of its object (`own T`, `own T \| None`): the Jac side ends it where that owner ends, by the class's destructor and deallocation, as an owner `make` gave ends. Nothing checks that the object has no other owner, as nothing checks C++'s `delete p` |
+
+Below, `Job::finish()` deletes its own object, as `delete this` does: the program gives the object
+up as it makes it, and `finish` ends it. The second job is given to C++ to keep, and the handle
+C++ gives back of it is adopted, so it ends where its owner's scope ends, at the end of `run`.
+
+```cpp
+inline int ended_count = 0;
+
+class Job {
+  public:
+    explicit Job(int n) : n(n) {}
+    ~Job() { ended_count += 1; }
+    void finish() { delete this; }
+    int n;
+};
+
+inline int ended() { return ended_count; }
+inline Job *kept = nullptr;
+inline void keep(Job *j) { kept = j; }
+inline Job *last() { Job *j = kept; kept = nullptr; return j; }
+```
+
+<!-- example: not checked: needs the C module jobs of the header above, wired jobs.jobs ++> main { Job, ended, keep, last } -->
+```jac
+def run {
+    j = disown(Job.make(i32(1)));
+    j.finish();
+    print("finished", ended());
+    keep(disown(Job.make(i32(2))));
+    back: own Job | None = adopt(last());
+    print("adopted", back.n if back is not None else -1, ended());
+}
+
+with entry {
+    run();
+    print("end", ended());
+}
+```
+
+```text
+finished 1
+adopted 2 1
+end 2
+```
+
+- Either is for a class that stays C++'s; of anything else (a Jac object, a number, a `ptr`, a
+  class of the Jac side that derives a C++ class, which Jac owns and ends as any of its objects)
+  it is [E1334](../reference/diagnostics/e13-2.md#e1334). `disown` of a managed place, which is
+  no owner, is E1637.
+- `adopt` requires a raw handle. Passing an owner, a loan or an address borrowed from an owner
+  is [E1334](../reference/diagnostics/e13-2.md#e1334). This includes passing it through a Jac
+  function or a C++ member implemented in Jac that may adopt its argument. To give up an owner,
+  use `disown(x)` explicitly. If the callee only takes ownership on some paths, keep the handle
+  and arrange for the object to be reclaimed on the others.
+- `neojac port` writes them where a C++ source makes an object it does not end or give to what
+  takes it, and where it deletes an object through a pointer that does not own it: `delete p;`
+  is the statement `adopt(p);`, and `delete this;` in a member is `adopt(self);`. The owner
+  `adopt` gives is kept by nothing, so the object ends at the end of that statement, as C++'s
+  `delete` ends it ([Porting C++](port-cxx.md)). `del` takes a name, a field or an item, and
+  `del adopt(p);` is [E0083](../reference/diagnostics/e00-2.md#e0083).
+- Native only: on a host with no C++ library each is E5090.
+
+## A derived class's handle from a base's
+
+`held[D](b)` of an object `b`, where `D` derives `b`'s class, is the same object as a `D`: what
+C++'s `static_cast<D *>(b)` is, checked as its `dynamic_cast` is. The value is a handle, as `b`
+is, and owns nothing. Where `b` is `None` (its type `B | None`, and the value's `D | None`), the
+value is `None`; where the object is no `D`, it is a `TypeError`, raised before anything of it is
+read:
+
+```jac
+obj Shape {
+    has n: int = 0;
+}
+
+obj Square(Shape) {}
+
+obj Circle(Shape) {}
+
+def side_of(s: Shape | None) -> int {
+    sq = held[Square](s);
+    return sq.n if sq is not None else -1;
+}
+
+with entry {
+    print(side_of(Square(n=3)), side_of(None));
+    try {
+        side_of(Circle(n=1));
+    } except TypeError as e {
+        print("TypeError:", e);
+    }
+}
+```
+
+```output
+3 -1
+TypeError: held[Square]() of a handle of an object that is no Square
+```
+
+Of a handle of a C++ class, the object is found as C++ finds it. A class with two bases holds the
+second at another address, so the handle of that base is not where the object starts; `held[D](b)`
+gives the handle of the whole object, as `static_cast` does. Where `D` is a Jac class that derives
+a C++ class, the value is the Jac object the C++ base is a part of:
+
+```cpp
+class Animal {
+  public:
+    virtual ~Animal() {}
+    virtual int legs() const { return 0; }
+};
+
+class Named {
+  public:
+    int tag = 70;
+};
+
+class Dog : public Animal, public Named {
+  public:
+    int legs() const override { return 4; }
+    int barks() const { return 3; }
+};
+
+class Pet : public Animal {
+  public:
+    virtual int cuddle() const { return 0; }
+};
+
+inline Dog *the_dog() { static Dog d; return &d; }
+inline Named *as_named(Dog *d) { return d; }
+inline Animal *as_animal(Animal *a) { return a; }
+```
+
+<!-- example: not checked: needs the C module zoo of the header above, wired zoo.zoo ++> main { Named, Dog, Pet, the_dog, as_named, as_animal } -->
+```jac
+obj Cat(Pet) {
+    override def cuddle -> i32 {
+        return i32(9);
+    }
+}
+
+with entry {
+    n: Named | None = as_named(the_dog());
+    d: Dog | None = held[Dog](n);
+    if d is not None {
+        print(d.barks(), d.legs(), d is the_dog());
+    }
+    c = Cat();
+    back: Cat | None = held[Cat](as_animal(c));
+    print(back is c);
+    try {
+        held[Cat](as_animal(the_dog()));
+    } except TypeError as e {
+        print("TypeError:", e);
+    }
+}
+```
+
+```text
+3 4 True
+True
+TypeError: the C++ Animal is no part of an object of a Jac class deriving Pet
+```
+
+- A `D` that does not derive `b`'s class, `b`'s class itself among them, is
+  [E1335](../reference/diagnostics/e13-2.md#e1335). `held[T](p)` of a `ptr` is the object C holds
+  at an address ([`hold`, `held`](#objects-c-keeps-hold-held-held_at-release)).
+- A base the C++ class has twice has no one object to find: `held[D](b)` of its handle is E5090.
+- `neojac port` writes it for a `static_cast` of a library's base pointer or reference to a
+  derived class: `static_cast<Dog *>(n)` is `held[Dog](n)` ([Porting C++](port-cxx.md)).
+- Of a C++ class's handle, native only: on a host with no C++ library it is E5090.
 
 ## Accesses that say more: `load`, `store`, `vector`
 
@@ -491,7 +826,7 @@ atomic ones are in [Atomic integers](../language/numbers-atomics.md).
 ## What is rejected
 
 ```jac
-# expect: E1040, E1191, E1199, E1152 x2, E1001, E1465, E1052, E1466, E1467, E1410, E1411, E1635 x2, E1638
+# expect: E1040, E1191, E1199, E1152 x2, E1001, E1465, E1052, E1466, E1467, E1410, E1411, E1635 x2, E1638, E1154 x2
 import from c {
     obj Pair {
         has a: i32,
@@ -526,6 +861,8 @@ with entry {
     lent = hold(5);
     held[Pair](bare);
     held[Box](v=bare);
+    names = ["a"];
+    print(addressof(names[0]), addressof(len(names)));
 }
 ```
 
@@ -540,8 +877,8 @@ with entry {
 | E1466 | `load` or `store` with no keyword |
 | E1467 | `load` or `store` of a C record or a struct |
 | E1410, E1411 | A vector of something that is no int or float type, or of a length that is not a power of two from 2 to 64 |
-| E1154 | `addressof()` of anything but a C record, a C global or a global of the module held in place |
-| E1635 | `hold()` of what is no counted object, or `held[T]` of a `T` that is none: `hold(5)`, `held[Pair](p)` |
+| E1154 | `addressof()` of what is no place of C plain data: a temporary value, an item of a `list`, a field an `obj` lays out |
+| E1635 | `hold()` of what is no counted object or callable, or `held[T]` of a `T` that is neither: `hold(5)`, `held[Pair](p)` |
 | E1638 | `held[T](f=p)` where `f` is no C record field `T` keeps in place, or `p` no `ptr` to that record: `held[Box](v=bare)` |
 
 ## Differences from Python and from the reference design

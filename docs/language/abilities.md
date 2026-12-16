@@ -16,7 +16,7 @@ see [Walkers](walkers.md); for moving, [visit](visit.md).
 ## Syntax
 
 ```ebnf
-ability ::= decorators "comptime"? "override"? "class"? "static"? "async"? ("def" | "can") access_tag (NAME | "init" | "postinit")? ("[" type_params "]")? (event_sig | func_signature) where_clause? (block | ("by" expression | "abst")? ";")
+ability ::= decorators "comptime"? "override"? "class"? "static"? "async"? ("def" | "can") access_tag (PRIVATE_NAME | NAME | "init" | "postinit")? ("[" type_params "]")? (event_sig | func_signature) where_clause? (block | ("by" expression | "abst")? ";")
 
 event_sig ::= "with" expression? ("entry" | "exit")
 ```
@@ -69,6 +69,7 @@ is declared.
 | a walker's ability | the walker | the node or edge the walker is at | not available (E2111) |
 | a node's or an edge's ability | the node or edge | the same node or edge (`here is self`) | the walker |
 | a method (`def`) | the object | not available (E2111) | not available (E2111) |
+| an instance field initializer on a [JavaScript class](../interop/npm.md) | the new object | not available (E2111) | not available (E2111) |
 | a function or module code | not available (E2111) | not available (E2111) | not available (E2111) |
 
 Their types come from the trigger:

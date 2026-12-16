@@ -11,7 +11,7 @@ and speaks a protocol to each; none of them needs `neojac code` running.
 | To | Start | It speaks |
 |---|---|---|
 | Know what a name is, where it is used, what a file declares | [`neojac lsp`](lsp.md) | The Language Server Protocol |
-| Give an agent the project's architecture, its check and the docs | [`neojac mcp`](code.md#neojacs-tools-for-an-agent) | The Model Context Protocol |
+| Give an agent the project's architecture, checks, port previews and documentation | [`neojac mcp`](code.md#neojacs-tools-for-an-agent) | The Model Context Protocol |
 | Run turns of a coding agent, with their checkpoints | `neojac turns` | The protocol on this page |
 | Draw the architecture, or read it as data | [`neojac arch --json`](arch.md#what-it-takes), with `--diff`, `--base`, `--at` | JSON, once |
 | List the steps of the project's history | `neojac arch --steps --json` | JSON, once |

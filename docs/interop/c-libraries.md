@@ -67,6 +67,7 @@ A parameter, a result and a record field are written in these types. Anything el
 |---|---|
 | `int` | A 64-bit signed integer: `int64_t`, `long long`, `long` on Linux and macOS |
 | `i64`, `u64` | `int64_t`, `uint64_t` (`size_t` on 64-bit targets) |
+| `i128`, `u128` | `__int128`, `unsigned __int128`, by value as the target's C ABI passes them: on Linux, macOS and wasm32. On windows-x86_64, whose C ABI passes one through a pointer to a copy and returns one in a vector register, neojac refuses it (E5090) |
 | `i32`, `u32`, `i16`, `u16`, `i8`, `u8` | The integer of that width and sign (C's `int` is `i32`) |
 | `bool` | C's one-byte `bool` |
 | `float`, `f64` | `double` |
@@ -86,6 +87,22 @@ A parameter, a result and a record field are written in these types. Anything el
 A C or Rust 64-bit signed integer is an `int`, the integer Jac code computes with, and an
 unsigned one is a `u64`. The sized types are described in [Numbers](../language/numbers.md)
 (`neojac docs numbers`). A sized result widens to `int` where one is wanted.
+
+A `bool` crosses as the platform's C ABI passes `_Bool`, whichever side defines the function: a
+`bool` a C function returns is its byte's low bit, whatever the byte's other bits hold (code
+compiled with optimisations may leave them set), and a `bool` Jac gives is 0 or 1, widened as C's
+compilers expect. A `bool` in a record's field, or behind a pointer, is a byte, as in C.
+
+An `i8`, `u8`, `i16` or `u16` crosses the same way: one Jac gives (an argument, or the result of a
+Jac function C calls) is extended to 32 bits as its type says, by its sign for `i8` and `i16` and
+with zeros for `u8` and `u16`, as Clang has the caller extend it on x86_64 Linux, on Apple silicon
+and on wasm32, and one C gives is read by its own bits alone, as Windows and aarch64 Linux leave
+the rest to the reader.
+
+An `i128` or `u128` crosses whole, as Clang passes `__int128` for the target: as one 128-bit value
+on x86_64 and aarch64 Linux, on macOS and on wasm32. A C variadic argument of one is passed the
+same way. On windows-x86_64 a declaration that uses one is refused (E5090), and so is a variadic
+argument of one (E1157).
 
 The other way, the width is the library's, not the program's: an `int` given to a C function's
 sized-int parameter, or stored in a C record's sized-int field, narrows to that type, and a
@@ -179,7 +196,7 @@ True
 
 ```jac
 import from c {
-    def snprintf(buf: bytearray, n: int, fmt: str, *args: any) -> i32;
+    def snprintf(buf: bytearray, n: int, fmt: str, *args: VaList) -> i32;
 }
 
 with entry {
@@ -195,8 +212,12 @@ with entry {
 
 A string literal is C's static text where a pointer is wanted: `ptr[i8]("text")` is C's
 `"text"`, its UTF-8 bytes NUL-ended, and `ptr[u16]("text")` and `ptr[u32]("text")` are C's
-`u"text"` and `U"text"`, UTF-16 and UTF-32, NUL-ended. Each is data of the program, made where it
-is compiled and never freed. Wide text is made of a literal alone (E1619):
+`u"text"` and `U"text"`, UTF-16 and UTF-32, NUL-ended. `ptr[i8](b"caf\xe9")` (and `ptr[u8]`, `ptr`)
+of a bytes literal is its bytes as they are, NUL-ended: C's string of bytes that are not UTF-8
+text. `ptr[array[i8, N]]("text")` is the same bytes as an array's place, `N` the literal's bytes
+with the NUL (5 for `"text"`; another `N` is E1235), which C++'s `const char (&)[N]` takes.
+Each is data of the program, made where it is compiled and never freed, and static data in a
+`glob`'s value. Wide text, and an array's place, are made of a literal alone (E1619):
 
 ```jac
 import from c {
@@ -219,18 +240,93 @@ with entry {
 
 ### Variadic functions
 
-`*args: any` as the last parameter makes the declaration variadic. Each extra argument is passed
+`*args: VaList` as the last parameter makes the declaration variadic: C's `...`, which it is
+the one way to write. Each extra argument is passed
 as C's default promotions pass it: an integer as a 64-bit word, a float as a `double`, a `str`,
 `bytes`, `bytearray` or pointer as an address. A function is passed through `...` as C passes a
 function pointer there, as the pointer it is: `ptr(f)` (see [Callbacks](#callbacks)). Any other
 argument is refused (E1157), a function value as it is among them. A C function takes no
-`**kwargs` (E1158).
+`**kwargs` (E1158). The extra arguments are given to the variadic parameter, and are lent for the
+call as every parameter of a C function is ([Passing addresses](#passing-addresses)): a pointer
+into what the caller also lends (`s.c_str()` of a string) may be given. `*args: own VaList` takes
+them over, so a borrow given to it is E1306.
 
-A Jac function that takes arguments as C's `...` does, and passes them on to a variadic C
-function, takes them as a [type parameter pack](../language/generics.md#type-parameter-packs):
-`def say[*Ts](fmt: ptr[i8], *args: *Ts) -> i32 { return printf(fmt, *args); }` is compiled for
-each call's arguments, and passes each with its own type. This is how `neojac port` writes a C
-function defined with `...` ([Porting C](port-c.md)); C cannot call it.
+In native code, `Callable[[i32, ...], i32]` is a pointer to a C variadic function taking an
+`i32` followed by zero or more arguments. The ellipsis comes last inside the parameter list.
+The call checks the fixed arguments and applies the same default promotions to the rest as a
+direct call. For example, a `u8` is promoted to C's `int`, and an `f32` is promoted to `double`.
+A function declared or defined with `*args: VaList` can supply the pointer. A fixed-arity
+function cannot. Arguments are lent for the call. A variadic function that takes ownership
+of an argument cannot supply this pointer (E5090).
+
+Use `Callable[[i32, ...], i32] | None` when the pointer can be null. A cast from a nullable
+pointer keeps the null when Jac infers the result. Calling a null pointer raises `TypeError`.
+A destination that requires a non-null pointer still requires a null check (E1121).
+
+A parameter typed `VaList` without the star is C's `va_list`: `def vsnprintf(buf: ptr[i8], n: int,
+fmt: ptr[i8], ap: VaList) -> i32;` takes the list a function of C's `...` is given.
+
+### Functions of C's variadic arguments
+
+A Jac function defined with `*args: VaList` last takes C's variadic arguments by the C ABI: it
+C calls it through its module's face ([Calling Jac from C](c-modules.md#calling-jac-from-c)).
+Jac calls it with the same promotions (E1157). A Jac caller can catch an exception it raises,
+even when the same function is exported to C. Only calls from C use the C boundary's exception
+handling. Its result is what any function C
+calls gives ([Calling Jac from C](c-modules.md#calling-jac-from-c)), an `i128` or a `u128` among
+them, given whole as the target's C calling convention gives one
+(`def:pub summed(n: int, *rest: VaList) -> u128`, called from C as
+`summed(2, (uint64_t)3, (uint64_t)4)`); on windows-x86_64, whose C interface carries no 128-bit
+integer, such a function is E5090. In its body `args` is the list:
+
+- `args.next[T]()` reads the next argument as `T`, as C's `va_arg` does. `T` is what C's `...`
+  carries after its promotions: `i32`, `u32`, `i64`, `u64`, `int` (C's word), `float` (a
+  `double`) or a `ptr`; another type is refused (E1646).
+- `args.copy()` is a list at the same place, which reads on apart from `args` (C's `va_copy`).
+- `args` given to a parameter typed `VaList`, of a C function or of a Jac one, is C's `va_list`
+  passed on, as C's ABI passes it: the giver's own list on x86-64's System V (Linux, macOS), where
+  a `va_list` is an array given as its address, so that a reader there advances it; and a copy on
+  AArch64's AAPCS (Linux), Apple's arm64, Windows and wasm32, where the giver's list stays where
+  it was. As in C, a list given on is ended without being read again.
+- `addressof(args)` is the list's address, a `ptr[VaList]`, C's `va_list *`: `p[0]` is the list it
+  points at, where it is, so `p[0].next[T]()` and `p[0].copy()` read the giver's own list on every
+  target, and a function that reads through the pointer advances it for its giver. `ptr[VaList]()`
+  is the null one. A list is never written through the pointer (E1169): `copy()` copies one.
+- The list ends where its scope does, as C's `va_end` ends it.
+
+```jac
+import from c {
+    def vsnprintf(buf: ptr[i8], n: int, fmt: ptr[i8], ap: VaList) -> i32;
+    def calloc(n: int, size: int) -> ptr[i8];
+}
+
+def total(n: i32, *args: VaList) -> i64 {
+    t = i64(0);
+    for i in range(n) {
+        t += i64(args.next[i32]());
+    }
+    return t;
+}
+
+def say(buf: ptr[i8], fmt: ptr[i8], *args: VaList) -> i32 {
+    return vsnprintf(buf, 64, fmt, args);
+}
+
+with entry {
+    buf = calloc(64, 1);
+    print(total(i32(3), i32(1), i32(2), i32(3)), say(buf, ptr[i8]("%d-%.1f"), i32(7), 1.5));
+}
+```
+
+```output
+6 5
+```
+
+Such a function is C's: what it raises reaches no Jac caller, and is reported where it returns
+to its caller, as an exception of any Jac function C calls is. A `VaList` is a parameter or a
+local of the function that holds it, never a field, a global, a result or an item of a
+collection (E1169); a `ptr[VaList]` is plain data, which any of them may hold. Native and wasm; refused on any other host (E5090). This is how `neojac
+port` writes a C function defined with `...` ([Porting C](port-c.md)).
 
 C's `printf` writes through the C library's own buffer, which Jac's `print` does not share:
 mixing the two can reorder a program's output. Format into a buffer with `snprintf`, as above,
@@ -276,9 +372,14 @@ out (same sizes, alignment and padding), and it passes to and from C functions b
 platform's C ABI. It is constructed and read as any object is: `div_t(quot=1, rem=2)`,
 `d.quot`. Fields left out are zero.
 
-A record's fields are of the types in the table above, other records included. A record has no
-bases, methods, static fields or properties (E5090), and cannot contain itself (E1150): link
-records through `ptr[T]` fields.
+A record's fields are of the types in the table above, other records included, and a
+[struct](../language/structs.md) or union the program declares that holds only C plain data
+(numbers, pointers, function pointers, and arrays, records and structs of those): a struct is laid
+out as C lays out a struct of its fields, so it is that C record wherever C data holds it, a
+record's field or a global of an import block ([Globals](#globals)), as the header `neojac port`
+keeps beside a ported module declares it. A struct that holds a reference is no C data (E5090). A
+record has no bases, methods, static fields or properties (E5090), and cannot contain itself
+(E1150): link records through `ptr[T]` fields.
 
 A field of an `obj` or a struct whose type is a C record keeps the record in the object's own
 memory, as a C member is, and has a record's value semantics there: reading the field as a value
@@ -390,12 +491,18 @@ an integer type, or `bool`, at least that wide (E2263), and its width an integer
 A run of bit-fields packs into units of their type, and one that would cross its unit's end starts
 the next, as the Itanium and AAPCS layouts place it. Reading one gives its bits as its type,
 sign-extended for a signed type; writing one writes its bits and keeps the rest of its unit,
-truncating the value as C does. Only a C record has bit-fields (E2262): a Jac struct's layout is
-not C's.
+truncating the value as C does. A bit-field named `_` only pads, as C's unnamed one does:
+`_: u32: 3` is `unsigned : 3;` and `_: u32: 0` is `unsigned : 0;`, which closes its unit. Any
+number of them stand in one record, and none is a field a program reads or makes the record with.
+A struct and a union have bit-fields too, laid out the same way
+([Structs](../language/structs.md#bit-fields)); any other archetype has none (E2262).
 
-A field of type `array[T, N]`, `T` a number, a pointer, a C record or an array of them, is a C
-array in the record, laid out as C lays it out: C's `const char *names[3];` is `names: array[ptr[i8], 3]`. `r.name` is the array in place, so `r.name[0] = v` writes the record's
-memory, and assigning the field copies a whole array in.
+A field of type `array[T, N]`, `T` a number, a pointer, a C function pointer
+(`Callable[[P], R] | None`), a C record, a Jac struct of plain C data or an array of these,
+has C array layout in the record. For example, C's `const char *names[3];` is `names: array[ptr[i8], 3]`, and
+`void (*callbacks[32])(void);` is `callbacks: array[Callable[[], None] | None, 32]`. `r.name` is
+the array in place, so `r.name[0] = v` writes the record's memory, and assigning the field copies
+a whole array in.
 
 ```jac
 import from c {
@@ -452,11 +559,14 @@ with entry {
 False True 1
 ```
 
-An array of C records holds each record in place, laid out as C lays it out, its item's size and
-alignment the record's. An item is the record where it lies, as a nested record field is:
-`ps.items[2].weight = 4.0` writes the item in the outer record, and `held = ps.items[1]` holds
-that item, so writing `held.key` writes it there. A record declared opaque has no size, and an
-array of one is refused.
+An array of C records stores each record with C's size and alignment.
+Reading an item into a local copies the record. Assigning a field such as
+`ps.items[2].weight` writes directly to the array. To keep a name for the same slot,
+borrow the item with `&` for reading or `&mut` for writing.
+A record declared opaque has no size, and an
+array of one is refused. When a Jac struct replaces an element type, the array keeps the
+same layout and the outer record keeps the same calling convention. For instance, C can
+still pass and return a record holding two elements that each contain a `double`.
 
 ```jac
 import from c {
@@ -474,14 +584,16 @@ import from c {
 with entry {
     ps = Pairs(count=i16(2), items=array[Pair, 3]());
     ps.items[2].weight = 4.0;
-    held = ps.items[1];
+    copy = ps.items[1];
+    copy.key = i32(2);
+    held: &mut Pair = &mut ps.items[1];
     held.key = i32(7);
-    print(ps.items[2].weight, ps.items[1].key, ps.items[0].key);
+    print(ps.items[2].weight, ps.items[1].key, ps.items[0].key, copy.key);
 }
 ```
 
 ```output
-4.0 7 0
+4.0 7 0 2
 ```
 
 A C `union` is a Jac `union` ([Structs](../language/structs.md#unions)), declared in an import
@@ -581,7 +693,10 @@ with entry {
 
 A parameter declared `&T` or `&mut T` takes the address of a variable or field of the caller:
 the call site writes `&x` or `&mut x`. `T` is C plain data, that is a number, a bool, a pointer
-or a C record (E1152). The address is valid for the call only. `modff` and `strtol` above each
+or a C record (E1152). The address is valid for the call only. Whatever a C function is given, it is lent for
+the call: a function lent a list or a string may give it to C, and what C keeps after it returns
+is the declaration's to state (a parameter declared `own` takes the value over, so a borrow given
+to it is E1306) and C's to keep true. `modff` and `strtol` above each
 write a result through one.
 
 A pointer parameter takes a pointer, `None` for C's `NULL`, or a variable lent for the call,
@@ -643,11 +758,16 @@ with entry {
 30 20 10 5
 ```
 
-Only a named function can be a callback as it is, or a static method whose parameters are all
-positional with no default, which is the function itself ([Methods](../language/methods.md));
-a lambda or a bound method cannot (E1195), and
+A named function can be a callback as it is, or a static method whose parameters are all
+positional with no default, which is the function itself ([Methods](../language/methods.md)), or
+a lambda that uses no variable of the function around it
+(`qsort(nums, 4, 4, lambda (a: ptr[i32], b: ptr[i32]) -> i32 { return a[0] - b[0]; })`); a
+lambda that captures one, or a bound method, cannot, since C calls the pointer with no closure
+(E1195), and
 a `Callable` record field is assigned a named function, `None` or a conversion of a function value
-(below). `None` passes `NULL`, which removes a callback where C says so. A `str`
+(below), or a conditional expression each of whose values is one of these
+(`None if f is None else Callable[[int], int](f)`). `None` passes `NULL`, which removes a callback
+where C says so. A `str`
 parameter of a callback receives C's `const char *` as a `str`. A callback's signature cannot
 take `bytes` or a `bytearray` (C passes no length) (E5090). A function pointer's signature may
 take and give a C record by value, passed as C's calling convention passes it: a C function
@@ -681,6 +801,19 @@ with entry {
 ```output
 60
 ```
+
+### A callback from another thread
+
+A C function pointer can enter Jac on a thread a native library starts. Use
+[`wait flow`](../language/async.md#tasks-flow-and-wait) for a C call that starts a worker or
+waits for it. For example, `wait flow pthread_join(worker, result);` lets the worker run Jac
+while the caller waits in C. Holding the Jac lock during such a wait can deadlock the program.
+
+The callback takes the Jac lock, sets up the thread's runtime state and releases both when
+the outermost callback returns. Keep any user data alive until the worker finishes. A callback
+on a new thread has no calling Jac frame to catch an exception that escapes it. The program
+reports the exception and stops. A program that runs Jac on just its starting thread also stops
+with a diagnostic if another thread calls back without the thread runtime.
 
 ### A callback that raises
 
@@ -914,6 +1047,12 @@ field. A value made from a C address (what C passed, what a C record's field hol
 its name gives. That is how a function value reaches C, which takes no value as it is (E1195):
 its conversion is passed.
 
+The conversion has no answer for `None`, so a value whose type admits `None`
+(`Callable[[int], int] | None`) is refused where it is converted (E1121): it is tested first,
+`None if f is None else Callable[[int], int](f)`, which gives C its null pointer where `f` is
+`None`. `None` that reaches the conversion through `any`, which the compiler cannot see, raises
+`TypeError` as it runs.
+
 ```jac
 import from c {
     obj Op {
@@ -955,10 +1094,14 @@ with entry {
 ```
 
 A function value with no C address is refused where the compiler sees it, and raises where it
-does not: `ptr()` of a lambda written in place is E1195, and a value that reaches the conversion
-as it runs raises `TypeError` saying why: a closure that captures variables, a lambda or a bound
-method (`ptr(w.m)`), a callable converted from another type, or a function whose parameters or
-result C cannot take (a generator, a coroutine, a generic function, a `list` parameter).
+does not: `ptr()` of a lambda written in place that captures a variable of the function around
+it is E1195, and a value that reaches the conversion as it runs raises `TypeError` saying why: a
+lambda that captures (`a lambda that captures has no C address`), a closure that captures
+variables, a bound method (`ptr(w.m)`), a callable converted from another type, or a function
+whose parameters or result C cannot take (a generator, a coroutine, a generic function, a `list`
+parameter). A lambda that captures nothing has a C address wherever it was written, as a named
+function has: `g = lambda (x: int) -> int { return x + 1; };` then `ptr(g)` is a function C
+calls.
 
 ```jac
 def address(f: Callable[[int], int]) -> ptr {
@@ -990,21 +1133,22 @@ The program reads and assigns it in place: after `glob opterr: i32;` in `import 
 `opterr` reads getopt's flag.
 
 `glob name: T = value;` in an import block **defines** C data in the program itself, under that
-symbol name. A scalar is read and assigned as a variable is. A list literal defines a C array,
-which the program reaches through `addressof(name)`, a `ptr[T]` to its first element. The array
-is C's storage and not a list, so its name is a value nowhere else (E1153):
+symbol name. A scalar is read and assigned as a variable is. A C array is an `array[T, N]`, made
+with `array[T, N](...)`, its items indexed and assigned in place as a variable's are, as an
+array the library defines is (`glob doc: array[i8];` for C's `extern const char doc[];`);
+`addressof(name)` is a `ptr[T]` to its first item. A `list` there is no C data (E1648):
 
 ```jac
 import from c {
     glob limit: i32 = 9;
-    glob weights: list[f32] = [1.0, 3.0, 3.0, 5.0, 9.0];
+    glob weights: array[f32, 5] = array[f32, 5](f32(1.0), f32(3.0), f32(3.0), f32(5.0), f32(9.0));
 }
 
 with entry {
     limit += 1;
+    weights[2] = f32(3.5);
     w = addressof(weights);
-    w[2] = 3.5;
-    print(limit, addressof(limit)[0], w[2], w[4]);
+    print(limit, addressof(limit)[0], weights[2], w[4]);
 }
 ```
 
@@ -1012,8 +1156,45 @@ with entry {
 10 10 3.5 9.0
 ```
 
-`addressof(x)` gives the address of a C global or of a C record value, as a `ptr[T]`. It takes
-nothing else (E1154).
+A global's type may be a struct of C plain data, as a record's field may ([Records](#records)):
+C reads and writes the struct in place, under the global's name, as the record its header
+declares, and so does the program:
+
+```jac
+struct Span {
+    has lo: i32 = 0,
+        hi: i32 = 0;
+}
+
+import from c {
+    obj Log {
+        has span: Span,
+            n: i32;
+    }
+
+    glob window: Span = Span(lo=3, hi=9);
+    glob journal: Log = Log(span=Span(lo=1, hi=2), n=5);
+}
+
+with entry {
+    window.hi += 1;
+    journal.span.lo = window.lo * 2;
+    seen = journal.span;
+    seen.hi = 7;
+    print(window.lo, window.hi, journal.span.lo, journal.span.hi, journal.n, seen.hi);
+    print(addressof(window)[0].hi, addressof(journal)[0].span.lo);
+}
+```
+
+```output
+3 10 6 2 5 7
+10 6
+```
+
+`addressof(x)` gives the address of a C global or of a C record value, as a `ptr[T]`, and of any
+other place of C plain data: a `glob`, a local, a parameter, a mutable struct borrow returned
+by a call, a field or an item of one
+([`addressof`](pointers-and-native-memory.md#addressof)). It takes nothing else (E1154).
 
 - **`glob:priv name: T = value;`** in an import block is C data that is the module's alone, as C's
   `static` at file scope: its symbol is internal and named for the module, so it never meets a
@@ -1022,6 +1203,26 @@ nothing else (E1154).
 - **A `glob` of an opaque record** (`glob first_counter: counter;`, C's `extern counter
   first_counter;`) is bound, and used through its address: `counter_next(addressof(
   first_counter))`. Reading it as a value is E1151, since its size is C's alone.
+- **`@link_name("library_limit") glob limit: i32;`** binds the Jac name `limit` to the
+  native symbol `library_limit`. Import `link_name` from `jaclang.comptime`. The same
+  decorator on a definition exports its storage under that symbol. Only a public
+  global in a native import block can have a link name. It must be a nonempty string
+  on one line without a NUL byte. When porting a C++ namespace variable, port uses
+  the symbol Clang supplies for the target.
+- **`@visibility("hidden") glob limit: i32 = 5;`** keeps the native C symbol
+  within the linked image. Import `visibility` from `jaclang.comptime`. The modes
+  are `"default"`, `"hidden"` and, for Linux, `"protected"`. A protected symbol
+  is visible to other images. References within its defining image always use
+  that image's definition.
+- **`@weak glob limit: i32 = 5;`** uses weak linkage for a C global the Jac module
+  defines. Import `weak` from `jaclang.comptime`. The initializer must be constant.
+  If another object defines `limit` with strong linkage, the linker picks that
+  definition and both C and Jac use its storage. A private global has no public
+  symbol for the linker to replace.
+- **`@thread_local glob name: T;`** (`thread_local` from `jaclang.comptime`) binds a thread-local
+  the library defines, C's `extern _Thread_local T name;`: each thread reads and writes its own.
+  With a constant value it defines one in the program under the C name, made for each thread
+  from that value ([Decorators](../language/decorators.md#thread_local)).
 
 ## Naming the library, and how a program links
 
@@ -1035,7 +1236,7 @@ how a program links the libraries it binds, is in
 Errors in the declarations:
 
 ```jac
-# expect: E5090 x2, E1152, E1158, E1155, E1150
+# expect: E5090 x2, E1152, E1158, E1648, E1150
 import from c {
     obj Link {
         has next: Link,
@@ -1059,25 +1260,24 @@ with entry {
 Errors in the uses:
 
 ```jac
-# expect: E1053, E1195, E1157, E1154, E1151, E1153 x2
+# expect: E1053, E1195, E1157, E1154, E1151
 import from c {
     obj FILE;
 
-    glob table: list[i32] = [1, 2, 3];
     def abs(x: i32) -> i32;
-    def printf(fmt: str, *args: any) -> i32;
+    def printf(fmt: str, *args: VaList) -> i32;
     def qsort(base: ptr[i32], n: int, size: int, cmp: Callable[[ptr[i32], ptr[i32]], i32]) -> None;
 }
 
 with entry {
     n = 5;
     print(abs(i64(n)));
-    qsort(ptr[i32](), 0, 4, lambda (a: ptr[i32], b: ptr[i32]) -> i32 { return a[0] - b[0]; });
+    qsort(
+        ptr[i32](), 0, 4, lambda (a: ptr[i32], b: ptr[i32]) -> i32 { return a[0] - b[0] + i32(n); }
+    );
     printf("%d\n", [1, 2]);
-    print(addressof(n));
+    print(addressof([n]));
     f = FILE();
-    print(table[2]);
-    table = [4, 5, 6];
 }
 ```
 
@@ -1092,12 +1292,11 @@ with entry {
 | E2263 | A bit-field wider than its integer type, or of a type that is no integer |
 | E1152 | A borrow parameter, or `pin()`, of something that is not C plain data |
 | E1053 | An argument of another type than the parameter's, an `i64` where an `i32` is declared among them |
-| E1153 | A C array's name used as a list: indexed, assigned or passed, where only `addressof()` of it is a value |
-| E1154 | `addressof()` of something that is neither a C record nor a C global |
-| E1155 | A C array defined by anything but a list literal |
+| E1154 | `addressof()` of what is no place of C plain data: a value no variable, field or item holds |
+| E1648 | A C array in an import block declared a `list`, where it is an `array[T, N]` |
 | E1157 | A variadic argument that is no C scalar, pointer, `str`, `bytes` or `bytearray` |
 | E1158 | A C function declared with `**kwargs` |
-| E1195 | A lambda or bound method passed as a callback, or assigned to a `Callable` field of a C record |
+| E1195 | A lambda that captures a variable of the function around it, or a bound method, passed as a callback, assigned to a `Callable` field of a C record or given to `ptr()` |
 
 `neojac docs E1150` prints any of these with its message. The codes of naming a library
 (E5148, E5149, W5021) are in [Naming and linking a C library](c-libraries-linking.md).
