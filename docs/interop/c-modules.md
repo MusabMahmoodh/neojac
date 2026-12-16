@@ -3076,10 +3076,10 @@ double shapes_jac_scaled(double x, int32_t *calls) {
   as C's function, `f(f(x))`. `ptr(f)` is the address C passed (see
   [Callbacks](c-libraries.md#callbacks)). An `i128` or a `u128` is `__int128` or
   `unsigned __int128` in the header, passed whole as the target's C calling convention passes it
-  (`def:pub tripled(x: u128) -> u128` is `unsigned __int128 tripled(unsigned __int128);`); on
-  windows-x86_64, whose C interface carries no 128-bit integer, such a function is E5090. C data
-  a wire gives C is not of either: Jac holds a 128-bit integer in a cell of its own, which C
-  cannot read in its place (E1237).
+  (`def:pub tripled(x: u128) -> u128` is `unsigned __int128 tripled(unsigned __int128);`).
+  On `windows-x86_64`, the caller passes a pointer to a 16-byte-aligned copy and the result
+  comes back in a vector register. A wire cannot expose a 128-bit Jac global as C data
+  (E1237) because Jac stores the integer in a separate cell.
 - **A plain numeric Jac struct** declared alongside a function can cross by value or by
   address. For `struct Pair { has tag: u8, amount: float; }` and a function `adjust` that
   takes and returns `Pair`, the generated header defines `struct Pair` with fields

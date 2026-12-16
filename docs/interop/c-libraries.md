@@ -67,7 +67,7 @@ A parameter, a result and a record field are written in these types. Anything el
 |---|---|
 | `int` | A 64-bit signed integer: `int64_t`, `long long`, `long` on Linux and macOS |
 | `i64`, `u64` | `int64_t`, `uint64_t` (`size_t` on 64-bit targets) |
-| `i128`, `u128` | `__int128`, `unsigned __int128`, by value as the target's C ABI passes them: on Linux, macOS and wasm32. On windows-x86_64, whose C ABI passes one through a pointer to a copy and returns one in a vector register, neojac refuses it (E5090) |
+| `i128`, `u128` | `__int128`, `unsigned __int128`, by value on Linux, macOS, Windows and wasm32. On `windows-x86_64`, the caller passes a pointer to a 16-byte-aligned copy and the callee returns all 128 bits in a vector register. |
 | `i32`, `u32`, `i16`, `u16`, `i8`, `u8` | The integer of that width and sign (C's `int` is `i32`) |
 | `bool` | C's one-byte `bool` |
 | `float`, `f64` | `double` |
@@ -276,8 +276,7 @@ handling. Its result is what any function C
 calls gives ([Calling Jac from C](c-modules.md#calling-jac-from-c)), an `i128` or a `u128` among
 them, given whole as the target's C calling convention gives one
 (`def:pub summed(n: int, *rest: VaList) -> u128`, called from C as
-`summed(2, (uint64_t)3, (uint64_t)4)`); on windows-x86_64, whose C interface carries no 128-bit
-integer, such a function is E5090. In its body `args` is the list:
+`summed(2, (uint64_t)3, (uint64_t)4)`). In its body `args` is the list of arguments.
 
 - `args.next[T]()` reads the next argument as `T`, as C's `va_arg` does. `T` is what C's `...`
   carries after its promotions: `i32`, `u32`, `i64`, `u64`, `int` (C's word), `float` (a

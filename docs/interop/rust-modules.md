@@ -293,11 +293,10 @@ each call goes through a shim it compiles.
   so `rust_str.as_ptr(text)` is refused. Mutable methods cannot change Jac text.
   Importing Rust's `str` under its own name or asking `std.primitive` for Jac's numeric
   and boolean types is E5138.
-- **A `u128` and an `i128` cross as Jac's `u128` and `i128`** on every target whose C interface
-  carries a 128-bit integer ([C libraries](c-libraries.md)). On windows-x86_64, where the C
-  calling convention passes one through memory and returns it in a vector register, they do not
-  cross: a function or a method that takes or gives one, or a reference to one, is not bound, and
-  a call of it is E5138, which says so; the rest of the crate is bound as on any other target.
+- **Rust's `u128` and `i128` cross as Jac's `u128` and `i128`** on every supported target.
+  Functions and methods can take and return either type. On `windows-x86_64`, the
+  [C calling convention](c-libraries.md) passes a value through a pointer to a copy and
+  returns the result in a vector register. The Jac signature still uses the integer type.
 - **What crosses**: numbers and `bool` as they are; a `char` as a `str` of one code point (a
   surrogate given where Rust takes one is a panic, `RustPanic`), `Option<char>` as `str | None`;
   tuples of numbers and booleans can nest in arguments and results. For example,
