@@ -73,10 +73,11 @@ What `graph layers` holds, and what a layer holds, is boxes, in the order writte
 - **A layer** is `layer <name> { ... }`. It holds modules by name, patterns of many modules and
   other layers, in any mix, and nests as deep as the project's size allows
   ([The shape of a project](#the-shape-of-a-project)).
-- **A pattern that names many modules** is a package and everything in it (`app.*`), or
-  everything `archwire.jac` governs (`*`). Its modules are the layer's own: each is in the layer,
-  and none is a box of its own. Such a pattern has no name to be drawn by, so it is written only
-  inside a layer, whose name is the box's: at the top of the block it is E2374.
+- **A wildcard places each matching module in the layer.** `app.*` covers the package and its
+  descendants. `*` covers everything the archwire governs. If the package contains only
+  `app.view` and `app.menu`, then `layer screen { app.*; }` means exactly
+  `layer screen { app.view | app.menu; }`. Each module gets its own box. A wildcard at the
+  top of the block is E2374.
 - Each name and each pattern matches at least one module (E2098).
 - A layer holds something: one with no module and no layer is E2203. One that holds a single
   box is E2378.
@@ -174,11 +175,9 @@ layer.
   JavaScript, TypeScript, Rust, C or C++ as for a Jac module
   ([What a command judges](modules-wiring.md#what-a-command-judges)). An `archwire.jac` with no
   `graph layers` block places every module itself, each as a box, and reports none.
-- **A module placed twice is E2202**: named in two places, or named in one and matched by a pattern
-  in another. `core.*` in one layer and `core.clock` in another is `core.clock` twice: the more
-  specific does not win.
-- **A layer may name a module that a pattern of its own also holds**: `layer core { core.clock |
-  core.*; }`. The module is then a box of its own in the layer, and the pattern holds the rest.
+- **A module placed twice is E2202.** For example, `core.*` and `core.clock` both place
+  `core.clock`, even inside the same layer. When splitting a package, replace the broad wildcard
+  with disjoint subpackages or list the individual modules.
 
 ## The shape of a project
 
@@ -187,31 +186,25 @@ A level is the top of `graph layers`, or what one layer holds. Each level is one
 in: enough boxes to be worth a level, few enough to read, and no level the project is too small
 to need.
 
-- **A layer groups two boxes or more.** One that holds a single box, a module by name or one
-  layer, is E2378: the box is written where the layer is. A layer whose content is one pattern of
-  many modules, `layer screen { app.*; }`, groups those modules, and is none.
-- **A layer is not the project's only box** (E2379). What it holds is written at the top: its
-  modules by name, and its layers.
-- **A level holds ten boxes at most** (E2380): the top, and each layer. A pattern in a layer is
-  one of its boxes, however many modules it holds. A project with no `graph layers` block and
-  more than ten modules is E2380 too, at the top of `archwire.jac`.
-- **Layers go no deeper than the project's boxes need** (E2381). Count the project's boxes: each
-  module written by name is one, and each pattern in a layer is one. The top is level 1, and what
-  a layer at the top holds is level 2:
+- **A layer groups at least two boxes.** A single module or a single child layer is E2378.
+  This includes `layer screen { app.*; }` if only one module matches.
+- **A layer cannot be the project's only box** (E2379). Move its contents to the top.
+- **A level holds at most ten boxes** (E2380). Count each direct child layer once and each
+  direct module once. A wildcard matching eleven modules exceeds the limit on its own.
+  Boxes drawn for dependencies outside the layer do not count toward its size.
+- **The number of modules determines how deeply layers can nest** (E2381). Count every
+  module once across the entire project, including wildcard matches. The top is level 1.
+  The contents of a top-level layer are at level 2.
 
   | Boxes | Levels | What it may hold |
   |---|---|---|
-  | 1 to 4 | 1 | Modules at the top, and no layer but one that holds a pattern |
+  | 1 to 4 | 1 | Modules at the top only |
   | 5 to 16 | 2 | Layers at the top |
   | 17 to 64 | 3 | Layers in those |
   | 65 to 256 | 4 | Layers in those |
 
   Each level more is four times the boxes. The project above has 17, so `machine` may stand in
   `platform`; with `core.wasm` gone it would have 16, and `machine` would be E2381.
-
-  A layer at the top that holds a pattern of many modules is none, whatever the project's size:
-  a pattern stands only in a layer (E2374), so a project of two boxes may be
-  `layer library { lib.*; }` beside `layer tools { tools.*; }`.
 
 A project of [fixtures](../toolchain/projects.md#a-project-of-fixtures) is held to none of these.
 
@@ -227,19 +220,18 @@ A project of [fixtures](../toolchain/projects.md#a-project-of-fixtures) is held 
 **An edge rule is stated where a wire goes into or out of a layer.** The wires say which modules
 take from which; a rule says which layers may feed which boxes, and which boxes may feed a layer.
 
-- **A rule's ends are layers, and modules that `graph layers` places by name** (E2210).
-  `edge Time: core.clock --> machine;` is a rule from a module to a layer. A module that a layer's
-  pattern holds, or a package's modules, is no box, and is not named in a rule. The one exception
-  is the source of a [rule over an import from outside the project](modules-wiring.md#rules-over-imports-written-in-modules),
-  which names the package.
+- **A rule names layers or individual modules** (E2210). A wildcard in a layer gives each
+  module the same standing as an explicit placement. An edge can name `core.clock` even if
+  `core.*` placed it. The wildcard itself cannot be a local edge endpoint.
+  A [rule over an import from outside the project](modules-wiring.md#rules-over-imports-written-in-modules)
+  names the package as its source.
 - **A rule between modules alone is E2375.** Between two modules the wire already says what may
   flow, so a rule could only repeat it.
 - **A layer in a rule is that layer as one box.** `platform --> screen` says that something in
   `platform` may feed something in `screen`. It does not say what: the rules between the boxes
   inside them do.
 - **A scoped block states no rule.** In `graph import core { ... }` every name is a module of
-  `core`, and no layer can be named, so a rule there is E2210, or E2375 where it names modules
-  placed by name alone.
+  `core`. A rule there raises E2375 for two module endpoints or E2210 for an invalid endpoint.
 
 ### A rule at every level
 
@@ -248,7 +240,7 @@ Lift each end of the wire to the boxes that hold it, from the top down, and leav
 the two ends share: what is left on each side are the layers the wire leaves and the layers it
 enters, outermost first. Each level pairs one from each side, and exactly one rule admits the wire
 at each. Where one side has fewer layers, its innermost stays while the other descends. A side
-with no layer left is its module, which `graph layers` places by name there.
+with no layer left uses its module as the endpoint.
 
 | Wire | Level | From | To | Rule |
 |---|---|---|---|---|
@@ -264,10 +256,8 @@ out of it crosses one level fewer than one out of `core.host`, which `machine` h
   and `Machine` does not admit it at the top. A lower rule with no rule above it is E2099 at the
   level above; an upper rule that no wire reaches is E2205.
 - **One rule admits a wire at a level** (E2208): two that both do are two names for one arrow.
-- **A level whose two ends are modules needs no rule**: a wire between two modules placed by
-  name, side by side, as `app.view ++> main` would be if `app.view` were placed by name at the
-  top. Nor does a wire between the modules one pattern of a layer holds, nor one between those and
-  a box inside the same layer.
+- **A wire between sibling modules needs no rule.** A wire from a module into a sibling
+  layer needs a rule even when a wildcard placed the module.
 
 [`neojac arch`](../toolchain/arch.md) draws each level as its own picture, and the rule of that
 level is the name on the arrow.
@@ -276,8 +266,8 @@ level is the name on the arrow.
 
 **A cycle among the boxes of a level is E2204.** If any module of one box takes from another box,
 no module of the second takes from the first, directly or through other boxes. That holds for the
-boxes at the top of `graph layers` and for the boxes inside each layer, and a layer's own modules,
-those its patterns hold, count as one box beside the boxes it holds.
+boxes at the top of `graph layers` and for the boxes inside each layer. Two modules matched by
+the same wildcard are separate boxes, so a cycle between them is E2204 too.
 
 The message gives the cycle as the wires that make it:
 
@@ -285,10 +275,7 @@ The message gives the cycle as the wires that make it:
 archwire.jac:13:14: error[E2204]: the boxes of a level take from each other in a cycle: low --> main (core.clock --> main); main --> low (main --> core.util)
 ```
 
-A module placed by name is a box as a layer is: two modules of a level that take from each other
-are a cycle, as are two modules of a project with no layers. A layer's own modules, those its
-patterns hold, are one box together, and may take from each other. A cycle may go through modules
-and layers alike:
+A cycle can pass through both modules and layers.
 
 ```text
 archwire.jac:22:22: error[E2204]: the boxes of a level take from each other in a cycle: low --> tools.first (core.clock --> tools.first); tools.first --> tools.second (tools.first --> tools.second); tools.second --> low (tools.second --> core.base)
@@ -296,7 +283,7 @@ archwire.jac:22:22: error[E2204]: the boxes of a level take from each other in a
 
 Each cycle is reported once, at the wire that closes it. In a
 [project of fixtures](../toolchain/projects.md#a-project-of-fixtures), a cycle made only of
-modules placed by name is none.
+modules is allowed.
 
 ## Layers and spaces
 
@@ -325,5 +312,5 @@ it runs. They are independent, and a module has one of each.
 | E2381 | A layer deeper than the project's boxes need |
 | E2204 | Boxes of a level that take from each other |
 | E2099 | A wire into or out of a layer that no rule admits, at any level it crosses |
-| E2210 | A rule's end that is neither a layer nor a module placed by name |
+| E2210 | A rule's end that is neither a layer nor an individual module |
 | E2375 | A rule between modules alone |

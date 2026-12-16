@@ -18,8 +18,8 @@ neojac arch --svg arch.svg   # the same picture, as a file
 
 Run it from anywhere inside a project. [`neojac code`](code.md) shows the same picture as a page
 that follows the project as it is edited, with its code, its agents and its apps beside it. For
-a project `shop` whose `archwire.jac` is this, and each of whose modules opens with a docstring
-that says what it is for:
+a project `shop` with `app.menu` and `app.view` in the `app` package, each module opens with a
+docstring. Its `archwire.jac` places both modules in `screen` with one wildcard.
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -59,7 +59,7 @@ What the program stands on: the clock, and the machine it runs on.
 ┌╌ screen ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐  │  ┌─ host ─────────────────────────────────────┐
 ╎ What the program shows. ╎  │  │ The machine's name, as its system says it. │
 ╎                         ╎  │  └──────────────────┬─────────────────────────┘
-╎ app.view                ╎  │                     │
+╎ menu · view             ╎  │                     │
 └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘  │                     │
                              │                     │ Core
                              ▼                     ▼
@@ -86,7 +86,7 @@ shop
 ┌─ screen ────────────────┐    ┌─ main ───────────────────────────────────────┐
 │ What the program shows. │    │ Where the program starts: it prints the time │
 │                         │    │ and the name of the machine.                 │
-│ app.view                │    └──────────────────────────────────────────────┘
+│ menu · view             │    └──────────────────────────────────────────────┘
 └─────────────────────────┘
 ```
 
@@ -94,14 +94,14 @@ shop
 
 | In the picture | Where it comes from |
 |---|---|
-| A box | A layer, with its summary and what it holds, or a module placed by name, with its summary. Opened, a layer's boxes are the boxes it holds: its layers, the modules it places by name, and the modules its patterns hold. A project with no `graph layers` block has a box for each module |
+| A box | A layer or an individual module, with its summary. Opening a layer shows each child layer and each directly placed module, including each wildcard match. A project without a `graph layers` block has a box for each module |
 | The bar at a box's left edge and the color of its frame, in `--svg`, `--png` and [`neojac code`](code.md) | What the box is: a layer in indigo, a module in blue, a space in orange, an app in pink. A module's box is filled with blue as well, where a layer's is plain |
 | A chevron at a box's right edge, in the same three | The box opens: a click in `neojac code` shows what it holds |
 | A box's words | Its summary: the first paragraph of a layer's docstring, or of the docstring a module's declaration file opens with ([What a box says it is for](../language/modules-layers.md#what-a-box-says-it-is-for)). An opened layer's summary is the line under the picture's title |
 | An arrow | The wires between the two boxes' modules, from the provider to the consumer |
 | A dotted arrow, its head hollow on the terminal (`▽`) | An arrow whose every wire is [declared](../language/modules-wiring.md#declared-wires---) (`-->`): the consumer is a file in another language, whose own source writes the import. A solid arrow has a wire that is the import (`++>`). In `--json` the arrow's `declared` says which, and each wire's `how` |
 | `a JavaScript module`, `a Python module`, `a Rust module`, `a C file`, `a C++ file`, `a C module`, `a Rust crate` in a module's box | The module is a file of the project in that language, a C module, or a crate |
-| The words beside an arrow | The edge rule that admits those wires between those two boxes: a wire has [a rule at every level](../language/modules-layers.md#a-rule-at-every-level), and each picture shows its own level's. An arrow between two modules placed by name has none: no rule is stated there |
+| The words beside an arrow | The edge rule that admits those wires between those two boxes: a wire has [a rule at every level](../language/modules-layers.md#a-rule-at-every-level), and each picture shows its own level's. An arrow between sibling modules has no rule |
 | A dashed box | Something outside what is opened: another layer, or what the project imports from outside itself |
 | A purple box, in `--svg`, `--png` and `neojac code` | A library the project imports from outside itself: the runtime and standard library, npm, Python, C libraries, another project |
 | A teal box, in the same three | One package of such a library, in the picture of a module that imports it |

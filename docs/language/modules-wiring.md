@@ -259,13 +259,11 @@ import_rule ::= "edge" NAME ":" module_pattern ("|" module_pattern)* "-->" modul
 An edge rule `edge Name: sources --> targets;` permits wires from its sources to its targets.
 Rules inject nothing; they are checked against the wires.
 
-- **A rule names [layers](modules-layers.md), and modules `graph layers` places by name** (E2210),
-  and at least one of its ends is a layer: a rule between modules alone is E2375. The wires say
-  which modules; the rules say which layers.
-- **A wire needs one rule at each level of the layers it crosses** (E2099):
-  [Rules where an end is a layer](modules-layers.md#rules-where-an-end-is-a-layer). A wire between
-  two modules placed by name, side by side, needs none, and nor does one between the modules one
-  pattern of a layer holds.
+- **A rule names [layers](modules-layers.md) or individual modules** (E2210), including
+  modules placed by a wildcard. A rule between modules alone is E2375.
+- **A wire needs one rule at each level of the layers it crosses** (E2099).
+  [Rules where an end is a layer](modules-layers.md#rules-where-an-end-is-a-layer) explains
+  how to find the endpoints. A wire between sibling modules needs no rule.
 - **A rule may open with a docstring** that says why it is there: a summary of 120 characters at
   most (E2373), and after a blank line whatever more a reader must know
   ([What a box says it is for](modules-layers.md#what-a-box-says-it-is-for)).

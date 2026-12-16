@@ -110,10 +110,8 @@ modules.
   anywhere is seen by every module that imported `counter`.
 - **Modules may import each other.** A cycle of imports is allowed. A class may derive from a
   class of a module that imports its own module, and every class of both modules is set up before
-  either module's `with entry` code runs. In a project, the wires may not go round a cycle of the
-  boxes of one level, modules placed by name among them (E2204); the modules one pattern of a
-  layer holds may still take from each other
-  ([Layers](modules-layers.md)).
+  either module's `with entry` code runs. In a project, [layer rules](modules-layers.md) reject cycles
+  between boxes at any level (E2204), including modules placed by the same wildcard.
 - **Imports are written at the top level**, anywhere among the declarations: an import after a
   class is as good as one at the top of the file. An import in a function's body is its own, and
   starts its module where it runs ([below](#an-import-in-a-code-body)).

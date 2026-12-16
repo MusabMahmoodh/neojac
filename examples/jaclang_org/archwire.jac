@@ -1,17 +1,268 @@
 graph layers {
     cli;
 
-    """Everything below the entries: the site's components, JacYac, ninjaclaw, docs, packages, the game, the servers' code."""
-    layer core { core.*; }
+    """Shared data, services, brand assets and client state."""
+    layer core {
+        """Data types shared by the servers and their clients."""
+        layer models {
+            core.model.docs
+                | core.model.ninjaclaw
+                | core.model.packages
+                | core.model.social
+                | core.model.source;
+        }
 
-    """The UI demo's entries, a browser space for each UI library it is rendered with."""
-    layer demos { demos.*; }
+        """The logo, fonts, theme and styles used across clients."""
+        layer brand {
+            core.brand.font
+                | core.brand.logo
+                | core.brand.styles
+                | core.brand.theme
+                | core.brand.tokens;
+        }
 
-    """The phone app's entry, the root of JacYac's mobile client."""
-    layer mobile { mobile.*; }
+        """Timing, progress, releases, installation, syntax highlighting and class names."""
+        layer support {
+            core.async_utils
+                | core.github
+                | core.install
+                | core.jac_tokenizer
+                | core.progress
+                | core.timefmt
+                | core.utils
+                | core.version;
+        }
 
-    """The site's routes: a module for each address, each drawing a component of core."""
-    layer pages { pages.*; }
+        """Documentation guides, graph and synchronization."""
+        layer corpus { core.docs.corpus | core.docs.graph | core.docs.guides | core.docs.sync; }
+
+        """Package metadata, versions, and the source files served to readers."""
+        layer catalog {
+            core.packages.catalog | core.packages.index | core.packages.semver | core.source.files;
+        }
+
+        """Repository indexing, retrieval, verification and the knowledge service."""
+        layer knowledge {
+            core.knowledge.repo
+                | core.knowledge_service
+                | core.ninjaclaw.brain
+                | core.ninjaclaw.graph
+                | core.ninjaclaw.index
+                | core.ninjaclaw.promote
+                | core.ninjaclaw.runner
+                | core.ninjaclaw.tools
+                | core.ninjaclaw.upkeep
+                | core.ninjaclaw.verify;
+        }
+
+        """JacYac posts, identity, validation, sessions and shared client state."""
+        layer social {
+            core.social_graph
+                | core.jacyac.claw
+                | core.jacyac.format
+                | core.jacyac.identity
+                | core.jacyac.limits
+                | core.jacyac.session
+                | core.jacyac.state
+                | core.jacyac.validation;
+        }
+
+        """The shared demo editor and its API."""
+        layer playground { core.demo.Playground | core.demo.api | core.demo.kit; }
+    }
+
+    """The JacYac phone interface."""
+    layer phoneUi {
+        core.jacyac.native.JacYacMobile | core.jacyac.native.icon | core.jacyac.native.theme;
+
+        """Reusable controls and cards for the phone."""
+        layer phoneParts {
+            core.jacyac.native.components.Avatar
+                | core.jacyac.native.components.BrandMark
+                | core.jacyac.native.components.Composer
+                | core.jacyac.native.components.RemoteBanner
+                | core.jacyac.native.components.StatusView
+                | core.jacyac.native.components.TabBar
+                | core.jacyac.native.components.TweetCard;
+        }
+
+        """The screens reached from the phone’s tabs and sign-in flow."""
+        layer phoneScreens {
+            core.jacyac.native.screens.AuthScreen
+                | core.jacyac.native.screens.ChannelsScreen
+                | core.jacyac.native.screens.ClawScreen
+                | core.jacyac.native.screens.ExploreScreen
+                | core.jacyac.native.screens.FeedScreen
+                | core.jacyac.native.screens.ProfileScreen;
+        }
+    }
+
+    """The browser interface shared by site routes."""
+    layer siteUi {
+        """Reusable controls, navigation and page layout."""
+        layer widgets {
+            """Buttons, cards, status indicators and typography."""
+            layer elements {
+                core.site.ui.avatar
+                    | core.site.ui.badge
+                    | core.site.ui.button
+                    | core.site.ui.card
+                    | core.site.ui.empty
+                    | core.site.ui.label
+                    | core.site.ui.separator
+                    | core.site.ui.skeleton;
+            }
+
+            """Forms and controls for choosing, editing and switching content."""
+            layer inputs {
+                core.site.ui.accordion
+                    | core.site.ui.field
+                    | core.site.ui.input
+                    | core.site.ui.select
+                    | core.site.ui.tabs
+                    | core.site.ui.textarea;
+            }
+
+            """Dialogs, menus and contextual help."""
+            layer overlays {
+                core.site.ui.alert_dialog
+                    | core.site.ui.dialog
+                    | core.site.ui.dropdown_menu
+                    | core.site.ui.hover_card
+                    | core.site.ui.tooltip;
+            }
+
+            core.site.ui.CodeBlock
+                | core.site.ui.Footer
+                | core.site.ui.GraphBackdrop
+                | core.site.ui.Navbar
+                | core.site.ui.NotFound
+                | core.site.ui.SectionRail
+                | core.site.ui.SiteShell;
+        }
+
+        """Documentation navigation, articles, diagrams and graph views."""
+        layer articles {
+            core.site.docs.DocsArticle
+                | core.site.docs.DocsGraphFloat
+                | core.site.docs.DocsShell
+                | core.site.docs.DocsSidebar
+                | core.site.docs.DocsTocRail
+                | core.site.docs.Markdown
+                | core.site.docs.MermaidDiagram;
+        }
+
+        """Game simulation, platform bindings and rendering."""
+        layer arenaUi {
+            core.site.game.arena
+                | core.site.game.gmath
+                | core.site.game.platform_rl
+                | core.site.game.sim
+                | core.site.game.webgl
+                | core.site.game.webgl_host;
+        }
+
+        """The home page and its sections."""
+        layer homepage {
+            core.site.home.AgentNative
+                | core.site.home.Home
+                | core.site.home.HomeClose
+                | core.site.home.HomeHero
+                | core.site.home.InProduction
+                | core.site.home.NativeBench
+                | core.site.home.NoGlue
+                | core.site.home.OneLanguage
+                | core.site.home.ReadableTiers
+                | core.site.home.kit;
+        }
+
+        """JacYac in the browser."""
+        layer community {
+            core.site.jacyac.JacYac;
+
+            """Writing and reading posts, channels and tutorials."""
+            layer posts {
+                core.site.jacyac.components.ChannelsTab
+                    | core.site.jacyac.components.Composer
+                    | core.site.jacyac.components.ExploreTab
+                    | core.site.jacyac.components.FeedTab
+                    | core.site.jacyac.components.NinjaclawTab
+                    | core.site.jacyac.components.RichText
+                    | core.site.jacyac.components.TutorialsTab
+                    | core.site.jacyac.components.TweetCard
+                    | core.site.jacyac.components.WelcomeBanner;
+            }
+
+            """Account forms, profile views and navigation."""
+            layer accounts {
+                core.site.jacyac.components.AuthForm
+                    | core.site.jacyac.components.MobileNav
+                    | core.site.jacyac.components.ProfileEditor
+                    | core.site.jacyac.components.ProfileHeader
+                    | core.site.jacyac.components.RightSidebar
+                    | core.site.jacyac.components.Sidebar;
+            }
+        }
+
+        """Interactive demonstrations and their shared controls."""
+        layer showcase {
+            core.site.landing.TechDemo
+                | core.site.landing.WaitWuuut
+                | core.site.landing.CopyCommand
+                | core.site.landing.Reveal;
+
+            """Individual technology demonstrations."""
+            layer exhibits {
+                core.site.landing.Agents
+                    | core.site.landing.BookSection
+                    | core.site.landing.ExplorerFinale
+                    | core.site.landing.MobileShowcase
+                    | core.site.landing.TerminalDemo
+                    | core.site.landing.UiLibraries
+                    | core.site.landing.WasmGame;
+            }
+        }
+
+        """Package search, detail screens and API reference."""
+        layer registry {
+            core.site.packages.ApiDocs
+                | core.site.packages.PackagePage
+                | core.site.packages.PackagesIndex
+                | core.site.packages.PackagesShell;
+        }
+
+        """Source browser and embedded code previews."""
+        layer sourceUi {
+            core.site.source.CodeSpotlight
+                | core.site.source.FloatingSource
+                | core.site.source.SourceBrowser;
+        }
+    }
+
+    """Browser entries for the UI library demos."""
+    layer demos { demos.preact | demos.solid; }
+
+    mobile.main;
+
+    """The site layout and routes."""
+    layer pages {
+        """JacYac feeds, scores and tutorial routes."""
+        layer socialRoutes {
+            pages.jacyac
+                | pages.jacyac.ninjaclaw
+                | pages.jacyac.scores
+                | pages.jacyac.tutorials
+                | pages.socialize
+                | pages.leaderboard;
+        }
+
+        pages.index
+            | pages.docs.index
+            | pages.layout
+            | pages.packages.index
+            | pages.tech_demo
+            | pages.wait_wuuut;
+    }
 
     web;
 }
@@ -56,7 +307,84 @@ graph spaces offline {
 }
 
 graph import {
-    edge Core: core --> cli | demos | mobile | pages;
+    edge Accounts: accounts --> core.site.jacyac.JacYac;
+    edge ArenaUi: arenaUi --> exhibits | showcase;
+    edge Articles: articles --> community | pages | posts | registry;
+    edge Brand: brand --> phoneParts | phoneScreens | phoneUi | widgets;
+    edge Catalog: catalog --> registry | sourceUi;
+    edge Community: community --> socialRoutes;
+    edge Core: core --> cli | demos | phoneUi | siteUi;
+    edge Icon: core.jacyac.native.icon --> phoneParts | phoneScreens;
+    edge Theme: core.jacyac.native.theme --> phoneParts | phoneScreens;
+    edge CopyCommand: core.site.landing.CopyCommand --> exhibits;
+    edge Reveal: core.site.landing.Reveal --> exhibits;
+    edge Corpus: corpus --> articles | cli;
+    edge Elements: elements --> accounts
+        | articles
+        | community
+        | core.site.ui.Navbar
+        | core.site.ui.NotFound
+        | exhibits
+        | inputs
+        | overlays
+        | posts
+        | registry
+        | showcase;
+    edge Exhibits: exhibits --> core.site.landing.TechDemo;
+    edge Homepage: homepage --> pages;
+    edge Inputs: inputs --> accounts | articles | posts | registry;
+    edge Knowledge: knowledge --> social;
+    edge Models: models --> accounts
+        | articles
+        | catalog
+        | cli
+        | community
+        | corpus
+        | knowledge
+        | phoneParts
+        | phoneScreens
+        | posts
+        | registry
+        | social
+        | sourceUi;
+    edge Overlays: overlays --> accounts | core.site.ui.Navbar | posts;
+    edge PhoneParts: phoneParts --> core.jacyac.native.JacYacMobile | phoneScreens;
+    edge PhoneScreens: phoneScreens --> core.jacyac.native.JacYacMobile;
+    edge PhoneUi: phoneUi --> exhibits | mobile.main | showcase | siteUi;
+    edge Playground: playground --> demos | exhibits | showcase;
+    edge Posts: posts --> core.site.jacyac.JacYac;
+    edge Registry: registry --> pages;
+    edge Showcase: showcase --> homepage | pages | registry;
+    edge SiteUi: siteUi --> pages;
+    edge Social: social --> accounts
+        | cli
+        | community
+        | phoneParts
+        | phoneScreens
+        | phoneUi
+        | posts;
+    edge SourceUi: sourceUi --> exhibits | showcase;
+    edge Support: support --> accounts
+        | articles
+        | catalog
+        | community
+        | corpus
+        | elements
+        | homepage
+        | inputs
+        | knowledge
+        | overlays
+        | posts
+        | showcase
+        | sourceUi
+        | widgets;
+    edge Widgets: widgets --> articles
+        | community
+        | homepage
+        | pages
+        | registry
+        | showcase
+        | sourceUi;
 
     core.async_utils ++> core.site.docs.DocsShell { sleep }
     core.brand.font ++> core.jacyac.native.JacYacMobile { useBrandFont }

@@ -43,18 +43,14 @@ project, and a change to the backend would bundle the site again.
 
 ## Spaces and apps
 
-`archwire.jac` groups the modules into layers and says where everything runs:
+[`archwire.jac`](archwire.jac) groups shared services and state under `core`, browser components
+under `siteUi`, and native screens and components under `phoneUi`. The route and demo layers
+are `pages` and `demos`. The modules `cli`, `mobile.main` and `web` sit at the top level.
+Run `neojac arch core` to see the eight groups of shared modules.
+
+The spaces below determine where the modules run.
 
 ```jac
-graph layers {
-    layer cli { cli; }
-    layer core { core.*; }
-    layer demos { demos.*; }
-    layer mobile { mobile.*; }
-    layer pages { pages.*; }
-    layer apart { web; }
-}
-
 graph spaces {
     space site: browser { entry web; pages.* | core.site.*; }
     space phone: hermes { entry mobile.main; }

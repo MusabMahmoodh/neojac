@@ -152,7 +152,7 @@ graph import {
 - A subdirectory is a dotted path: `lib/money.jac` is `lib.money`, as in `lib.money ++> main { Price }`.
 - **A project is built by its apps.** The space `shelf` is the program `main.jac` starts, and the app `shelf` runs it: `neojac build` and `neojac run` take the app's name, never the module's path (E5153), and a project that declares no app has nothing to build (E5152). `neojac build shelf -o shelf --release` writes the program where `-o` says.
 
-**Layers.** `graph layers` places every module once (E2201, E2202). A project of four modules or fewer lists them at the top, as above, and has no layer (E2381). Up to ten modules may stand at the top; more need layers (E2380). A layer holds two to ten boxes and opens with a docstring of 120 characters at most that says what it owns; in a project of 16 boxes or fewer, layers stand at the top and hold no layer (`neojac docs layer`):
+**Layers.** `graph layers` places every module once (E2201, E2202). A project of four modules or fewer lists them at the top, as above, and has no layer (E2381). Up to ten modules may stand at the top; more need layers (E2380). A layer holds two to ten boxes. Count each child layer once and each matching module once, including those placed by `pkg.*`. Open the layer with a docstring whose summary is at most 120 characters. Projects of 5 to 16 modules can have layers only at the top (`neojac docs layer`).
 
 <!-- example: not checked: a graph layers block is valid only in a file named archwire.jac, beside the modules it groups -->
 ```jac
@@ -177,7 +177,7 @@ graph import {
 }
 ```
 
-- A wire between two modules placed by name needs no rule (a rule there is E2375), nor does a wire inside one layer. A wire into or out of a layer needs an `edge` rule from the box it leaves to the box it enters, and one rule names all of a box's targets: `edge Data: data --> ui | main;`. Write the rule with its first wire: a rule no wire uses is E2205.
+- A wire between sibling modules needs no rule (a rule there is E2375). A wire into or out of a layer needs an `edge` rule from the box it leaves to the box it enters, and one rule names all of a box's targets: `edge Data: data --> ui | main;`. Write the rule with its first wire: a rule no wire uses is E2205.
 - Boxes of one level never take from each other (E2204): move what both need to a module below both.
 
 | Error | Means | Fix |
@@ -189,7 +189,7 @@ graph import {
 | E2201 | A module, or a `.py` or `.js` file, that `graph layers` places nowhere | Name it in a layer, or at the top of `graph layers`, or list what is not source under `[project] exclude` |
 | E2204 | Two boxes of a level take from each other | Move what both need to a module below both |
 | E2205 | An edge rule no wire uses | Remove it, or write it with the wire that needs it |
-| E2375 | An edge rule between two modules placed by name | Remove it: the wire says it |
+| E2375 | An edge rule between two modules | Remove it: the wire says it |
 | E2381, E2379 | A layer in a project of four boxes or fewer | List what it holds at the top of `graph layers` |
 
 ### 5. What is ignored
