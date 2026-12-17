@@ -93,7 +93,7 @@ above the plugin imports it, and it imports nothing of either
 
 **Each interface has a version,** a number that goes up when the interface changes so that a
 plugin written for it would not survive. Every interface is at 1 in this neojac but
-`transport`'s and `files`', which are at 2, `llm`'s, which is at 3, and `auth`'s, which is at 4: since its version 4 an
+`files`', which is at 2, `llm`'s and `transport`'s, which are at 3, and `auth`'s, which is at 4: since its version 4 an
 `auth` plugin's class derives from `AuthSettings`. A plugin says
 the version it was written for (`interface_ver`, [below](#writing-a-plugin)), and one written for
 another is refused before anything is asked of it (E2230): the message is that the interface

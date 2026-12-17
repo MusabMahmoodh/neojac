@@ -202,6 +202,9 @@ neojac browse set viewport 390 844      # a phone-sized window
 neojac browse close
 ```
 
+`wait --text` matches the text as the page shows it: a heading CSS upper-cases is `SHELVES`
+to it, not `Shelves`.
+
 Refs belong to the last snapshot: after a `reload` or an `open`, or a click that changes the
 page, take a new `snapshot` before using one (an old one is `no longer in the page`).
 

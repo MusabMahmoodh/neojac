@@ -762,6 +762,14 @@ and Windows. It opens where it was and as large as it was when the app was last 
 | Linux | `GTK 3 and WebKitGTK 4.1 are not installed`, `there is no display to show a window on` |
 | Windows | `the WebView2 runtime is not installed`, `there is no desktop to show a window on` |
 
+**Menus of its own, a second window, or files dropped on a window** take a program that uses
+[`webwindow`](../library/webwindow.md) itself: an app with an `entry` whose code calls `serve()` on
+another thread, opens a `webwindow.Window` at the address `listening` is given for each window,
+and calls `webwindow.run()` on its main thread
+([The loop](../library/webwindow.md#the-loop-and-the-programs-other-threads)). A program with an
+`entry` keeps no graph ([An app's program](#an-apps-program)), so such an app keeps its data itself:
+in files, or a SQLite database ([sqlite3](../library/sqlite3.md)), in a directory of its own.
+
 ### One program, with a server or without
 
 A desktop app may work two ways from one program: against a server, or alone on its machine, with

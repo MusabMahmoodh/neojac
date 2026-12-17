@@ -244,7 +244,9 @@ kill $API_PID
    `JAC_<APP>_LISTEN`, `JAC_<APP>_DATA`, `JAC_REMOTE_<SPACE>` (names uppercased), `JAC_DEPLOY_KEY`.
    An app of native spaces alone is one file, its sign-in pages at `/__jac/auth/` inside it. A
    desktop app (one that runs a browser space, or whose program calls `show()`) builds an
-   installer instead: `neojac docs installing`.
+   installer instead: `neojac docs installing`. One with menus of its own, several windows or
+   files dropped on them opens `webwindow` windows from its own `entry`, and so keeps no graph:
+   `neojac docs hosts`, "Desktop apps".
 
 ## What a correct result looks like
 
