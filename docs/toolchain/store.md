@@ -320,6 +320,7 @@ Each thing of another language a build makes through the store, or finds there, 
 | `std <target> compiled` | Rust's standard library for a target |
 | `crate <package> compiled` | A crate; `<package>.build` is its build script, `<package>.<name>` a program or another target of it, `<package>@host` the crate compiled for this machine, for a build script or a procedural macro |
 | `script <package> ran` | What its build script wrote |
+| `cargo <package>:<target>:<command>:<key> planned` | The Cargo plan for the package, target and command. The key is the first 16 hexadecimal digits of the plan cache key. Cargo can plan the build in a new source directory even when the next line says `std <target> found`. |
 | `rust <module> planned` | A Rust module that cargo planned; `found` where it stands as its last build left it |
 | `archive <module> made` | The archive a Rust module is linked from; `archive std`, its standard library's |
 | `library <file> linked` | The shared library a plain build's Rust is ([build](build.md#--release)) |
