@@ -569,9 +569,12 @@ port: complete. 1 checked.
   An occupied destination, a file where a directory would go or a symbolic link in the
   destination path within the project stops that change (E4003). Review the existing file
   and move it somewhere safe before retrying.
-- **One run at a time.** A run claims the project while it works (`.jac/port/claim`), and a
-  second `neojac port` in the same project is refused until it is done; a run that dies lets the
-  claim go.
+- **One writer at a time.** A run that can change the project holds an exclusive claim
+  (`.jac/port/claim`). This includes an in-place `--check`, which tries changes and then
+  undoes them. A second run that needs the project is refused until the writer finishes.
+  Runs that only read the project can share the claim. Give each its own `-o` directory
+  outside the project. If a previous run needs recovery or the project needs generated
+  manifests, the run still needs an exclusive claim. A run that dies releases its claim.
 - **A run that is stopped leaves nothing half made.** Each change is journalled
   (`.jac/port/journal.json`: the texts it replaces, the files it makes, the sources it moves)
   before it is applied. This includes the manifests generated from `jac.toml` while reading the
