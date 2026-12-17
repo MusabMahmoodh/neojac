@@ -12,7 +12,7 @@ locals and no `global` or `nonlocal` statement.
 ## Assignment
 
 ```ebnf
-assignment ::= (":" ownership_prefix pipe)? ("=" value_or_yield ("=" value_or_yield)* | ("+=" | "-=" | "*=" | "/=" | "//=" | "%=" | "**=" | "@=" | "&=" | "|=" | "^=" | "<<=" | ">>=" | "+%=" | "-%=" | "*%=" | "+|=" | "-|=" | "*|=") value_or_yield)? ";"?
+assignment ::= (":" (ownership_prefix pipe | "own" | "lin"))? ("=" value_or_yield ("=" value_or_yield)* | ("+=" | "-=" | "*=" | "/=" | "//=" | "%=" | "**=" | "@=" | "&=" | "|=" | "^=" | "<<=" | ">>=" | "+%=" | "-%=" | "*%=" | "+|=" | "-|=" | "*|=") value_or_yield)? ";"?
 
 value_or_yield ::= yield_expr | expression
 ```
@@ -24,6 +24,7 @@ An assignment statement is an expression (the target) followed by `assignment`.
 | `x = e;` | Bind `x` to the value of `e` |
 | `x: T = e;` | The same, and declare that `x` has type `T` |
 | `x: T;` | Declare `x`'s type without binding it |
+| `x: own = e;` | Bind `x` as the owner of the value of `e`, its type the value's (`lin` likewise): see [Ownership](ownership.md#syntax) |
 | `a = b = e;` | Evaluate `e` once and bind every target to that one value |
 | `(a, b) = e;` | Unpack: bind `a` and `b` to the two items of `e` |
 | `obj.field = e;` | Set a field |
@@ -92,11 +93,18 @@ def branch(c: bool) {
 A parenthesized tuple of targets takes the items of a value, one each. Targets nest.
 
 - The parentheses are required. Python's bare `a, b = b, a` is written `(a, b) = (b, a);`.
-- A tuple's length is checked at compile time (E1020).
+- One target at each level can start with `*`. In `(first, *middle, last) = [1, 2, 3, 4];`,
+  `first` is 1, `middle` is a new list `[2, 3]` and `last` is 4. The list can be empty.
+  A second starred target at the same level is E0130.
+- A tuple's length is checked at compile time (E1020). With a starred target, the tuple needs
+  at least one item per unstarred target. The collected items determine the element type of
+  the new list, as in a list display.
 - A list, an `Iterable[T]`, an object whose class defines `__iter__`, and an `any` unpack when the
   statement runs: too many items raise `ValueError: too many values to unpack`, too few
   `ValueError: not enough values to unpack (expected 3, got 2)`. An `Iterable[str]` holding a
-  `str` unpacks its characters.
+  `str` unpacks its characters. Without a starred target an iterator stops at the
+  first extra item. After `(a, b) = values;` raises for too many items, the next
+  call to `next(values)` reads the fourth item, if there is one.
 - A value typed `str`, `dict`, `set`, `range` or `Iterator[T]` (a generator among them) does not
   unpack (E1020). Make a tuple or a list of it first: `(a, b) = tuple(g);`.
 - A `for` loop's target unpacks the same way: `for (k, v) in d.items() { ... }`.
@@ -200,9 +208,9 @@ list, a tuple, an object or an item, and in what order the target is evaluated, 
 ## Globals: `glob`
 
 ```ebnf
-global_vars ::= decorators "glob" access_tag global_var ("," global_var)* ";"
+global_vars ::= decorators "glob" ("*" | access_tag global_var ("," global_var)*) ";"
 
-global_var ::= NAME (":" ownership_prefix pipe)? ("=" expression ("=" expression)*)?
+global_var ::= NAME (":" (ownership_prefix pipe | "own" | "lin"))? ("=" expression ("=" expression)*)?
 ```
 
 `glob` declares module globals, at the top level of a module. Each has a type, a value or both
@@ -212,6 +220,7 @@ reading it first raises `NameError`.
 - One `glob` may declare several globals, separated by commas.
 - A [decorator](decorators.md#align-of-a-global) before the `glob` records its facts on each
   global it declares: `@align(64)` holds each at a multiple of 64 bytes.
+  [`@thread_local`](decorators.md#thread_local) gives each thread its own value.
 - A global declared as an array whose value is a compile-time list or bytes is data in the
   program's image, made with no code run, and its length may be counted
   (`glob msg: array[u8, _] = b"hi\n";`): see
@@ -221,7 +230,10 @@ reading it first raises `NameError`.
   another type is E1001.
 - A name is declared once in a module (E2036).
 - An access tag may follow the keyword (`glob:pub limit = 10;`); see [Modules](modules.md).
-- Another module reaches a global by importing it or as `module.name`; it is one variable, shared.
+- Another module reaches a global by importing it or as `module.name`. They share one variable.
+- A [cpython module](../interop/python-classes.md#an-import-in-a-code-body) can declare
+  `glob *;` to expose additional names that Python binds at run time. This declaration
+  takes no decorators or access tag. It does not bind a value.
 
 ```jac
 glob limit: int = 10,
@@ -325,13 +337,38 @@ Three kinds of scope hold names: a module, a function, and a comprehension.
 
 | A name assigned in... | is... |
 |---|---|
-| a function, when the module has a global of that name | **that global**. The assignment rebinds it. |
-| a nested function, when an enclosing function has a local of that name | **that enclosing local**, shared with the enclosing function |
+| a function that selects the name with `glob count;` | **the module variable**, even if an enclosing function has a local of the same name |
+| a nested function, when an enclosing function has a local of that name | **that enclosing local**, shared with the enclosing function, even where the module has a global of that name: the nearest wins, as it does for a read. A `for` loop's target and a `with ... as` name there are that local too: the loop leaves it at its last item |
+| a function, when no enclosing function has a local of that name and the module has a global of that name | **that global**. The assignment rebinds it. |
 | a function, with an annotation (`count: str = "a"`) | a new local of that function, even where a global or an enclosing local has the name; those keep their values |
 | a function, otherwise | a local of that function, visible in all of it |
 | a `with entry` block, when the module has a global of that name | that global |
 | a `with entry` block, otherwise | a local of the module's code: later entry blocks see it, functions do not |
 | a comprehension's `for` | a variable of the comprehension only |
+
+A bare `glob count;` in a function selects a variable the module already declares. It takes
+effect for the whole function, including nested functions that use the name without declaring
+a local of their own. Select it before the first use. List several names with commas.
+Keep types, initial values and access modifiers on the module declaration.
+
+```jac
+glob count = 7;
+
+def outer -> int {
+    count: int = 4;
+    def inner {
+        glob count;
+        count += 1;
+    }
+    inner();
+    return count;
+}
+
+with entry {
+    assert outer() == 4;
+    assert count == 8;
+}
+```
 
 - **Blocks do not make scopes.** A name first assigned inside an `if`, a loop or a `try` is a local
   of the whole function and is still bound after the block.
@@ -455,13 +492,14 @@ delete_stmt ::= "del" expression ("," expression)* ";"
 
 | Statement | Effect |
 |---|---|
-| `del x;` | Unbind the local `x`. Reading it before it is assigned again raises `UnboundLocalError`. |
+| `del x;` | Unbind the local `x`. Reading it before it is assigned again raises `UnboundLocalError`. When `x` is typed as a node or an edge, what it holds also leaves the graph ([Deleting a node or an edge](connecting.md#deleting-a-node-or-an-edge)). |
 | `del d[k];` | Remove a key from a dict (`KeyError` when absent) |
 | `del xs[i];`, `del xs[a:b];`, `del xs[::2];` | Remove an item, or the items of a slice, from a list |
 
-An item of an object is deleted with its class's `__delitem__`. Through an `any`, `del v[k]`
-does what the value it holds does when the program runs: a list removes an item or a slice, a
-dict a key, and a tuple raises `TypeError: 'tuple' object doesn't support item deletion`.
+An edge between two nodes is removed with `a del --> b`, not `del`
+([Disconnecting](connecting.md#disconnecting)). An item of an object is deleted with its class's
+`__delitem__`. Through an `any`, `del v[k]` does what the value it holds does when the program
+runs: a list removes an item or a slice, a dict a key, and a tuple raises `TypeError: 'tuple' object doesn't support item deletion`.
 
 `del` of anything else is E0083: a literal, a call's result, a module global, and a declared
 field, of the program's own classes or of one neojac carries. A declared field always exists: a
@@ -518,8 +556,9 @@ with entry {
 ## Differences from Python
 
 - **No `global` or `nonlocal`.** Assigning a global's name in a function assigns the global, and
-  assigning an enclosing function's local in a nested function assigns that local. To have a
-  local of a global's name instead, declare it with its type: `count: str = "a";`.
+  assigning an enclosing function's local in a nested function assigns that local, also where the
+  module has a global of that name. To have a local of a global's name instead, declare it with
+  its type: `count: str = "a";`.
 - **A local has one type** for its whole life; `x = 1; x = "a"` is an error.
 - **Unpacking needs parentheses**, on the target and on a tuple value: `(a, b) = (b, a);`.
 - **Module globals are declared** with `glob`. An assignment at a module's top level is not a

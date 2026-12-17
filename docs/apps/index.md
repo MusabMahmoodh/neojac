@@ -205,6 +205,7 @@ A second `neojac build web` with nothing changed runs nothing and says the app i
 | [stdjac](stdjac.md) | The app runtime library: the words of it that are built in, and what a program imports from it | `neojac docs stdjac` |
 | [The server's words](stdjac-server.md) | The decorators for routes, schedules, jobs and limits, and the contracts their plugins conform to | `neojac docs restspec` |
 | [By and sem](../language/by-and-sem.md) | A function a language model (an LLM) answers, `by llm()`: an agent's tools, an answer streamed to a page, a kept conversation; the skill `language-models-and-agents` is the playbook | `neojac docs by-and-sem` |
+| [Asking a model: `llm`](../language/llm.md) | The built-in `llm`: its arguments, what a failed call raises (`ByError`), the `anthropic` and `openai` plugins and their settings, more than one model, conversations, what a call cost | `neojac docs llm` |
 
 The wires in `graph import` (`++>`, `-->`, `edge`) are the module system's and apply to every
 project, with or without spaces: see [Wiring modules](../language/modules-wiring.md)

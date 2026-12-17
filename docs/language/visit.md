@@ -1,6 +1,8 @@
 ---
 description: The visit statement: the walker's queue, the order nodes are visited in, inserting at a position, `visit ... else`, `visit ... by` (a chooser picks the way), visiting edges, visiting a node twice, cycles, and what ends a walk.
-keywords: visit, walker queue, traversal order, breadth-first, depth-first, visit by
+keywords: visit
+keywords#the-order-of-a-walk: walker queue, traversal order, breadth-first, depth-first
+keywords#visit--by: visit by
 grammar: visit_stmt
 ---
 # visit
@@ -322,7 +324,7 @@ has `"edges": []`.
 ### Choosing with a model
 
 `llm(...)`, which is built in, is a chooser: it shows the model the choice and asks for the
-options' numbers ([By and sem](by-and-sem.md#asking-a-model-llm)).
+options' numbers ([Asking a model](llm.md#asking-a-model-llm)).
 
 <!-- example: not checked: it asks a model, which needs a key and the network -->
 ```jac
@@ -398,13 +400,65 @@ with entry {
 ## Visiting edges
 
 The target may hold edges: `visit [edge -->];` queues the outgoing edges of
-`here`. The walker then arrives at each edge as it would at a node. `here` is
-the edge, and the abilities for the edge's type run ([Edges](edges.md)).
+`here`. The walker then arrives at each edge as it would at a node, and
+abilities fire exactly as at a node ([Abilities](abilities.md)):
+
+- The walker's abilities whose trigger is the edge's type run: `can on_road
+  with Road entry`. In them `here` is the edge.
+- The edge's own abilities whose trigger is the walker's type run: inside them
+  `self` (and `here`) is the edge and `visitor` is the walker.
+
+A walker that visits only nodes never triggers an edge's abilities.
 
 A walker at an edge does not continue to the edge's destination by itself. An
 ability for the edge sends it on, usually with `visit [-->];`, which at an edge
 means the edge's destination. A walker with no ability for an edge's type does
 nothing at that edge and goes no further along it.
+
+```jac
+node City {
+    has name: str;
+}
+
+edge Road: City --> City {
+    has km: int = 0;
+
+    can toll with Trip entry {
+        visitor.paid += self.km;
+    }
+}
+
+walker Trip {
+    has paid: int = 0;
+
+    can at_city with City entry {
+        print("at", here.name);
+        visit [edge ->:Road:->];
+    }
+
+    can on_road with Road entry {
+        print("  on a road of", here.km, "km");
+        visit [-->];
+    }
+}
+
+with entry {
+    p = City(name="Pella");
+    q = p +>:Road(km=5):+> City(name="Quincy");
+    q +>:Road(km=7):+> City(name="Rolla");
+    t = p spawn Trip();
+    print("paid", t.paid);
+}
+```
+
+```output
+at Pella
+  on a road of 5 km
+at Quincy
+  on a road of 7 km
+at Rolla
+paid 12
+```
 
 Nodes and edges can share the queue; the walker takes them in queue order.
 

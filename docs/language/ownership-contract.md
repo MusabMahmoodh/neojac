@@ -104,7 +104,7 @@ and its `__del__` runs exactly once.
 | A parameter's type says whether it is on the heap: no `any`, no union (`int \| None`). | E1404 |
 | A closure does not capture a heap value from outside it. | E1405 |
 | Under `nogc`, a module global holds no heap storage (a scalar global is fine). Under `enforce` with a counted profile, a heap global is allowed and is managed storage. | E1406 |
-| A container owns its elements: what enters it (a display, `append` and the other growing methods, an item store) is fresh or moved in, not a borrow and not an `imm` value. A set holds str or scalar members only. | E1406 |
+| A container owns its elements: what enters it (a display, `append` and the other growing methods, an item store) is fresh or moved in, not a borrow and not an `imm` value. A set holds str or scalar members only. A `&` parameter put in one is E1306, under every profile. | E1406 |
 | A builtin that would keep a raw reference to a heap argument (`iter(xs)`) is not called. Builtins and methods that only read (`len`, `str.count`, `str.upper`) are. | E1406 |
 | An owned value is not stored into managed storage: a global container, a global's field. | E1402 |
 | A heap value is not passed to a function of a module not held to the contract, unless `managed(x)` takes it across. | E1403 |
@@ -179,7 +179,7 @@ error[E1406]: module global 'cache' would hold heap storage for the program's li
 error[E1401]: Heap-typed parameter 'xs' has no ownership state in a nogc-enforced module (enforced by the nogc profile)
 error[E1404]: 'v' is `any`-typed and could be heap-allocated in a nogc-enforced module (enforced by the nogc profile)
 error[E1405]: Closure capture of 'data' escapes its scope in a nogc-enforced module (enforced by the nogc profile)
-error[E1406]: 'xs', a borrowed value, cannot enter 'out', which owns its elements (enforced by the nogc profile)
+error[E1306]: Borrow of 'xs' escapes its scope
 error[E1301]: Use of 'a' after it was moved
 error[E1407]: 'risky' raises ValueError, and the entry block does not handle it
 ```
@@ -269,7 +269,9 @@ Strings are owned like the rest:
   `s` has no such prefix) gives a copy to a list, a field, a dict's key or
   value, or an `own str` parameter that keeps it. `sorted(src)`,
   `list(src)`, `src.copy()` and a slice `src[0:2]` of a borrowed
-  `list[str]` own copies of its strings.
+  `list[str]` own copies of its strings. A `&str` or `&bytes` parameter
+  stored in a field, a global or a container, or given to a parameter that
+  may keep it, is stored as a copy, under every profile.
 
 Under `nogc` a [struct](structs.md) is still copied where it goes, and a
 list of structs holding strs is packed and owns them.

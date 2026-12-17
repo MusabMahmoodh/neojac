@@ -28,9 +28,7 @@ edit `archwire.jac`'s wires by hand: `neojac fmt --fix archwire.jac` writes them
 sources. What is yours is each fact no manifest states.
 
 **Never write `human_mode = true` in the `jac.toml` absorb writes, nor `kind = "fixtures"`.** The
-project keeps the rules every project keeps. If a `jac.toml` already there says
-`human_mode = true`, remove it and the `[check.lint]` `ignore` and `exclude` it allowed, run
-`neojac fmt --fix .` at the root and `neojac check` on its programs, and fix by hand what is left.
+project keeps the rules every project keeps (`writing-jac`, step 1).
 
 Work in a clean checkout, so that `neojac git status` shows exactly what a step changed. neojac
 carries git, as `neojac git`, with git's own commands, options and output
@@ -85,7 +83,7 @@ with a `workspace:` link, which npm is given as a range. If a step fails, every 
 | E1145 at a wire, `module 'pkg' has no '_ext'` | The source imports a module no file of the project is, in a project with a `[wheel]` table: an extension module a build makes that no table names. Before the project is recorded such an import is no error: absorb exits 0, and the project's `build` item stands for it. `neojac absorb --record` finds which crate it is linked from and writes `[extensions."pkg/_ext"]`; for one it does not take, write the table (`neojac docs toolchain/packages`, "Extension modules") and absorb again |
 | E2224 | Two files of one name and two languages in one directory |
 | E1575, E1147 | A wire and a source that disagree: `neojac fmt --fix archwire.jac` |
-| E2380 at `archwire.jac`, `the project's top level holds <n> boxes` | A repository of more than 10 modules, each a box at the top. The layers are yours to draw, as no manifest states them; the wires stay absorb's. Write a `graph layers` block that places every module: a layer holds two boxes or more and opens with a docstring that says what it owns, a level holds ten at most, and a pattern in a layer (`pkg.*`) holds a package as one box. Layers go no deeper than the project's size needs: at the top only for 5 to 16 boxes, one level more for 17 to 64. Then add the edge rule each E2099 gives. A Python, JavaScript, Rust or C file needs no docstring |
+| E2380 at `archwire.jac`, `the project's top level holds <n> boxes` | A repository of more than 10 modules, each a box at the top. The layers are yours to draw, as no manifest states them; the wires stay absorb's. Write a `graph layers` block that places every module (`starting-a-project`, "Wire the modules"): each module matched by `pkg.*` counts separately. A layer holds up to ten direct children. Projects with 17 to 64 modules allow one more level than those with 5 to 16. Then add the edge rule each E2099 gives. A Python, JavaScript, Rust or C file needs no docstring |
 
 4. **Close each open item**, one at a time, and check after each.
 
@@ -199,15 +197,26 @@ Once the project is adopted and its tests pass on neojac, its source can move to
 time, each step leaving a project that builds:
 
 ```sh
-neojac port --check                # what would port, what is refused, and the plan
-neojac port shop/mathx.py          # one module: its Jac, the source to replaced-by-neojac/, its wires
+neojac port --check --json         # preview the plan and unresolved sites
+neojac port shop/mathx.py          # translate one module
 neojac test                        # the same tests passing, after each step
 ```
 
-Port in the plan's order: each module after the modules of the project it imports. Each port is
-one change, made only if the project then checks (E4008), and a C file the rest of its C module
-still calls is called through the header beside its Jac; a C function defined with `...` ports
-with every C file that calls it (E4031). Commit after each step. A port that was killed leaves
+Follow the plan's order, with each module after the project modules it imports. Read the
+JSON `status` (`complete`, `partial` or `failed`). For a partial translation, inspect each
+entry in `partial` for its `source`, `outputs` and `preserved` value. Its `sites` give
+the original code, the reason for each unresolved translation and the `locations`
+in the draft. The preview writes no draft.
+
+When a port exits with status 3, keep using the original source. Review the drafts
+under `.jac/port/<source filename>/` in the output directory. Port preserves your edits.
+Replace each `__port_unresolved__` call with equivalent Jac before checking and testing
+the module. Any remaining marker blocks the build with E4057. Use `--strict` to
+reject incomplete sources without writing drafts.
+
+A completed module moves to Jac only if the project then checks (E4008). A C file the
+rest of its C module still calls is called through the header beside its Jac, a C function
+defined with `...` included. Commit after each verified step. A port that was killed leaves
 its change journalled, and `check` and `build` refuse the project (E4013) until the next
 `neojac port` in it undoes the change. An npm tree's own suite keeps running after a file of it is
 Jac: `neojac test` runs its script on what the tree's space emits, where a forwarder stands in

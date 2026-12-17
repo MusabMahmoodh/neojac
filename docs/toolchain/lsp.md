@@ -211,6 +211,8 @@ A program's index holds:
 
 `--no-lint` leaves the project's lint rules out, as a server whose `lint` setting is off asks. `neojac query index` is what the server runs for each program it indexes: it keeps the index and its parts in the project ([above](#which-program-a-file-is-checked-in)) as well as printing it, and takes every part that stands.
 
+`neojac query symbols` prints each declaration with its starting line and column. Indentation shows the members of each type. The outline includes access modifiers, decorators, field types, parameters and return types. Function bodies and field initializers are omitted. The `symbols` tool in `neojac mcp` returns the same outline.
+
 ```sh
 neojac query definition main.jac:12:9
 neojac query references core/clock.jac:3:5

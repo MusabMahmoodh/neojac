@@ -1,6 +1,6 @@
 ---
-description: The native sys and atexit modules: the command line, the standard streams, exit and what runs as the program ends, the facts of the platform, and what of CPython's sys is not there.
-keywords: sys, sys.argv, sys.orig_argv, sys.executable, sys.exit, sys.stdout, sys.stderr, sys.stdin, sys.__stdout__, sys.__stderr__, sys.__stdin__, sys.platform, sys.maxsize, sys.byteorder, sys.getfilesystemencoding, sys.getfilesystemencodeerrors, atexit, atexit.register, atexit.unregister
+description: The native sys and atexit modules: the command line (and C's, for a ported C `main`), the standard streams, exit and what runs as the program ends, the facts of the platform, and what of CPython's sys is not there.
+keywords: sys, sys.argv, sys.orig_argv, sys.c_argc, sys.c_argv, sys.executable, sys.exit, sys.stdout, sys.stderr, sys.stdin, sys.__stdout__, sys.__stderr__, sys.__stdin__, sys.platform, sys.maxsize, sys.byteorder, sys.getfilesystemencoding, sys.getfilesystemencodeerrors, atexit, atexit.register, atexit.unregister
 ---
 # sys
 
@@ -34,6 +34,7 @@ arguments it prints the usage line on standard error and exits with status 2.
 |---|---|
 | `argv` | The command line, `list[str]`: `argv[0]` is the program as it was started, then its arguments |
 | `orig_argv` | The command line as the process got it; with no interpreter before the program, a copy of `argv` |
+| `c_argc`, `c_argv` | The command line as C's `main` takes it, `i32` and `ptr[ptr[i8]]`: the runtime's own vector, which a C `main` that [`neojac port`](../interop/port-c.md) wrote is given; UTF-8 on Windows |
 | `executable` | The absolute path of the running program's file |
 | `stdout`, `stderr`, `stdin` | The standard streams, each an [`io.TextIOWrapper`](io.md) over the descriptor, UTF-8, named `<stdout>`, `<stderr>` and `<stdin>`; on Windows one that is a console is over an `io._WindowsConsoleIO` ([below](#the-standard-streams)) |
 | `__stdout__`, `__stderr__`, `__stdin__` | The original streams, kept when the others are replaced |

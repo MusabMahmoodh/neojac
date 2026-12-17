@@ -66,6 +66,31 @@ global:
 ownership_prefix ::= ("own" | "lin" | "imm" | "&" "mut"?)?
 ```
 
+An owner's type may be left to its value. Where a binding's type may be left
+out (a local or a global given a value), `own` or `lin` may be written alone,
+and the binding's type is then its value's:
+
+```jac
+obj Tag {
+    has n: int = 0;
+}
+
+with entry {
+    t: own = Tag(n=1);
+    print(t.n);
+}
+```
+
+`t: own = Tag(n=1);` is the owner `t: own Tag = Tag(n=1);` is, and
+everything an `own Tag` is follows: the moves, the drop where its last use or
+its scope ends, E1507 for a struct's value, E1637 for a managed place's. A
+borrow and a frozen value need no such form, since `&x`, `&mut x` and `imm x`
+are expressions whose type says the state: `&`, `&mut` and `imm` are always
+written with a type (`r: & = a;` is a syntax error, E0005). A parameter, a
+field and a result write their types. An owner given neither a type nor a
+value (`x: own;`) is E2118, as a global given neither is. The rules are
+`assignment` and `global_var` of [Variables](variables.md).
+
 In an expression, `&x` and `&mut x` lend a value, `imm x` freezes one, and
 `own (x)` makes an owner of a value leaving a region (see
 [Regions](memory-regions.md)):
@@ -110,7 +135,9 @@ A struct is a value its place holds, not a reference, so `own`, `lin` and
 - **A walker owner is consumed by `spawn`**, which gives it back:
   `res = w spawn s`.
 - **An owner given to a managed place is handed to the managed runtime**: passed to a parameter
-  with no state, appended to a managed container, stored in a managed field or local. From there
+  with no state, appended to a managed container, stored in a managed field or local, or the
+  receiver of a method that keeps `self`
+  ([Borrows](ownership-borrows.md#a-method-that-keeps-its-receiver)). From there
   it is counted, as any managed value is, and it is dropped, its `__del__` run, when its last
   reference goes.
 - **A value whose drop runs code is not taken back out of a managed place** into an `own` local
@@ -239,6 +266,26 @@ with entry {
 8 9
 ```
 
+Freezing checks where a value came from on every path. For example, if
+`b: own Buffer = shared` takes a managed reference, another name might
+still refer to that buffer. Both `imm b` and `d: imm Buffer = b` are E1311.
+Assigning a fresh `Buffer()` to `b` on every path before freezing it is safe.
+The same check applies to mutable fields of a newly built object.
+
+When a function freezes an `own` or `lin` parameter, each caller must supply a
+unique value, even through another function that forwards the parameter.
+This requirement works for direct calls to free functions. A function
+value cannot carry it (E5090), and a parameter with a default cannot
+require it. If the compiler cannot establish a unique origin, for example
+through a custom initializer or an opaque factory, it reports E1311.
+
+A reference to a field or item of a frozen object stays read-only. Saving
+that reference in a local, taking it through a loop or passing it along
+does not grant permission to write. Pass it to a shared reader with an
+`&` parameter. Passing it to an operation that can change it, or returning
+it as a writable reference, is E1309. Replacing a local with a fresh
+object leaves the frozen object untouched and lets you edit the new one.
+
 An `imm` value may be read from a `flow for` body and sent to a `flow` task
 (see `neojac docs "flow for"`).
 
@@ -297,12 +344,14 @@ with entry {
 
 ### Values whose drop runs code: dropped where their scope ends
 
-A class is **scoped** when dropping one does something a program can see: a Rust type whose drop
-rustc reports as significant (a guard, a lock, a collection that frees its items), a C++ class
-whose destructor is not trivial (`std::string`, a class that frees what it holds;
+A class is **scoped** when dropping one does something a program can see: a Jac class with a
+`__del__` of its own or one it inherits, a Rust type whose drop rustc reports as significant (a
+guard, a lock, a collection that frees its items), a C++ class whose destructor is not trivial
+(`std::string`, a class that frees what it holds;
 [C modules](../interop/c-modules.md#c-values-whose-destructor-runs-code)), a Jac class deriving
 one, and a class that owns (`has x: own T`) a field of a scoped class. An owner of a scoped class
-is dropped where its scope ends, as Rust and C++ drop it, not at its last use:
+is dropped where its scope ends, as Rust and C++ drop it, not at its last use, whoever wrote the
+code its drop runs:
 
 - at the end of the smallest block that holds all its uses, and on each `break` and `continue`
   that leaves that block, owners of one block in the reverse order they were bound;
@@ -315,7 +364,49 @@ A local and a field are each one of two places:
 - **A local declared `own`** (`seen: own HashSet[u32] = ...`) is the value's one owner, which
   drops it where its scope ends.
 - **A field declared `own`** (`has s: own HashSet[u32];`) owns its value: the object holding it
-  drops it with itself, and makes its own class scoped.
+  drops it with itself, and makes its own class scoped. An object's `own` fields end where the
+  object ends, right after its `__del__`, the last declared first (the reverse of the order they
+  were made in, as a block's owners end), a class's own fields before those it inherits; nested
+  objects end so to any depth, whether the object ends by its scope's end, `del`, being replaced
+  or the collector ([Memory](memory.md#cycles)).
+
+```jac
+obj Tag {
+    has n: int = 0;
+
+    def __del__ {
+        print("  drop", self.n);
+    }
+}
+
+obj Holder {
+    has a: own Tag,
+        b: own Tag;
+
+    def __del__ {
+        print("  drop holder");
+    }
+}
+
+def scope {
+    g: own Tag = Tag(n=1);
+    h: own Holder = Holder(a=Tag(n=2), b=Tag(n=3));
+    print("end of scope");
+}
+
+with entry {
+    scope();
+}
+```
+
+```output
+end of scope
+  drop holder
+  drop 3
+  drop 2
+  drop 1
+```
+
 - **A local, a parameter or a field with no ownership annotation is a managed place**, as a
   managed container's item is: it shares its value, which is counted, and is dropped when its
   last reference goes, wherever that is. An owner stored there is handed over. A local of a
@@ -328,7 +419,8 @@ place still refers to the value, which the owner would end at its scope's end. A
 place where the function's result may be a managed place's value: where a `return` gives a field,
 a global, a parameter with no ownership annotation, `self`, or a local that took one of those
 (`def kept(k: Seen) -> HashSet[u32] { return k.s; }`). A constructor, a function declared
-`-> own T`, and one whose `return`s give only what it made give a value an owner may take.
+`-> own T`, and one whose `return`s give only what it made give a value an owner may take; a
+function declared `-> own T` whose `return` gives a managed place is E1637 at that `return`.
 
 `o.f = None` ends a field's value where it is written: its drop runs at once where the field held
 the only reference. A declared field always exists, so one that can be empty says so in its type,
@@ -466,7 +558,7 @@ def frozen_param(b: Buffer) {
 | E1301 | An owner is read after its value was moved. |
 | E1305 | A `lin` binding is not consumed on every path. |
 | E1308 | A live borrow is sent across a `flow` boundary. |
-| E1309 | A field is written through an `imm` binding. |
+| E1309 | A frozen value or one of its fields or items is written or exposed for writing. |
 | E1311 | `imm` of a value that may be aliased, such as a parameter. |
 | E1507 | A struct binding is marked `own`, `lin` or `imm`. |
 | E1637 | A value of a scoped class is taken from a managed place into an owner. |
@@ -480,7 +572,10 @@ E1323, E1328, E1330) are on
 The checks run for every host. A `cpython`, `node`, `browser` or `hermes`
 space then erases the states: its host frees an owned value when its last
 reference goes, as its garbage collector does, not right after its owner's
-last use, so `__del__` may run later there.
+last use, so `__del__` may run later there. CPython frees a function's
+owners as the function returns, and an object's fields after its
+`__del__` in the order they were declared; a JavaScript host never runs
+`__del__`.
 
 ## Differences from Python and the reference design
 

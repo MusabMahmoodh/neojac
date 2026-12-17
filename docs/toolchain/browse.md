@@ -174,7 +174,7 @@ A selector's element is found and read in one document, so a page that loads aga
 |---|---|
 | `wait <element>` | The element is in the page and visible |
 | `wait <milliseconds>` | That long has passed |
-| `wait --text <text>` | The page's text contains `<text>` |
+| `wait --text <text>` | The page's text contains `<text>`, as it is shown: a heading CSS upper-cases (`text-transform`) is matched by `SHELVES`, not `Shelves` |
 | `wait --url <pattern>` | The page's address matches, `*` standing for any run of characters |
 | `wait --load <state>` | The page has reached `load`, `domcontentloaded` or `networkidle` (no request for half a second) |
 | `wait --fn <javascript>` | The expression is true |

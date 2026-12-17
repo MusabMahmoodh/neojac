@@ -566,6 +566,10 @@ What differs from a native space:
   environment is imported as Python, and a `.py` file in the space is a module of it, wired in and
   shipped as it is (`space svc: cpython { api | helper; }` with `helper.py`): `helper ++> api
   { shout }` binds its `shout`, and `helper ++> api;` the module, read as `helper.shout`.
+- **A name of Python's `builtins` is Python's.** `compile`, `exec`, `eval`, `breakpoint`, `__import__`,
+  and `__builtins__`, which every Python module has, are read and called as Python reads and calls
+  them, where nothing of the program declares the name. Natively and on a JavaScript host they are
+  unknown names (W2001).
 - **`int` is Python's**, with no limit (`2 ** 100` is exact). A sized type (`u8`, `i32`, `i64`)
   keeps its range and raises `OverflowError` past it.
 - **An `obj` is a Python class** with the fields, `init`, `postinit`, properties, repr and
@@ -665,9 +669,11 @@ def:pub app -> JsxElement {
 ```
 
 - `@jac/mobui` re-exports React Native's common elements (`View`, `Text`, `Pressable`,
-  `ScrollView`, `TextInput`, `Image`, `FlatList`, `StyleSheet`, ...) from `react-native`. A module
-  no space holds can import them and be shared with a browser space whose Vite configuration
-  aliases `react-native` to `react-native-web`
+  `ScrollView`, `TextInput`, `Image`, `FlatList`, `StyleSheet`, ...) from `react-native`. A space
+  that imports it needs `react-native` among its npm packages, whatever its host and its `ui`
+  plugin, and whether the runtime's `mobui` is JavaScript or ported to Jac: the import is E1650
+  otherwise. A module no space holds can import them and be shared with a browser space that has
+  `react-native` among its packages and whose Vite configuration aliases it to `react-native-web`
   (`resolve: { alias: [{ find: /^react-native$/, replacement: "react-native-web" }] }`).
 - Lowercase tags are E1221, and text directly in a `View` is E1220.
 - Its globals are React Native's, typed from React Native's own declarations in the space's npm
@@ -756,6 +762,14 @@ and Windows. It opens where it was and as large as it was when the app was last 
 | Linux | `GTK 3 and WebKitGTK 4.1 are not installed`, `there is no display to show a window on` |
 | Windows | `the WebView2 runtime is not installed`, `there is no desktop to show a window on` |
 
+**Menus of its own, a second window, or files dropped on a window** take a program that uses
+[`webwindow`](../library/webwindow.md) itself: an app with an `entry` whose code calls `serve()` on
+another thread, opens a `webwindow.Window` at the address `listening` is given for each window,
+and calls `webwindow.run()` on its main thread
+([The loop](../library/webwindow.md#the-loop-and-the-programs-other-threads)). A program with an
+`entry` keeps no graph ([An app's program](#an-apps-program)), so such an app keeps its data itself:
+in files, or a SQLite database ([sqlite3](../library/sqlite3.md)), in a directory of its own.
+
 ### One program, with a server or without
 
 A desktop app may work two ways from one program: against a server, or alone on its machine, with
@@ -829,15 +843,17 @@ defect.
 | `cpython` | A generator, a coroutine and an async generator print as CPython's own, naming the function and its address (`<generator object count_to at 0x1206c4d40>`); natively `<generator object>` |
 | `cpython` | A dict whose keys change under a loop over it, its size the same, is found out by CPython's rule. Natively, removing any key but the newest leaves a hole the loop stops at: its next step raises `RuntimeError: dictionary keys changed during iteration`, and removing the newest key and adding another walks on. CPython walks on past some such changes and raises at the end of others: in `{"a": 1, "b": 2, "c": 3}`, removing `"b"` and adding `"z"` when the loop is at `"a"` raises natively and walks `a, c, z` on cpython. A change of size raises `dictionary changed size during iteration` on both |
 | `cpython` | An `any` holding a list, dict or set taken as a typed one (`list[int]`) is the same container whenever no item has to change; natively it is always a new one |
+| `cpython` | `b"%x" % 17` gives `b"11"`. A `bytes` or `bytearray` format uses CPython's conversion rules and returns the same kind of buffer |
+| `cpython` | Concatenating lists with different item types gives a new `list[any]`. The items keep their types and identities. [Extending a list in place](../language/types-any.md) still checks its item type |
 | `cpython` | `list[int]` is CPython's alias of `list`, so `type([1]) is list[int]` is `False`; natively `True` |
 | `cpython` | An `assert`'s message may be any object, as Python's may: `assert ok, (n, "small")` raises `AssertionError` with the tuple. Natively the message is a `str` (E1001) |
 | `cpython` | `del` of a module's own global, function or imported name deletes it, as Python's `del` does ([Variables](../language/variables.md#del)); natively it is E0083 |
-| `cpython`, `node`, `browser`, `hermes` | A class declared in a code body (a function, a method, a `with entry` block) is made where its statement runs, a new class each time, as Python makes one ([A class in a code body](../interop/python-classes.md#a-class-in-a-code-body)); natively it is E5176, and a class is declared at a module's top level. In a cpython space its methods may read the body's names, as Python's closure does; on a JavaScript host one that reads them is E5177 |
+| `cpython`, `node`, `browser`, `hermes` | A class declared in a code body (a function, a method, a `with entry` block) is made where its statement runs, a new class each time, as Python makes one ([A class in a code body](../interop/python-classes.md#a-class-in-a-code-body)); natively it is E5176, and a class is declared at a module's top level. In a cpython space its methods may read the body's names, as Python's closure does. A JavaScript host accepts a local base of type `any` but refuses a method or field that captures a local (E5177) |
 | `node`, `browser`, `hermes` | A dict whose keys change under a loop over it, its size the same, is walked as JavaScript walks a `Map`: on, past a removed key and through an added one, where native code raises `dictionary keys changed during iteration` for a key removed from the middle. A change of size raises `dictionary changed size during iteration`, as on every host |
 | `node`, `browser`, `hermes` | A whole float held in an `any` is an int: `a: any = 2.0` prints `2`, `-0.0` prints `0`, and `[1, "two", 3.0]` of anys prints `[1, 'two', 3]`. A `float`-typed value prints as natively (`2.0`) |
 | `node`, `browser`, `hermes` | An `int` is a JavaScript number ([Numbers](../language/numbers.md)) |
 | `node`, `browser`, `hermes` | What `math` asks the C library for natively (`sin`, `exp`, `log`, `pow` and the like) is JavaScript's own there, and a result may differ from native code's in its last digit. `sqrt`, the functions of a float's bits (`frexp`, `nextafter`, `ulp`), `fsum`, `hypot` and the integer functions give the same |
-| `node`, `browser`, `hermes` | A `str` is JavaScript's UTF-16 text, which cannot hold a surrogate pair apart: a str literal that holds one, `"\ud83d\udc4d"`, two code points natively and on cpython as in Python, is refused (E5221), and two surrogates joined as the program runs (`chr(0xd83d) + chr(0xdc4d)`) are the one character they stand for, `"\U0001f44d"`, of length 1 ([Strings](../language/strings.md#str)). A lone surrogate is held as on every host: its `repr` escapes it (`'\ud83d'`), and encoding it raises `UnicodeEncodeError` but under `surrogatepass`. `neojac port` refuses a Python literal that holds a surrogate pair in a module of these hosts (E4005), and writes a lone one with its escape |
+| `node`, `browser`, `hermes` | A `str` is JavaScript's UTF-16 text, which cannot hold a surrogate pair apart: a str literal that holds one, `"\ud83d\udc4d"`, two code points natively and on cpython as in Python, is refused (E5221), and two surrogates joined as the program runs (`chr(0xd83d) + chr(0xdc4d)`) are the one character they stand for, `"\U0001f44d"`, of length 1 ([Strings](../language/strings.md#str)). A lone surrogate is held as on every host: its `repr` escapes it (`'\ud83d'`), and encoding it raises `UnicodeEncodeError` but under `surrogatepass`. `neojac port` marks a Python literal containing two such code points as unresolved in a [draft](../toolchain/port.md) (E4005). It writes a lone surrogate with its escape |
 | `browser`, `hermes` | A `File` holds what the page has, and is sent when a call carries it: `File(source)` takes a `Blob` or bytes, and `read()` is awaited ([Files](files.md#in-a-page)) |
 | Every host but native and wasm | Owners, borrows and memory regions are checked, then erased: values are freed by the host's own collector, `region_of` gives `None`, and on a JavaScript host `__del__` never runs ([Memory](../language/memory.md), [Memory regions](../language/memory-regions.md)) |
 

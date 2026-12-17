@@ -113,6 +113,24 @@ A compile-time global or local can be used
 - in a type's arguments: `tensor[f32, LAYOUT.rows, 2]`, `Vec[N + 1]`;
 - where code runs, where it is the value's literal.
 
+A fixed array of compile-time values can supply both a later declaration and a
+runtime lookup. The compiler evaluates `ACTIVE` when it reads the declaration.
+At runtime, `flagged` reads the [array in the program's image](../accel/arrays.md#data-in-the-image)
+at the index its caller supplies.
+
+```jac
+comptime:priv FLAGS: array[bool, 4] = [False, True, False, False];
+comptime ACTIVE: bool = FLAGS[1];
+
+def flagged(i: int) -> bool {
+    return FLAGS[i];
+}
+
+with entry {
+    print(ACTIVE, flagged(0), flagged(1));
+}
+```
+
 An initializer that reads something known only as the program runs is an
 error (E0033): a `glob`, a parameter, a local. A compile-time name is fixed:
 code that runs cannot assign it (E2197), by `=`, an augmented assignment, a
@@ -145,6 +163,34 @@ function is not part of the compiled program.
 
 A `comptime def` is declared at module level. One written inside a
 function, or as a method, is not supported (E5090).
+
+A comptime function's parameter may take a declaration, as a
+[decorator](decorators.md)'s first parameter does: `Global` (of
+`jaclang.comptime`) a glob, `Callable` a function, and `type` a struct or a
+class. There `type` is the annotation of such a parameter, as `Global` and
+`Callable` are; anywhere else it means what it means outside compile time.
+
+```jac
+import from jaclang.comptime { packed, sizeof }
+
+comptime def packed_twice(t: type) {
+    packed(t);
+}
+
+@packed_twice
+struct Pair {
+    has tag: u8 = u8(0),
+        n: i32 = i32(0);
+}
+
+with entry {
+    print(sizeof(Pair));
+}
+```
+
+```output
+5
+```
 
 Its body is ordinary Jac restricted to what the compiler evaluates:
 assignments, `if`, `while`, `for`, `break`, `continue`, `return` and calls
@@ -324,7 +370,9 @@ The output is a Linux or macOS build's.
   str, an int, a list or tuple of them), `==`, `!=`, `<`, `<=`, `>`, `>=`,
   `in`, `not in`, `and`, `or` and `not`, and `hasattr(M, "name")` of a
   module `M` this module imports ([below](#hasattr-of-a-module)). `target` is
-  imported from `jaclang.comptime` at the module's top, under any name. A
+  imported from `jaclang.comptime` at the module's top, under any name, or,
+  where `jaclang.comptime` is a module of the project (the runtime's), given
+  by the wire into the module that names it. A
   condition naming anything else (a `glob`, a compile-time global, another
   call) is E2290, and one that is not a bool is E0108.
 - **Only the branch taken is declared.** The others are parsed and nothing
@@ -486,15 +534,22 @@ with entry {
 20 4 5.0
 ```
 
-The argument must be known at compile time (E0033 otherwise). A function
+The argument must be known at compile time (E0033 otherwise). A parameter
+of a sized integer type (`def low(comptime k: u8)`) takes its argument as
+one in brackets does: ranged by the type where it is given (`low(256)` is
+E1126, "256 does not fit in u8"), and in the body a value of that type, as
+a `glob k: u8` would be. A function
 may have a `comptime` parameter beside type parameters in brackets
 (`def scaled_all[T](comptime k: int, xs: list[T]) -> list[T]`).
 
 ## Compile-time members
 
 `comptime NAME: T = expr;` in an archetype's body is a compile-time member,
-read as `Archetype.NAME`. An interface may require one of the classes that
-conform to it; see [Interfaces](interfaces.md).
+read as `Archetype.NAME`. Its value is any value compile-time evaluation makes,
+as a compile-time global's is (see [Compile-time values](compile-time-values.md)):
+a struct of plain data, of the archetype's own type too, an enum's member and a
+collection as well as a number, a `bool` or a `str`. An interface may require
+one of the classes that conform to it; see [Interfaces](interfaces.md).
 
 ```jac
 obj Grid {

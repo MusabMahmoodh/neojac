@@ -36,7 +36,9 @@ not named with one (E0013); a module is listed by its name whatever the word.
 In a space, `entry` is the entry clause only when a module path follows it: `entry;`
 and `entry | ui;` list a module named `entry`, as any other name is listed.
 
-A complete block, below a `graph layers` block:
+Here the site and reporting layers each contain two to ten modules. The same wildcard
+can select modules in both blocks. Each match counts toward the layer limit in
+`graph layers`. A space can hold any number of modules.
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -219,6 +221,12 @@ An `entry` decides what the program does when it starts:
 
 - **A native, node or cpython space with an `entry`** makes its app a program that runs: the
   entry module's `with entry` block is its main code, and the program ends when that code does.
+  A cpython space can also start in a Python file. For example, `entry shop.use;` runs
+  `shop/use.py` as `__main__` with the package context and arguments of `python -m shop.use`.
+  This works when the entire space is Python and when some modules have moved to Jac.
+  A named wire such as `include shop.pong ++> shop.typed { pong }` lets `shop/typed.jac`
+  re-export `pong` while `shop/pong.py` stays in Python. Name the items explicitly because
+  a whole-module include cannot determine every name Python may define at run time.
   A native or cpython one serves when that code calls `serve()`, and a native one shows its page
   in a window when it calls `show()` ([An app's program](hosts.md#an-apps-program)).
 - **An app whose spaces have no `entry`** has the entry its declaration implies: it serves, its
@@ -241,13 +249,10 @@ names and `pkg.*` patterns say which modules `graph layers` places, and which mo
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
 graph layers {
-    model | todos;
+    model | todos | tool.show;
 
     """The site: where its page starts, and its pages."""
     layer pages { web | pages.*; }
-
-    """The command-line client."""
-    layer tool { tool.*; }
 }
 
 graph spaces {
@@ -260,8 +265,8 @@ graph spaces {
 }
 
 graph import {
-    edge Shared: model --> pages | tool;
-    edge Calls: todos --> pages | tool;
+    edge Shared: model --> pages;
+    edge Calls: todos --> pages;
 
     model ++> todos | pages.index | tool.show { Item }
     todos ++> pages.index { add_item, list_items, mark_done }
@@ -269,8 +274,8 @@ graph import {
 }
 ```
 
-The layer `tool` holds every module below `tool/`, and a rule that names it admits wires to any of
-them; each wire names the module it feeds, `tool.show`. `neojac build` makes
+The command-line client consists of one module, `tool.show`, so it sits at the top beside
+`model` and `todos`. Only wires entering `pages` need edge rules. `neojac build` makes
 `dist/cli-<platform>`, which runs `tool/show.jac`'s `with entry` and calls `list_items` on the
 server at the URL `[apps.cli.remote]` gives.
 

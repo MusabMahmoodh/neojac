@@ -86,6 +86,8 @@ neojac: create: a project's first commit says who made it, and git has no name a
 
 A module's root is the nearest directory at or above its own that holds a `jac.toml`, wherever neojac is run from. `neojac check app/main.jac` and `cd app && neojac check main.jac` read the same `jac.toml`. A main module with no `jac.toml` above it has its own directory as its root, with no settings, and is built by its path.
 
+neojac's runtime, the `rt/` a release carries, is no project's code wherever it stands: in the store a release writes out into its cache, and in a checkout of neojac, under the checkout's own `jac.toml`. The search for a root stops at the runtime's directory, so a file of it has no project, and the rules it is held to are the ones a project that names none keeps ([port](port.md#the-runtime) reads it as the place it ports).
+
 The root decides:
 
 | What | How |
@@ -113,7 +115,7 @@ An `archwire.jac` governs the modules in its directory and below, up to the root
 neojac: `neojac emit-py` writes a space of the project in this directory, and there is no archwire.jac here
 ```
 
-Every project has one, but a [project of fixtures](#a-project-of-fixtures). Each command judges it whole, as [`neojac arch`](arch.md) does: every module under it is placed, whether the program at hand loads the module or not, and every import between the project's files, in Jac and in Python, JavaScript, TypeScript, Rust, C and C++, is a wire it declares ([Import wiring](../language/modules-wiring.md#what-a-command-judges)). It holds the project to a picture that reads, too: each layer has a docstring that says what it is for, and each Jac module opens with one (E2376, E2377), a layer groups two boxes or more and never the whole project (E2378, E2379), a level holds 10 boxes at most (E2380), layers nest no deeper than the project's size needs (E2381), and the boxes of a level do not take from each other (E2204) ([Layers](../language/modules-layers.md)). A module of a project that no `archwire.jac` governs is refused, once for the project, at its `jac.toml`:
+Every project has one, but a [project of fixtures](#a-project-of-fixtures). Each command judges it whole, as [`neojac arch`](arch.md) does: every module under it is placed, whether the program at hand loads the module or not, and every import between the project's files, in Jac and in Python, JavaScript, TypeScript, Rust, C and C++, is a wire it declares ([Import wiring](../language/modules-wiring.md#what-a-command-judges)). It holds the project to a picture that reads, too: each layer has a docstring that says what it is for, and each Jac module opens with one (E2376, E2377), a layer groups two boxes or more and never the whole project (E2378, E2379), a level holds 10 boxes at most (E2380), layers nest no deeper than the project's size needs (E2381), and dependencies between boxes of a level are acyclic (E2204), counting the files of one C++ module together ([Layers](../language/modules-layers.md)). A module of a project that no `archwire.jac` governs is refused, once for the project, at its `jac.toml`:
 
 ```text
 jac.toml:1:1: error[E2231]: 'main.jac' is a module of the project 'shop', and no archwire.jac governs it: a project places each of its modules and states their imports of each other as wires in one, at its root
@@ -230,7 +232,7 @@ A module may have a file for each platform it differs on, `fs.linux.jac`, `fs.da
 |---|---|---|
 | `.jac/build/` | One record for each output a build or check made, of what it read ([The store](store.md#when-a-build-has-nothing-to-do)); what each app's build gives you, in `<app>/` ([Building apps](../apps/building.md)) | `build`, `check`, `run`, `emit-js`, `emit-py` |
 | `.jac/build/<builder>/` | What one neojac keeps of the project, named by its file, what it carries and its store ([The store](store.md#what-a-project-keeps)): in `state/`, what tools keep and change as the project is worked on (rustc's incremental sessions, cargo's plans, build scripts' output, the units' plan `units/`, the language server's index `index/`); each app's build work; in `logs/`, what each program an app's build ran printed | `build`, `check`, `run`, `lsp`, `query` |
-| `.jac/roots/` | One file for each output a command made, and for the last successful run of each other command, naming what of the store it used or made, which the store keeps while the file stands ([The store](store.md#what-holds-a-thing)) | Every command that succeeds in the project, and `lsp` |
+| `.jac/roots/` | One file for each output a command made, and for the last successful run of each other command (per tool and target for Rust), naming what of the store it used or made, which the store keeps while the file stands ([The store](store.md#what-holds-a-thing)) | Every command that succeeds in the project, and `lsp` |
 | `.jac/lsp/` | What each `neojac run` and `neojac test` the language server started printed | `lsp` ([lsp](lsp.md#commands)) |
 | `.jac/test/<platform>/` | The test runners, at their modules' paths, each with its `.build.log` and `.log` | `test` |
 | `.jac/venv/` | The project's Python virtual environment | `install` |

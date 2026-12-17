@@ -55,6 +55,17 @@ Two kinds of page have a lookup of their own, so the map says how to reach them 
 
 A page is named by its path under the documentation's directory, without `.md`: `start/index`, `language/walkers`, `toolchain/docs`.
 
+## A heading on a page
+
+Use the heading ID from a link or search result to read just that part of a page.
+
+```sh
+neojac docs apps/server#who-is-calling
+neojac docs @restspec
+```
+
+The first command prints the heading and everything up to the next heading of the same or higher rank. It includes subheadings. The second reads the section that defines `@restspec`. Use `neojac docs apps/server` for the entire page. An unknown heading is an error.
+
 ## A section
 
 `neojac docs section <heading>` prints a section of the map with what each page covers, its front matter's `description`: the section whose heading it is given, in upper or lower case, and the sections under it. Every page is in a section, so every page is in the map or one `section` away from it.
@@ -90,7 +101,7 @@ The sections are `nav.json`'s, in its order. A page it names outside every secti
 |---|---|---|
 | A page's path | The page | `neojac docs toolchain/build` |
 | A diagnostic code, in any case | The code's entry: the compiler's message, what it means, a program that raises it, the fix, and the page it is on | `neojac docs E1307`, `neojac docs e1307` |
-| A keyword of a page | The page that defines it. Keywords are the language's keywords and operators, builtins, modules, `jac.toml` keys in dotted form, environment variables, lint rules and concepts | `neojac docs visit`, `neojac docs ++>`, `neojac docs print`, `neojac docs check.lint.select`, `neojac docs NO_COLOR` |
+| A keyword of a page | The section or page that defines it. Keywords are the language's keywords and operators, builtins, modules, `jac.toml` keys in dotted form, environment variables, lint rules and concepts | `neojac docs visit`, `neojac docs ++>`, `neojac docs print`, `neojac docs check.lint.select`, `neojac docs NO_COLOR` |
 | A command | What `neojac help <command>` prints, which ends with the command's guide page | `neojac docs build` |
 | A rule of the grammar | The rule in EBNF, and the pages that explain it | `neojac docs archetype` |
 | The last part of a page's path, or a skill's name | That page | `neojac docs walkers`, `neojac docs first-program` |
@@ -141,7 +152,7 @@ toolchain/store: The store
 `neojac docs <page>` prints one of them.
 ```
 
-Each result is the page, its title, and the line that holds most of the words, with its number in the page and the heading it is under. `-n <count>` sets how many pages are shown (default 10). A search that finds nothing is an error (`no page mentions '<text>'`), and so is one with no text.
+Each result gives the page path with the matching heading ID when inside a section, its title, and the line that holds most of the words, with its number in the page and the heading it is under. `-n <count>` sets how many pages are shown (default 10). A search that finds nothing is an error (`no page mentions '<text>'`), and so is one with no text.
 
 ## In a browser
 
@@ -157,8 +168,8 @@ pages and answers a word.
 |---|---|
 | `neojac docs --json` | `{"path", "sections": [{"title", "level", "pages": [{"page", "title"}]}]}`: the map's sections in order, `level` 1 for a section and 2 for one under it, each with all its pages, those the map counts too |
 | `neojac docs section <heading> --json` | A list of `{"title", "level", "pages"}`, the section and those under it, each page as below without its text |
-| `neojac docs <word> --json` | `{"word", "kind", "text", "also", "page", "title", "description", "keywords", "grammar"}`. `kind` is `page`, `code`, `keyword`, `command` or `rule`; `text` is what the plain form prints; `also` lists the other things the word names. The page's fields are absent for a command with no guide page |
-| `neojac docs search <text> --json` | A list of `{"page", "title", "description", "heading", "line", "excerpt"}` |
+| `neojac docs <word> --json` | `{"word", "kind", "text", "also", "page", "title", "description", "keywords", "grammar"}`. `section` gives the heading ID when present. `kind` is `page`, `section`, `code`, `keyword`, `command` or `rule`; `text` is what the plain form prints; `also` lists the other things the word names. The page's fields are absent for a command with no guide page |
+| `neojac docs search <text> --json` | A list of `{"page", "title", "description", "heading", "section", "line", "excerpt"}` |
 | `neojac skills --json` | A list of `{"name", "description", "page"}` |
 | `neojac skills <name> --json` | `{"page", "title", "description", "keywords", "grammar", "text", "name"}` |
 
@@ -201,7 +212,7 @@ A neojac with no `docs/` stops with:
 neojac: no documentation found: this neojac carries no docs/nav.json
 ```
 
-`nav.json` in that directory gives the sections, their titles and their pages' order. Each page starts with front matter: `description` (the line `neojac docs section` shows for it), `keywords` (the words the page is the definition of) and `grammar` (the grammar's rules it explains). The same files are what the documentation's web reader shows.
+`nav.json` in that directory gives the sections, their titles and their pages' order. Each page starts with front matter: `description` (the line `neojac docs section` shows for it), `keywords` (the words the page is the definition of) and `grammar` (the grammar's rules it explains). Use `keywords#<heading-id>` for words defined under a specific heading, for example `keywords#streams: stream endpoint, event stream`. Keep page-wide words under `keywords`. Each word has one definition. `neojac docs --check` checks the heading IDs and reports duplicate words.
 
 ## --check
 

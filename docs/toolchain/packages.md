@@ -601,8 +601,8 @@ recorded = ["linux-aarch64", "macos-aarch64"]
   The extension is built from that module once its `[extensions]` row names it by `jac`
   (`jac = "src/py.jac"`) in place of the crate's `cargo`. Port writes that row where the crate
   ports whole, the port of the file that holds `#[pymodule]`, and keeps of the crate's
-  `[cargo."<directory>"]` table only its package and the dependencies its Jac imports
-  ([port](port.md)).
+  `[cargo."<directory>"]` table only its package and the dependencies its Jac and its test
+  annex import ([port](port.md)).
 
 - **It links its own C module and the C modules its `links` names, and no others.** A row
   built from a C module may list the other C modules of the project its link takes, each by the
@@ -682,17 +682,18 @@ pyproject.toml: pytest tests --import-mode=append
 - **A module of the wheel may be Jac**: `files` lists it by its `.jac` file
   (`fastlib/api.jac`), as `neojac port` writes it when it ports the module. The build emits the
   project's cpython space ([archwire](../apps/archwire.md#a-space-of-a-tree)) and puts in the wheel
-  Python's own module for it, a sourceless `fastlib/api.pyc`, which starts where Python first
-  imports it, with the runtime it needs under a name of the wheel's own (`_jac_fastlib.py`). Its
-  bytecode is the interpreter's, so such a wheel's tag is that interpreter's
-  (`cp315-cp315-<platform>`). A Python file of another cpython space, the `_dev` space's tests,
-  imports it as the package's, in its own process, as it imports the package's Python modules.
+  the generated Python module, `fastlib/api.py`. Python starts the module on first import, with
+  the runtime under a name of the wheel's own (`_jac_fastlib.py`). Tools such as `inspect` can
+  read the installed source. A traceback from the wheel points into that file. An application
+  started by neojac keeps the original Jac locations.
+  The wheel targets the CPython version that compiled and checked the generated code. A pure
+  wheel can carry `cp315-none-any`. A wheel with native extensions also names the ABI and
+  platform. A Python test in the `_dev` space imports the package in its own process.
 - **A module only another platform's program loads is that platform's wheel's.** Where
   `fastlib/api.jac` imports `fastlib/_plan9.jac` under `comptime if target().os == "plan9"`, the
   space's program for this platform never loads `_plan9`, so this platform's wheel holds no code
   of it and is tagged for its platform (`Root-Is-Purelib: false`); the wheel built for the
-  platform whose program loads it holds it. A `.pyc` belongs to the program its space emitted it
-  for, so one platform's cannot stand in another's.
+  platform whose program loads it holds it. Each build uses its own program to select modules.
 - **`tag` is recorded where the build names one the interpreter would not**: `cp38-abi3`, for
   extension modules built against CPython's stable ABI.
 - **`[test.pypi."<directory>"]` is the project's own suite**: `command`, run by `neojac test`
@@ -789,6 +790,12 @@ neojac absorb                  # make it a project
 neojac absorb --record         # and run its build, to write what that links
 neojac absorb crates           # the manifests under crates/, into the project this directory is in
 ```
+
+Inside an existing project, running `neojac absorb` in `child/` and running
+`neojac absorb child` from the root select the same subtree. Only manifests in that subtree
+are taken in. The enclosing project owns the resulting tables, wiring, ignore rules and
+`replaced-by-neojac/child/` originals. If the subtree has no manifest, the command reports
+that and leaves the project unchanged.
 
 A directory with no `jac.toml` in it or above it becomes a project: `absorb` makes the file. A
 project in no git repository becomes one too: `absorb` makes the repository at the project's
@@ -1079,10 +1086,14 @@ recorded
   ([Extension modules](#extension-modules)), and the `build` open item is closed.
 - **What the wheel holds of the project's files is `[wheel."<directory>"]`**
   ([Building and testing a Python project](#building-and-testing-a-python-project)): each file
-  of the wheel is found in the project by its bytes, under one directory. A wheel that holds a
-  file the project has none of (one its build generated), a file it installs outside its
-  packages, or entry points its `[project]` table does not state, is reported, and its table is
-  not written. Every Python project with a build is recorded, one with no native code too.
+  of the wheel is found in the project by its bytes, under one directory. When a backend creates a source file there during recording,
+  such as a version module, absorb keeps it if its bytes match the wheel member. The file is
+  an input to future builds. Absorb lists it among the files written and adds a path-specific
+  exception if git ignores it. If another ignore rule still hides it, absorb reports the path.
+  Commit those inputs with the project. Unrelated temporary files are removed.
+  A member with no matching project file, a file installed outside the packages, or an entry
+  point missing from `[project]` prevents recording the wheel table.
+  Every Python project with a build is recorded, one with no native code too.
 - **The project's space and its package are declared in `archwire.jac`**, once its wheel is
   recorded: `space <name>: cpython { "<directory>"; }` and `package <name> { ship <name>; }`,
   named for the project, in the `graph spaces` block that is there or in a new one. A project a
@@ -1253,6 +1264,9 @@ recorded = ["linux-aarch64"]
   `manifest`, `table`, `lock` and the tree it is a `member_of`), `data`, `open` (each with its
   `kind`, the file it is `at`, and what it `says`), `locks` (what of each other tool's lock is
   reproduced), and after an `absorb` that wrote, `wrote` and the count of `problems`.
+  With `--record`, the document also reports `recorded` when the build produces entries.
+  The package manager and build tools report progress and errors separately from that
+  document, including when another program reads standard output through a pipe.
 - **A step that fails leaves every file as it was**: a manifest that cannot be taken whole
   (E5156, E5157) is refused, and nothing of the others stays written.
 - **Absorbing again changes nothing**, and takes in what was added since.

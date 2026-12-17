@@ -45,7 +45,8 @@ neojac create shelf
   `.jac/` there. It says so in what it wrote: `wrote jac.toml, archwire.jac, .gitignore, .git`.
 - **A project in no repository is warned of it.** Every command that loads the project reports
   [W2083](../reference/diagnostics/w00-w20.md#w2083) at `jac.toml`, and goes on: the warning fails
-  nothing. `neojac git init` at the project's root ends it.
+  nothing. `neojac git init` at the project's root ends it. Fixture projects and the runtime
+  that neojac carries are exempt.
 - **`.jac/` is ignored.** It holds what neojac makes (build records, what of the store a build holds, a virtual environment), and
   none of it is the project's source. `.gitignore` says `.jac/`.
 
@@ -95,7 +96,7 @@ never takes one to mean something else, and never does part of what was asked.
 
 | Address | How neojac says who it is |
 |---|---|
-| `https://` | The credential helpers git's configuration names (`credential.helper`), in git's order; then the program `GIT_ASKPASS` or `core.askPass` names; then, on a terminal, it asks. A helper is told when the server took what it was given, so the next transfer does not ask |
+| `https://` | The sign-in [`neojac code`](code.md#signing-in-to-the-host) keeps for that host, where it has one; then the credential helpers git's configuration names (`credential.helper`), in git's order; then the program `GIT_ASKPASS` or `core.askPass` names; then, on a terminal, it asks. A helper is told when the server took what it was given, so the next transfer does not ask |
 | `ssh://`, `git@host:path` | The SSH agent (`SSH_AUTH_SOCK`), then `~/.ssh/id_ed25519`, `id_ecdsa` and `id_rsa` |
 | A path, `file://` | Nothing to say |
 

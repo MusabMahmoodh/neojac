@@ -1,13 +1,14 @@
 ---
-description: Compile-time value parameters ([comptime N: int]) on functions, methods and archetypes: writing and finding their arguments, defaults, the normal form of a type's value argument, and archetypes parameterized by values.
-keywords: compile-time parameter, comptime parameter, value parameter, Vec[N]
+description: Compile-time value parameters ([comptime N: int]) on functions, methods and archetypes: writing and finding their arguments, defaults, the normal form of a type's value argument, archetypes parameterized by values, and function parameters ([comptime F: Callable[[int], int]]) given a def by its name.
+keywords: compile-time parameter, comptime parameter, value parameter, Vec[N], function parameter, comptime Callable
 grammar: type_params, type_param
 ---
 # Compile-time parameters
 
 A parameter in brackets written `comptime`, with an `int`, `bool` or `str`
-type (`[comptime N: int]`), is a **value parameter**: it stands for a value
-known at compile time, which each use gives. A function, a method or an
+type or a sized integer type (`[comptime N: int]`, `[comptime N: u64]`), or a `Callable` one
+([Function parameters](#function-parameters)), is a **value parameter**: it
+stands for a value known at compile time, which each use gives. A function, a method or an
 archetype may have them, beside or instead of
 [type parameters](generics.md) (`[T]`, `[T: Shape]`), which stand for
 types; see [Generics](generics.md) (`neojac docs type parameter`) and
@@ -52,14 +53,21 @@ with entry {
 ```ebnf
 type_params ::= type_param ("," type_param)* ","?
 
-type_param ::= "*" NAME | "comptime"? NAME (":" pipe)? ("=" pipe)?
+type_param ::= (("*" | "**") NAME | "comptime"? NAME (":" pipe)?) ("=" pipe)?
 ```
 
 - `comptime` marks a value parameter, and only a value parameter: before a
   type parameter (`[comptime T]`) it is an error (E1479), since a type
   parameter is compile-time already, and a value parameter's type written
-  without it (`[N: int]`) is too (E1480).
-- `: int`, `: bool` or `: str` is the value's type.
+  without it (`[N: int]`, `[N: u64]`) is too (E1480).
+- `: int`, `: bool`, `: str` or a sized integer type (`: u8`, `: i32`, `: u64`, ...) is the
+  value's type, and `: Callable[[P, ...], R]` makes it a function parameter. A value of a sized
+  type is ranged by it where it is given (`lettered[18446744073709551615]` fits a `u64`, and
+  `lettered[-1]` is E1126, as a literal out of its type's range is); in the body the parameter
+  is a value of that type, as a `glob N: u64` would be. The argument is a literal or a
+  compile-time value of that type (`lettered[u8(3)]` for a `u64` parameter is E1053). Two uses
+  that give the same number name one instance, however the number is written (`lettered[3]`,
+  `lettered[0x3]`).
 - `= default` gives a value parameter a default, which may use the
   parameters before it (`[comptime N: int, comptime M: int = N * 2]`).
 
@@ -104,7 +112,7 @@ with entry {
 A value argument is known at compile time: a literal, a
 [`comptime`](compile-time.md) global or parameter, `+ - * // %` of those, or
 a `comptime def`'s call. A value known only as the program runs is E0033.
-A type's value argument (`Vec[...]`) is an `int` or a `bool`.
+A type's value argument (`Vec[...]`) is an `int`, a sized integer, a `bool` or a `str`.
 
 **A value parameter is found from an argument's type** where it is the
 whole value argument there (`a: Vec[N]`). Once found, the other arguments'
@@ -227,18 +235,176 @@ True True False Fixed[str, 2](items=['a', 'b'])
 6 15 Cell[3](v=5)
 ```
 
+An archetype's parameters may have defaults, as a function's may, each
+using the parameters before it. A use that leaves a defaulted parameter out
+is the instance with its default, the same class as the one that writes
+it: `Cursor[int, str]` is `Cursor[int, str, False]`, and is named so in
+`repr`, `type(v).__name__` and a diagnostic. A value parameter may be a
+`str` as well as an `int` or a `bool`.
+
+```jac
+obj Cursor[K, V, comptime IsConst: bool = False] {
+    has k: K,
+        v: V;
+
+    def kind -> str {
+        comptime if IsConst {
+            return "const";
+        }
+        return "mutable";
+    }
+}
+
+obj Grid[comptime N: int, comptime M: int = N * 2] {
+    def cells -> int {
+        return N * M;
+    }
+}
+
+obj Named[comptime S: str] {
+    def say(x: int) -> str {
+        return S + str(x);
+    }
+}
+
+def area[comptime N: int](g: Grid[N]) -> int {
+    return g.cells();
+}
+
+with entry {
+    c = Cursor[int, str](k=1, v="x");
+    same: Cursor[int, str, False] = c;
+    print(same.kind(), Cursor[int, str, True](k=2, v="y").kind(), type(c).__name__);
+    print(Grid[3]().cells(), type(Grid[3]()).__name__, area(Grid[5]()), Named["hi"]().say(1));
+}
+```
+
+```output
+mutable const Cursor[int, str, False]
+18 Grid[3, 6] 50 hi1
+```
+
 An archetype with value parameters:
 
 - is an `obj` or a `struct` (a `struct`'s instances are values, copied on
   assignment as `d = c` shows; see [Structs](structs.md)), not a `node`,
   `edge` or `walker`;
-- has no base, and is not a base by its name alone (`obj Sub(Vec)`);
+- has bases as any generic class has (below), and is not a base by its name
+  alone (`obj Sub(Vec)`);
 - has no static fields;
-- takes `int` and `bool` value parameters, not `str`;
 - is native code's: a `cpython`, `node`, `browser` or `hermes` space does
   not build one.
 
 Each of the rest is refused with E5090.
+
+Its base may be given its parameters: each `Stack[T, N]` below is a
+`Pair[T]`, and each `Wide[M]` a `Vec[M + 1]`, an instance of an archetype
+with value parameters itself. A method of the base takes the instance's
+arguments, and an override is dispatched to through the base.
+
+```jac
+obj Pair[T] {
+    has a: T,
+        b: T;
+
+    def name -> str {
+        return "pair";
+    }
+}
+
+obj Stack[T, comptime N: int](Pair[T]) {
+    def name -> str {
+        return f"stack of {N}";
+    }
+}
+
+obj Vec[comptime N: int] {
+    has data: list[int] = [];
+
+    def size -> int {
+        return N;
+    }
+}
+
+obj Wide[comptime M: int](Vec[M + 1]) {}
+
+def named(p: Pair[int]) -> str {
+    return p.name() + f" {p.a + p.b}";
+}
+
+with entry {
+    print(named(Stack[int, 4](a=1, b=2)), named(Pair[int](a=3, b=4)));
+    w = Wide[2]();
+    print(w.size(), isinstance(w, Vec[3]), isinstance(w, Vec[2]));
+}
+```
+
+```output
+stack of 4 3 pair 7
+3 True False
+```
+
+## Function parameters
+
+A value parameter whose type is a `Callable` (`[comptime F: Callable[[int], int]]`)
+is a **function parameter**. Each use gives it a function by its name, a
+module-level def or an imported one, and in the body `F(x)` is a direct call
+of that function: no function value is made or called through. One function
+makes one instance and another function another, so `Mapped[int, negated]` and
+`Mapped[int, halved]` are different classes, each named with its function's
+name.
+
+```jac
+def halved(x: int) -> int {
+    return x // 2;
+}
+
+def negated(x: int) -> int {
+    return -x;
+}
+
+obj Mapped[T, comptime F: Callable[[T], T]] {
+    has items: list[T] = [];
+
+    def mapped -> list[T] {
+        return [F(x) for x in self.items];
+    }
+}
+
+def applied[comptime F: Callable[[int], int] = halved](x: int) -> int {
+    return F(F(x));
+}
+
+def handed[comptime F: Callable[[int], int]](m: Mapped[int, F]) -> list[int] {
+    return [applied[F](x) for x in m.items];
+}
+
+with entry {
+    m = Mapped[int, negated](items=[1, 2]);
+    print(m.mapped(), type(m).__name__, isinstance(m, Mapped[int, halved]));
+    print(applied(8), applied[negated](8), handed(m));
+}
+```
+
+```output
+[-1, -2] Mapped[int, negated] False
+2 8 [1, 2]
+```
+
+- **The argument is a function's name**: a def of a module (`halved`), one an
+  `import from` gives, or one written through its module (`b.triple`). A
+  lambda, a method, a variable that holds a function, a generic or a
+  `comptime` function, and any other value are E1649.
+- **The function fits the parameter's type** as a def given where that
+  `Callable` is wanted fits it, with the type parameters before it in place
+  (`Callable[[T], T]` of `Mapped[int, ...]` is `Callable[[int], int]`); one
+  that does not is E1053.
+- **It is found and handed on as any value parameter is**: from an
+  argument's type (`handed` finds `F` from `m`), from a default (`applied`),
+  and given on to another use (`applied[F]`).
+- **`F` used as a value is that function's value**, as the def's own name
+  would be there: `g = F`, `return F`, and `F` given to a `Callable`
+  parameter.
 
 ## What is rejected
 
@@ -249,7 +415,8 @@ Each of the rest is refused with E5090.
 | E0033 | A value argument known only as the program runs |
 | E0108 | A value argument that fails as it is evaluated (`1 // 0`) |
 | E1126 | A value argument outside its type's range (`2 ** 63` for an `int`) |
-| E1053 | A type where a value parameter is (`scaled[int]`); an argument whose type disagrees with a value parameter found from another (`Vec[5]` where `Vec[N * 2]` is `Vec[6]`) |
+| E1053 | A type where a value parameter is (`scaled[int]`); an argument whose type disagrees with a value parameter found from another (`Vec[5]` where `Vec[N * 2]` is `Vec[6]`); a function that does not fit a function parameter's type |
+| E1649 | What a function parameter is given that is no module-level or imported function's name: a lambda, a method, a variable, a generic or `comptime` function, a number |
 | E1163 | A value where a type parameter is (`Pair[3]`) |
 | E1194 | A value parameter that appears in the arguments' types only inside arithmetic, and the call does not write |
 | E1001 | One instance given for another (`Vec[3]` where `Vec[4]` is wanted) |
@@ -257,22 +424,10 @@ Each of the rest is refused with E5090.
 | E0109 | A `comptime assert` in a body does not hold for one call's or instance's arguments |
 | E1229 | The use that asked for an instance or a call whose body fails so |
 | E1040 | A subscript after a method that has no parameter in brackets (`Box().cell[3]()`): its value, a function, is not subscriptable |
-| E5090 | An archetype with value parameters that is not an `obj` or a `struct`, has a base or static fields, is a base by its name, has a `str` value parameter, or is built for a `cpython` or JavaScript space; an override of a method with value parameters |
+| E5090 | An archetype with value parameters that is not an `obj` or a `struct`, has static fields, is a base by its name, or is built for a `cpython` or JavaScript space; an override of a method with value parameters |
 
 ```jac
-# expect: E1479, E1480, E5090 x5
-obj Base {
-    has b: int = 0;
-}
-
-obj Sub[comptime N: int](Base) {
-    has c: int = 0;
-}
-
-obj Named[comptime S: str] {
-    has x: int = 0;
-}
-
+# expect: E1479, E1480, E5090 x4
 obj Counted[comptime N: int] {
     static has made: int = 0;
 }
@@ -282,6 +437,8 @@ node Spot[comptime N: int] {
 }
 
 obj Plain(Counted) {}
+
+obj Bare[comptime N: int](Counted) {}
 
 def bad_type[comptime T](x: T) -> T {
     return x;
@@ -345,6 +502,29 @@ with entry {
     print(isinstance(v, Vec));
     print(Ring[0]().cap());
     print(Box().cell[3]());
+}
+```
+
+```jac
+# expect: E1649 x3, E1053 x2
+def added(x: int, y: int) -> int {
+    return x + y;
+}
+
+def run[comptime F: Callable[[int], int]](x: int) -> int {
+    return F(x);
+}
+
+obj Box {
+    def m(x: int) -> int {
+        return x;
+    }
+}
+
+with entry {
+    g = added;
+    print(run[g](1), run[lambda (x: int) -> int { return x; }](1), run[Box.m](1));
+    print(run[int](1), run[added](1));
 }
 ```
 

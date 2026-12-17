@@ -58,10 +58,10 @@ The store is /home/me/.cache/neojac.
 | `names/<id>/` | Links to a neojac under the names other tools start it by ([below](#what-neojac-writes-out-of-itself)) |
 | `holders/` | Each file that holds things in the store while it stands as it was: each neojac, with the digest of its file and of the code it runs, computed once for each executable; and each program built with a path into the store ([below](#what-holds-a-thing)) |
 | `projects/` | The path of each project whose commands hold things here, so a collection can tell one that is gone |
-| `kept/` | What holds things for you rather than for a project: the browser `neojac browse` drives, each agent fetched from the registry, the JDK an Android build fetched, and what the last successful run of each command run outside a project used or made |
+| `kept/` | The Rust standard library sources and the last library built for each target, the browser `neojac browse` drives, each agent fetched from the registry, the JDK an Android build fetched, and what the last successful run of each command run outside a project used or made |
 | `runs/` | A directory for each command running now: a lock it holds, what it has named in the store, and its scratch. It is removed as the command ends |
 | `claims/` | An empty file for each Rust crate and build script's run being made, and for each project whose wiring is being judged, which the command doing it holds a lock on ([below](#builds-running-at-once)) |
-| `collect.lock` | The lock a collection holds alone ([below](#builds-running-at-once)) |
+| `collect.lock` | The lock shared by commands and held exclusively for the final collection check ([below](#builds-running-at-once)) |
 | `user/` | What changes over time and so has no digest: the Android SDK `sdkmanager` keeps ([Expo](../apps/ui-bindings.md#expo)), the agents' registry as last fetched. A collection never touches it |
 
 An action's record is found by its inputs, and never by where a project stands. Another working tree of a project, a copy of it, or a CI runner with the same store, makes nothing that is there already.
@@ -84,7 +84,7 @@ What a tool writes again and again as a project is worked on is not a thing with
 
 | In the project | What it is |
 |---|---|
-| `.jac/roots/` | One file for each output a command made (a build's program, a check's program, the language server's programs, an `emit-js` or `emit-py` directory, a virtual environment), and one for the last successful run of each other command, naming what of the store it used or made ([below](#what-holds-a-thing)) |
+| `.jac/roots/` | One file for each output a command made (a build's program, a check's program, the language server's programs, an `emit-js` or `emit-py` directory, a virtual environment), one for the latest completed `port --check` report, and one for the last successful run of each other command (per tool and target for Rust), naming what of the store it used or made ([below](#what-holds-a-thing)) |
 | `.jac/build/` | The record of what each build read ([below](#when-a-build-has-nothing-to-do)), and what an app's build gives you, in `.jac/build/<app>/` ([Building apps](../apps/building.md)) |
 | `.jac/build/<builder>/` | What one neojac keeps of the project: `<builder>` names it by its file, what it carries and its store. Its `state/` holds what a tool keeps and changes over time: rustc's incremental directories, cargo's plans, each build script's output directory (its `OUT_DIR`), what a build recorded of the project's Rust modules and C files, the units' plan (`units/`, [below](#a-units-entry)), and the language server's index (`index/`, [lsp](lsp.md#which-program-a-file-is-checked-in)). Beside it is the work of each app's build, and the logs of what that build ran |
 
@@ -145,7 +145,7 @@ A build makes a program in three steps:
 2. **The units, in waves.** Each unit is either taken from the store, as an earlier build made it, or made: its bodies checked (types, ownership, what each function can raise and what it needs of the place it runs, the lint rules), the kernels its code asks for checked ([below](#kernels)), and its code generated. A unit that is taken is read only as far as its declarations: an annex that holds nothing but the bodies of its module's functions is not even read, when no file of the module changed since the project's last build.
 3. **The program's step.** What only the whole program decides (the order its modules start in, its walkers' plans, where the fields of its classes lie, its entry), and the code that asks a question of the whole program ([below](#what-asks-the-whole-program)), are made into the program's own unit. It is a unit like the others: taken from the store while nothing it is made from moved ([below](#the-programs-unit)).
 
-A unit's code is compiled in parts: its module's code, split into numbered parts when it is large (`shapes`, or `shapes.0`, `shapes.1`, ...), and its source positions, the files, lines and columns its tracebacks print, in a part of their own that holds no code (`shapes@positions`). Each part is compiled once and found in the store from then on, wherever its code is the same.
+A unit's code is compiled in parts: its module's code, split into numbered parts when it is large (`shapes`, or `shapes.0`, `shapes.1`, ...), and its source positions, the files, lines and columns its tracebacks print, in a part of their own that holds no code (`shapes@positions`). When a build reuses a unit, the project keeps each part’s object file and the action record that maps the compiler input to that file. A later edit can reuse the unchanged parts even after `neojac store collect`. For example, adding a line above a function changes the positions without changing the code.
 
 ### A unit's entry
 
@@ -154,7 +154,7 @@ A unit made is kept in the store as an entry, under the unit's key: a digest of 
 - **what the unit read of other units**, each read with the fingerprint it had then ([below](#what-a-unit-reads-of-another));
 - **its facts**: what its analysis decided that other units read (its summaries, [below](#what-a-unit-reads-of-another)), which of its modules' files hold only bodies, and what it asks of the program's unit ([below](#what-asks-the-whole-program));
 - **what it reported**: its warnings, with their places named from the project's top or the runtime's, which a build that takes the unit reports again;
-- **its objects**, each part's by its digest and size;
+- **its objects** with each part’s digest, size and action record.
 - **the fingerprint of each summary it defines**, which another unit's read is compared with, and the fingerprint of each of its bodies that an annex holds, so that a unit that read such a body is judged without reading the annex.
 
 A unit made with an error of its own is not kept, so the next build makes it again and reports the error again. A unit with no error of its own that imports one with errors is kept: what it read of that unit moves when the error is mended.
@@ -181,7 +181,7 @@ A unit's code and its analysis read other units through what they declare and de
 | `slot` | Where a method stands in the table its calls go through | The place in the class's table of the one method a call names and of each of that method's parameter defaults, and how many bases the class has above it. A call of a method reads it, of that method alone |
 | `vtab` | A base's table of methods | The class's slots in order: one for each method, along its bases, and one for each of a method's parameter defaults. A class that derives from one of another unit reads it, and so does an instance of a generic class |
 | `value` | An enum's values | Its members in their order, for a loop over the enum or `members()`; one member's written value |
-| `sum` | A summary | What a function's body decides for its callers: what its check found (whether it is a generator, borrows, mutates `self`), what it owns and writes, whether it can raise, what it needs of the place it runs. Whether a global's value is inert. Whether a module starts on its first use. A body edit that leaves these as they were changes no reader |
+| `sum` | A summary | What a function's body decides for its callers: what its check found (whether it is a generator, borrows, mutates `self`), what it owns and writes, whether it can raise, what it needs of the place it runs. Whether a global's value is inert. Whether a module starts on its first use. If a call can write any field, changing a specific field write leaves that part of the summary unchanged. A body edit that leaves the summary unchanged keeps the caller valid |
 | `share` | What a function shares | What a parallel loop may share with it, and what `@reads` allows ([Parallel loops](../language/flow-for.md#what-the-body-may-touch)). Apart from `sum`, so that an edit that changes what a function calls moves no other read of it |
 | `subs` | Who derives from a class | The classes that derive from it, or every class of a kind, each with its head, its fields and its members: for `visit ... by`, a walker's `report`, `callable()`, an attribute looked up as the program runs, a call dispatched among them, and a declaration that asks `subclasses()` |
 | `holds` | What `holds()` answered | Whether a value of one type may hold a value of another, as a declaration asked it ([below](#what-asks-the-whole-program)) |
@@ -320,6 +320,7 @@ Each thing of another language a build makes through the store, or finds there, 
 | `std <target> compiled` | Rust's standard library for a target |
 | `crate <package> compiled` | A crate; `<package>.build` is its build script, `<package>.<name>` a program or another target of it, `<package>@host` the crate compiled for this machine, for a build script or a procedural macro |
 | `script <package> ran` | What its build script wrote |
+| `cargo <package>:<target>:<command>:<key> planned` | The Cargo plan for the package, target and command. The key is the first 16 hexadecimal digits of the plan cache key. Cargo can plan the build in a new source directory even when the next line says `std <target> found`. |
 | `rust <module> planned` | A Rust module that cargo planned; `found` where it stands as its last build left it |
 | `archive <module> made` | The archive a Rust module is linked from; `archive std`, its standard library's |
 | `library <file> linked` | The shared library a plain build's Rust is ([build](build.md#--release)) |
@@ -372,11 +373,28 @@ Apps follow the same rule, step by step: a space is compiled again only when som
 
 A thing in the store is kept while something holds it, and by nothing else:
 
-- **A project's latest builds and checks, and the last successful run of each other command in it.** When a command succeeds in a project, it writes one file in the project's `.jac/roots/` for what it made (`build <out>`, `build --carried`, `check <program>`, `emit-js <dir>` and `emit-py <dir>`, `editor <program>` for each program the language server or `neojac query` made) or, for any other command, for the command alone, naming everything of the store it took or made. The file is named by that and by the neojac that ran the command (its file, what it carries and its store), and replaces the file the last such command of the same neojac wrote: a `--release` build of `-o main` replaces what a plain build of `-o main` held, and the TypeScript a `neojac port` fetched is held by the project's file for `port`, which the next `port` there replaces. Another neojac keeps a file of its own beside it, so neither lets go of what the other holds. A command that fails leaves the last one's file as it was.
-- **You.** The browser `neojac browse` drives, each agent fetched from the registry and the JDK an Android build fetched are held in `kept/`, for whichever project uses them; removing an agent lets it go. So is what the last successful run of each command outside a project used or made, for each neojac.
+- **A project's latest builds and checks, and its other successful commands.** The project keeps
+  a file in `.jac/roots/` naming everything a command used or made in the store. A build has a
+  file for each output (`build <out>`, `build --carried`, `emit-js <dir>`, `emit-py <dir>`). A check
+  has one per program, as do the language server and `neojac query`. The Rust tools keep a file
+  for each tool and target. A completed `port --check` report holds the readings it used in
+  its own file, including when the report lists sources that cannot be translated. Other
+  commands keep one file per command.
+  Each neojac has its own set of files, identified by its executable, what it carries and its store.
+  A successful run replaces the file for that run. For example, a `--release` build of `-o main`
+  replaces what a plain build of `-o main` held. The TypeScript a `neojac port` fetched stays
+  held until the next successful port that writes files in that project. A check that stops
+  before it completes leaves the previous file as it was, as does a failed build or translation.
+- **You.** The Rust standard library sources and the most recent library for each target stay in the store across projects. A new library for the same target replaces that entry. The browser `neojac browse` drives, each agent fetched from the registry and the JDK an Android build fetched are held in `kept/`, for whichever project uses them; removing an agent lets it go. So is what the last successful run of each command outside a project used or made, for each neojac.
+- **Rust tools and targets.** Inside or outside a project, `neojac rustc`, `neojac rustdoc` and
+  `neojac cargo` each keep a separate record for every target. Without `--target`, the tool
+  uses the host target. Asking `rustc --print sysroot` for a second target leaves the first
+  target's standard library available after collection.
 - **A neojac that stands as it was.** Each neojac holds what it wrote out of itself (`carried/<id>/`), its `names/<id>/`, the store it carries, which it wrote into yours, and the CPython and Node it linked of its parts. Replaced (by `neojac update`, or an install over it) or deleted, it holds nothing.
 - **A program built with a path into the store, while it stands as it was built**, by its size and time: a plain build's program that loads its Rust modules' library from the store ([build](build.md#--release)), and one that reads Python's standard library where neojac wrote it out. Deleting the program, or building another over it, lets them go. An app's program is recorded where the build placed it: in its artifact, or at what `-o` names. A copy of the program, or the program moved elsewhere, holds nothing: once what it reads is collected it does not start until it is built again. A program built with `--release` or for a place holds what it needs itself, and reads nothing here.
 - **A command running now**, for everything it has named in the store, from the moment it names it.
+
+When a project holds an action, it also holds the outputs that action names now. Two projects can share an index of compiled units. If the second build adds a variant to that index and you then delete the second project, the first can still find its variant through the updated index.
 
 ### Collecting what nothing holds
 
@@ -392,7 +410,7 @@ Collected 1834 entries of the store /home/me/.cache/neojac, 912.4 MB, and forgot
 - A collection can run while builds and other commands do. It takes nothing from under them: it keeps everything a running command has named, and a command names a thing before it looks for it or makes it.
 - A thing that a build needs and a collection took out is made again by that build, or fetched again.
 
-A neojac run for the first time (a new release, or one built again) starts a collection by itself where the store holds anything that is not its own: another neojac's, a project's, a program's or yours. It runs in the background, apart from the command's own work, which waits for none of it. That is the only collection that happens without `neojac store collect`: between collections the store keeps what builds left behind, and each new neojac's first run takes out what nothing holds any more.
+A neojac run for the first time (a new release, or one built again) starts a collection by itself where the store holds anything that is not its own: another neojac's, a project's, a program's or yours. If several commands start the same new compiler at once, one records it and starts the background collection. The other commands reuse that record. Commands can overlap the scan and cleanup, and can wait briefly while the collector verifies which entries it can take. That is the only collection that happens without `neojac store collect`: between collections the store keeps what builds left behind, and each new neojac's first run takes out what nothing holds any more.
 
 Deleting the whole store when no command is running is safe too: the next command makes it again, and compiles everything once more. A program that reads from the store (above) does not start until it is built again.
 
@@ -407,7 +425,9 @@ Deleting the whole store when no command is running is safe too: the next comman
 
 Builds share the store, and no command holds a lock on it for the time it runs: a thing in `content/` is never replaced, so it is read and written with no lock at all.
 
-- **Collections and commands.** A collection holds `collect.lock` alone while it runs. A command holds it shared for the moment it takes to record a name in its own directory of `runs/`, so a command that names a thing while a collection is running waits for that collection to end, and is then sure of keeping what it named.
+- **Collections and commands.** A command takes a shared lock on `collect.lock` to record a name in its own directory under `runs/`. The collector first reads the records of what projects, programs and users hold and lists entries it might remove. Commands can keep naming entries during that scan.
+  - With the lock held exclusively, the collector reads the running commands' names and checks for new or changed records, including roots replaced since the first read. It moves each candidate that is still unclaimed into its own scratch directory by renaming it. A command that needs to record a name during this step waits for the lock.
+  - The collector releases the lock before it counts the bytes and removes those files and trees. A command can use the original names again immediately. An entry added during collection, or one that loses its last reference during the scan, can remain until the next collection.
 - **Builds starting at once into an empty store** all succeed: each makes the directories it needs, and every thing is placed whole under its digest.
 - **Rust crates.** Builds that compile Rust crates run side by side, in one store. A build claims a crate, or a build script's run, while it makes it (a file of `claims/` it holds a lock on, which the system releases if the build is killed). Another build that needs the same one leaves it and does its other work; with nothing else to do it waits, and says so: `neojac: waiting for the crates another build is compiling`. Then it reads what the first made, or makes it itself if the first failed.
 - **A directory `NEOJAC_STORE_DIR` names** may hold other files: neojac adds its tag and its own directories beside them, and neither a collection nor the installer's `--uninstall` touches anything else there ([Install](../start/install.md#uninstalling)).

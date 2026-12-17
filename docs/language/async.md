@@ -63,6 +63,13 @@ A coroutine also has `throw(exc)` and `close()`:
 | `c.close()` | Finishes `c`: a paused one silently, one not yet started without running it |
 | `c.send(None)` on a finished or closed coroutine | Raises `RuntimeError: cannot reuse already awaited coroutine` |
 
+A `StopIteration` a coroutine's body lets out (a `next` of an iterator that has ended, not
+caught) is not read as the coroutine's end: it leaves the coroutine as `RuntimeError: coroutine
+raised StopIteration`, whose `__cause__` it is, as Python's PEP 479 has it, on every host. One an
+async generator's body lets out leaves it as `RuntimeError: async generator raised
+StopIteration`, and a `StopAsyncIteration` it raises as `RuntimeError: async generator raised
+StopAsyncIteration`, so an `async for` over it does not end quietly there.
+
 `str(c)` is `<coroutine object>`, and of an async generator `<async_generator object>`.
 
 ```jac
@@ -128,9 +135,12 @@ result 13
 A module's code may `await`, and use `async for` and `async with`, as an `async def` does. Such
 a module's code, all its `with entry` blocks in order, runs as one coroutine when the module
 starts, to its end, on an event loop of its own: natively and in a `cpython` space as
-`asyncio.run` runs one, and as the module's own asynchronous code on a JavaScript host. Its
-names are still the module code's (see [Modules](modules.md#module-code-with-entry)), and
-`return;` still ends it.
+`asyncio.run` runs one, and on a JavaScript host as the runtime drives every coroutine there, on
+the host's promise jobs. Its names are still the module code's (see
+[Modules](modules.md#module-code-with-entry)), and `return;` still ends it. A `StopIteration` it
+lets out ends the program as a coroutine's body does, as `RuntimeError: coroutine raised
+StopIteration`, whose `__cause__` it is; module code that does not await is no coroutine, and
+one it lets out ends the program as itself.
 
 ```jac
 import asyncio;
@@ -164,8 +174,11 @@ tick 0 42
 tick 1 42
 ```
 
-A module whose code awaits, started from inside a running event loop (a module a coroutine
-imports in a code body), raises `asyncio.run`'s `RuntimeError` there.
+A module whose start awaits, imported in a coroutine's body, is awaited there, on the loop that
+runs that coroutine ([Modules](modules.md#an-import-in-a-code-body)). Started inside a running
+event loop by a use that cannot await (a call of one of its functions from code that is not
+async), it raises `asyncio.run`'s `RuntimeError` there, as it does in a `cpython` space wherever a
+running loop starts it.
 
 - **On wasm32-wasi**, where asyncio cannot be loaded, the module's code runs on a driver of its
   one task, as asyncio's `Task` drives one: a bare yield is a turn. Nothing asyncio makes is
@@ -223,12 +236,40 @@ with entry {
 raises `StopAsyncIteration()`. Each step awaits `__anext__`. It takes an `else` block, `break` and
 `continue` as `for` does, and is allowed only inside an `async def` (E2192).
 
-An **async generator** is an `async def` declared to return `AsyncIterator[T]` that contains
-`yield`. It may both `await` and `yield`. `return;` ends it; `return value;` is an error (E2193),
-and `yield` in an `async def` declared otherwise is too (E2194).
+An **async generator** can `await` and `yield`. The usual declaration is
+`async def ... -> AsyncIterator[T]`. It yields items of type `T` and ends with `return;` or by
+reaching the end of its body. A value on `return` gives E2193. To yield the items of a second
+iterator, use `async for`.
+
+In a JavaScript space, `AsyncGenerator[Y, S, R]` declares the full JavaScript protocol. It
+yields values of type `Y`, receives values of type `S` when resumed and returns a final value
+of type `R`. The first `next()` starts the generator. Each subsequent `next(value)` supplies
+the result of the suspended `yield`. A `yield from` delegates to a JavaScript async or sync
+iterable, forwarding sends, exceptions and early returns. Its result is the delegate's final
+value. An `async for` loop sees only the items.
+
+<!-- example: node -->
+
+```jac
+async def exchange -> AsyncGenerator[int, str, str] {
+    reply: str = yield 1;
+    return reply;
+}
+
+async def relay -> AsyncGenerator[int, str, str] {
+    return (yield from exchange());
+}
+```
 
 An **async comprehension** has an `async for` clause: `[s async for s in ticker(3)]`, and the same
-in dict and set comprehensions. It too belongs inside an `async def`.
+in dict and set comprehensions. These comprehensions run where they appear, inside an
+`async def` or in module code.
+
+A generator expression such as `(s async for s in ticker(3))` returns an
+`AsyncIterator[str]` when `ticker` yields strings. A regular function can return this
+iterator. Calling the function evaluates `ticker(3)`. Advancing the iterator drives the
+loop. An `await` in the item or a filter also makes the expression an async generator,
+even when the loop uses a regular `for`.
 
 `async for` is also how a page, or any code on a JavaScript host, reads a stream of another
 space: a call of a function there that gives an iterator gives an `AsyncIterator[T]` here
@@ -373,19 +414,23 @@ A task of a call, `flow f(a, b)`, runs beside the code that made it:
 - **A task runs as its maker was at the `flow`**: with a copy of its context variables, and in a
   server for the same caller, so `root` in the task is the root of the call that made it.
 - **A program ends once its tasks are done**, whether or not it waited for them.
-- **A task that is lent a borrow is done before the borrow is.** `flow read_it(&a)` runs beside
-  its maker like any task, and the function that made it waits for it at the first of: its
+- **A task that is lent a borrow is done before the borrow is**, natively and in a cpython space.
+  `flow read_it(&a)` runs beside its maker like any task, and the function that made it waits for it at the first of: its
   `wait`; the next statement that uses `a` once no loan to a task is live (so a write the checker
   allows never races it); the drop of an owner it was lent; and the function's end, however it
   ends. A method of an owner (`flow a.size()`) borrows `a` the same way.
+- **A task that holds no loan is not waited for by the language.** What a task is given lends it
+  what that value holds where the `flow` is written, and no more: a closure that captures no
+  owner and no borrow (`step = lambda { log.append("task"); }; t = flow run(step)`), a generator
+  over values of its own, a plain function, each runs beside its maker as a task given a number
+  does, until something waits for it.
 - **Under `--memory nogc` a task runs to its end at its `flow`.** A task that runs beside its
   maker is held by two things at once, its handle and the thread running it, which takes a
   count; under nogc nothing is counted and every value has one owner. That profile's concurrency
   is [`flow for`](flow-for.md), whose threads are joined before the loop ends.
-- **In a generator, a coroutine and module-level code**, which the borrow checker does not
-  follow, a task that is lent a borrow is done when the statement that made it ends: the tasks
-  one statement makes run at once (`[wait t for t in [flow read(&a) for i in range(3)]]`), and
-  none outlasts it.
+- **In a generator, a coroutine and module-level code** a task that is lent a borrow is done
+  when the statement that made it ends: the tasks one statement makes run at once
+  (`[wait t for t in [flow read(&a) for i in range(3)]]`), and none outlasts it.
 - **Elsewhere the call also runs to its end at the `flow`**: in a JavaScript or a wasm space,
   which has one thread. A `flow` of an expression that is not a call (`flow a + b`) is evaluated
   where it is written everywhere.
@@ -426,9 +471,25 @@ together: True
   E1303, and borrowing it with `&mut` E1302. Once `wait` has given the result `a` may be written
   again;
   `flow consume(a)` moves an owner into the task, and using `a` after it is E1301; an `imm` value
-  may be sent. A borrow held in a local (`v = &a; flow read_it(v)`) is not sendable (E1308). A
-  task of an owner's method (`t = flow a.size()`) borrows `a` until it is waited for: shared, or
-  exclusive if the method changes its object.
+  may be sent. A value that [carries a borrow](ownership-borrows.md#values-that-carry-a-borrow)
+  (`flow read(l)` of `l = Lens(b=&a)`, a struct with a borrow field) lends the task what it
+  carries, as `&a` does, and the task is done before what it borrows is; so does a closure
+  written at the `flow` that captures such a value, a borrowed struct
+  (`flow twice(lambda { g.n += 1; })` of a `g: &mut Gauge`) or an owner
+  (`flow read(lambda -> float { return p.x; })` of a `p: own Position`, which is not moved
+  until the task is waited for, E1304). So does one held in a local first
+  (`step = lambda { g.n += 1; }; t = flow twice(step)`): the task holds the loan the local
+  carries, one loan, and the local is given to the task with it, so calling `step` while the
+  task runs is E1302 where the closure writes, and once `wait t` has given the result `step` is
+  called as before. Every value that carries is sent so, however it is known: a generator or a
+  generator expression (`g = (a.n for _ in range(3)); t = flow total(g)`), a nested function,
+  held in a local or written at the `flow`, a lambda written at the `flow` that calls such a
+  closure (`t = flow lend(lambda -> int { return read(); })`), a nested function whose default
+  argument reads `a` (`flow read()` of `def read(k: int = a.n)`), and a closure that a lambda
+  captures and gives to a task it starts; the task holds what the value holds until it is waited for, so moving `a`
+  meanwhile is E1304 and writing it E1303. A borrow held in a local (`v = &a; flow read_it(v)`,
+  `c = &l`) is not sendable (E1308). A task of an owner's method (`t = flow a.size()`) borrows `a` until it is
+  waited for: shared, or exclusive if the method changes its object.
 
 ```jac
 obj Buffer {
@@ -507,9 +568,10 @@ Task True False
 | E1041 | `await` of something that is not awaitable |
 | E1278 | A call of an `async def` whose coroutine is dropped |
 | E2193 | `return value;` in an async generator |
-| E2194 | `yield` in an `async def` not declared to return `AsyncIterator[T]` |
+| E2194 | `yield` in an `async def` without an async generator return type |
+| E2337 | `yield from` in an `async def` without the three-argument JavaScript generator type |
 | E1208 | `wait` of something that is not a task |
-| E5090 | An `async def` nested inside a function |
+| E5090 | An `async def` nested inside a function on a host other than CPython or JavaScript |
 
 ```jac
 # expect: E2085, E1041, E1278

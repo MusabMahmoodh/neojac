@@ -1,11 +1,11 @@
 ---
-description: The number types (int, float and the fixed-width ints and floats), their literals, how they convert and mix, and when arithmetic raises OverflowError.
-keywords: int, float, f64, i8, u8, i16, u16, i32, u32, i64, u64, MIN, MAX, numbers, sized int, integer overflow
+description: The number types (int, float, pointer-sized integers and the fixed-width ints and floats), their literals, how they convert and mix, and when arithmetic raises OverflowError.
+keywords: int, float, f64, i8, u8, i16, u16, i32, u32, i64, u64, isize, usize, MIN, MAX, numbers, sized int, integer overflow
 grammar: signed_number
 ---
 # Numbers
 
-A number has one of a fixed set of types, each with a fixed size. Integer
+A number has one of a fixed set of types, each with a fixed size on a given target. Integer
 arithmetic is checked: a result its type cannot hold raises `OverflowError`
 instead of wrapping or growing. Number types never mix silently where a value
 could be lost: the compiler either widens the smaller type or asks for a
@@ -18,6 +18,7 @@ conversion by name.
 | `int` | A signed 64-bit integer, -2**63 to 2**63 - 1. The type of an int literal. |
 | `i8`, `i16`, `i32`, `i64` | Signed integers of 8, 16, 32 and 64 bits (the sized ints). |
 | `u8`, `u16`, `u32`, `u64` | Unsigned integers of 8, 16, 32 and 64 bits. |
+| `isize`, `usize` | Signed and unsigned integers as wide as a pointer on the build target. |
 | `i128`, `u128` | 128-bit integers. See [128-bit ints](numbers-128.md). |
 | `float`, `f64` | The 64-bit IEEE float (binary64). Two names for one type. The type of a float literal. |
 | `f32`, `f16`, `bf16` | The narrow floats. See [Narrow floats](numbers-floats.md). |
@@ -27,6 +28,15 @@ conversion by name.
 where an `int` is wanted, and an `int` becomes an `i64` only by `i64(x)`.
 `bool` is described in [Types](types.md); in arithmetic `True` is 1 and
 `False` is 0.
+
+The build target determines the width of `usize` and `isize`, even when the
+compiler runs on another machine. On wasm32 they have 32 bits. On x86_64
+and AArch64 they have 64. For example, `usize.wrap(-1)` is `usize.MAX`
+on either target. Use `usize(n)` to check that a count fits.
+
+A pointer-sized integer keeps its type when passed to a generic function.
+On a 64-bit target, `impl usize(Label)` and `impl u64(Label)` can supply
+different methods even though both types hold the same range of values.
 
 Every type name is a reserved word, so none of them names a variable, a
 field or a function.
@@ -227,7 +237,7 @@ A type's name called on a number converts to it: `int(x)`, `u8(x)`,
 |---|---|
 | int type of an int | The same value. Raises `OverflowError` where it does not fit (`u8(256)`, `u8(-1)`, `int(u64.MAX)`). A literal that does not fit is refused when the program compiles (E1126). |
 | int type of a float | Rounds toward zero, then checks the range: `int(3.9)` is 3, `i8(-3.9)` is -3, `u64(-0.5)` is 0. Raises `OverflowError` where the result does not fit (`u64(-1.0)`) or the float is an infinity, `ValueError` for a NaN. |
-| `T.wrap(x)`, for a sized int type `T` | The low bits of the int `x` at `T`'s width, read as a `T`: `u8.wrap(300)` is 44, `i64.wrap(u64.MAX)` is -1. It never raises. |
+| `T.wrap(x)`, for an int type `T` | The low bits of the int `x` at `T`'s width, read as a `T`: `u8.wrap(300)` is 44, `i64.wrap(u64.MAX)` and `int.wrap(u64.MAX)` are -1. It never raises, but on a JavaScript host, where an `int` is exact only up to 2**53 - 1, `int.wrap(x)` raises `OverflowError` where its value is past that. |
 | `float(x)`, `f64(x)` of an int | The float nearest it: `float(u64.MAX)` is `1.8446744073709552e+19`. |
 | `float(x)` of a narrow float | The same value, exactly. |
 
@@ -292,20 +302,25 @@ int(nan): cannot convert float NaN to integer
 
 ## MIN and MAX
 
-Each sized int type has its least and greatest values as `MIN` and `MAX`:
-`i8.MIN`, `u32.MAX`, `i128.MAX`. They are compile-time values. `int` and the
-float types have none; `i64.MIN` and `i64.MAX` are an `int`'s ends.
+Each int type has its least and greatest values as `MIN` and `MAX`:
+`i8.MIN`, `u32.MAX`, `i128.MAX`, `int.MAX`. They are compile-time values. An
+`int` is the 64-bit signed int, so `int.MIN` and `int.MAX` are `i64.MIN` and
+`i64.MAX`, as `int` values. The float types have none. On a JavaScript host an
+`int` is exact only up to 2**53 - 1 in magnitude, so there `int.MIN` and
+`int.MAX` raise `OverflowError` where they are used.
 
 ```jac
 with entry {
     print(i8.MIN, i8.MAX, u8.MIN, u8.MAX);
     print(i64.MIN, i64.MAX, u64.MAX);
+    print(int.MIN, int.MAX);
 }
 ```
 
 ```output
 -128 127 0 255
 -9223372036854775808 9223372036854775807 18446744073709551615
+-9223372036854775808 9223372036854775807
 ```
 
 ## A number in an any

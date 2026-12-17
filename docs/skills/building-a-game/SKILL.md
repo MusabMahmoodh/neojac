@@ -39,8 +39,9 @@ leaderboard) use `building-a-web-game`.
      `flow`, `match`, `case`, `switch`, `default`, `report`, `test`, `type`, `set`, `by`. Say
      `brink`, `tile`, `hero`, `start`, `gate`, `born`, `pause`, `kind`; and for two points
      `x1, y1, x2, y2`, since `bx, by` ends in one.
-  3. Declarations go in `<module>.jac` and bodies in `impl/<module>.impl.jac` beside it;
-     tests in `test/<module>.test.jac`. `neojac fmt --fix .` moves what is misplaced.
+  3. Tests go in a `test/` folder beside their module, `play/test/game.test.jac` for
+     `play/game.jac` (one at the project's top is `cannot read game.jac`); bodies go in the
+     impl annex (`writing-jac`, step 2). `neojac fmt --fix .` moves what is misplaced.
 
 ## Steps
 
@@ -65,15 +66,8 @@ name = "lantern-run"
 directories = ["."]
 ```
 
-`archwire.jac`. Write the spaces and apps first; add a wire each time a module uses a name of
-another, in the commit that uses it (a name wired and not used is E1146, and an `edge` rule
-that no wire fits yet is E2205). Name each module in its layer as you write it (E2201), and
-open each module with a docstring that says what it owns (E2377). Keep the shape every project
-is held to: a layer holds two boxes or more, and opens with a docstring that says what it owns;
-a level holds ten boxes at most; a project of 5 to 16 boxes has layers at the top only, and one
-of four or fewer has no layer, its modules listed at the top of `graph layers`. A pattern
-(`world.*`) is one box, so a layer of one package's pattern alone holds one box (E2378): name
-the modules.
+`archwire.jac`. Write the spaces and apps first, then place and wire each module as you write it
+(`starting-a-project`, "Wire the modules").
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -132,7 +126,7 @@ import from raylib {
     WindowShouldClose,
 }
 
-with entry {
+with entry:__main__ {
     SetTraceLogLevel(LOG_WARNING);
     InitWindow(800, 480, "Lantern Run");
     SetTargetFPS(60);
@@ -156,6 +150,10 @@ with entry {
   your own around the game (HTML beside the canvas, files the player gives) is a browser space
   that starts this same program with `run_program`: `neojac docs hosts`, under "A program in a
   page".
+- What the program writes in the page (a save, a best score) is in the page's memory, and gone
+  when the page loads again: the "Files" row under "A program in a page" in `neojac docs hosts`.
+  To keep it, a page of your own keeps it (in `localStorage`, say) and gives it back in
+  `run_program`'s `files`.
 - Read the keys in `main` into a small record of the game's own (`Pad`), so that `play` never
   imports raylib and a test can press keys by making one.
 - Step the rules by time (`dt`), in fixed small steps if they are physics, so the game plays
@@ -190,6 +188,9 @@ neojac browse keyup ArrowRight
 neojac browse close
 ```
 
+- After an edit, `neojac dev` builds again, which takes some seconds, and prints `starting page
+  again`, then `listening on` once the new page is served. The browser still shows the old one:
+  `neojac browse reload` after `listening on`, then look.
 - The browser session is your own: an agent `neojac code` started has one of its own, which
   these commands use and `close` ends, and it cannot reach another's. Stop the server you
   started by its own process id, not by a pattern that matches others.
@@ -224,16 +225,10 @@ run game` as the same two from a terminal. Say plainly what you did not verify.
 | E1001 `expected f32, found float` | A variable annotated `f32` was given a `float`: drop the annotation, or write `f32(...)` |
 | E1328 `borrows mutably; lend it with &mut` | `&x` given to a raylib function that writes through the pointer: `UpdateCamera(&mut camera, mode)` |
 | E0013 `'edge' is a keyword` | A reserved word as a name: rename it |
-| E2346 `is a name of ..., and no wire brings it` | A module uses another's name with no wire: the message gives the wire to add |
-| E1146 `is wired into ..., which never uses it` | A wire written ahead of the code: wire a name when a module uses it |
-| E2205 `edge rule ... admits nothing` | An `edge` rule with no wire under it yet: add it with its first wire |
-| E2201 `is placed nowhere` | A new module not named in its layer: name it there |
-| E2377 `has no docstring` | A module's file does not open with one: say there what the module owns |
 | E1145 `module 'raylib' has no ...` | Not a name of raylib 6.0: `neojac docs raylib` |
 | E1452 `'s' is Spark, ... and is bound here to Shot` | One local name for two types, often a loop variable used again: a local has one type, so name each (`spark`, `shot`) |
 | The page stays on its title screen | The start key was pressed and released inside one frame, or the canvas has no focus: click it, then hold the key |
 | The game works in the window and the page is blank or stops | It opens a file the page does not have: list it in `jac.toml`'s `[spaces.<space>] files` |
-| `the session '...' is not this agent's` | A `--session` name another started: leave `--session` out |
 
 ## Where to look things up
 

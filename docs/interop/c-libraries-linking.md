@@ -18,6 +18,12 @@ What follows `import from` says which library the declarations bind.
 | `import from "libz.so.1" { ... }` | The library file of exactly that name |
 | `import from vendor.chipmunk { ... }` | A library the project provides, at that path from the project's root |
 
+The quoted form names a library's file only where the braces hold declarations. An import whose
+items are names imports a module, as any import does: `import from "./no-pe" { twice }` is the
+module at that path from the importing file's directory
+([Modules](../language/modules.md#a-module-whose-name-is-no-identifier)), and where there is none
+it is E1134, as `import from .no_pe { twice }` is.
+
 ### By name
 
 An unquoted single name is `lib<name>.so` on Linux, `/usr/lib/lib<name>.dylib` on macOS and
@@ -146,7 +152,7 @@ that module instead, even when a library file of the name exists too.
 import sys;
 
 import from c {
-    def printf(fmt: str, *args: any) -> i32;
+    def printf(fmt: str, *args: VaList) -> i32;
     def atexit(f: Callable[[], None]) -> i32;
 }
 

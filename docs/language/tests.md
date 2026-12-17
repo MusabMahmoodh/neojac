@@ -42,7 +42,10 @@ test "doubling zero" {
   `test "adds one " "and one" {` is the test `adds one and one`.
 - **Its body is a block of statements**, run like the body of a function that takes no arguments:
   its assignments make locals of its own, and it sees the module's globals, functions and imports.
-  A test annex sees the module's names without importing them.
+  A test annex sees the module's names without importing them. Beside its tests an annex may
+  declare what they use (functions, types, `impl`s, globals and imports of its own), which
+  `neojac check` and `neojac test` check with the module and `neojac build` leaves out. In a
+  Rust crate an annex also names the crate's dev-dependencies ([Rust modules](../interop/rust-modules.md)).
 - **A test passes when its body ends.** It fails when an exception leaves it: a failed `assert`
   (an `AssertionError`, whose message `neojac test` shows), or any other exception.
 - **A test is type-checked like the rest of the module** by `neojac check` and `neojac test`.

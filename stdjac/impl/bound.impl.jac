@@ -64,7 +64,7 @@ impl plugin(abstraction: str, offers: Callable[[], Offers] | None = None) -> any
 
 impl settle[T](x: T, variables: list[str]) -> T {
     comptime for f in fields(T) {
-        comptime if not f.postinit {
+        comptime if not f.`postinit {
             got = given(variables, f.name);
             if got is not None {
                 comptime if f.type == Secret {
@@ -86,7 +86,7 @@ impl settle[T](x: T, variables: list[str]) -> T {
 
 impl give_settings[S](settings: S, plugin: S) {
     comptime for f in fields(S) {
-        comptime if not f.postinit {
+        comptime if not f.`postinit {
             set_field(plugin, f.name, get_field(settings, f.name));
         }
     }

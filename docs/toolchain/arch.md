@@ -18,8 +18,8 @@ neojac arch --svg arch.svg   # the same picture, as a file
 
 Run it from anywhere inside a project. [`neojac code`](code.md) shows the same picture as a page
 that follows the project as it is edited, with its code, its agents and its apps beside it. For
-a project `shop` whose `archwire.jac` is this, and each of whose modules opens with a docstring
-that says what it is for:
+a project `shop` with `app.menu` and `app.view` in the `app` package, each module opens with a
+docstring. Its `archwire.jac` places both modules in `screen` with one wildcard.
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -59,7 +59,7 @@ What the program stands on: the clock, and the machine it runs on.
 ┌╌ screen ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐  │  ┌─ host ─────────────────────────────────────┐
 ╎ What the program shows. ╎  │  │ The machine's name, as its system says it. │
 ╎                         ╎  │  └──────────────────┬─────────────────────────┘
-╎ app.view                ╎  │                     │
+╎ menu · view             ╎  │                     │
 └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘  │                     │
                              │                     │ Core
                              ▼                     ▼
@@ -86,7 +86,7 @@ shop
 ┌─ screen ────────────────┐    ┌─ main ───────────────────────────────────────┐
 │ What the program shows. │    │ Where the program starts: it prints the time │
 │                         │    │ and the name of the machine.                 │
-│ app.view                │    └──────────────────────────────────────────────┘
+│ menu · view             │    └──────────────────────────────────────────────┘
 └─────────────────────────┘
 ```
 
@@ -94,14 +94,14 @@ shop
 
 | In the picture | Where it comes from |
 |---|---|
-| A box | A layer, with its summary and what it holds, or a module placed by name, with its summary. Opened, a layer's boxes are the boxes it holds: its layers, the modules it places by name, and the modules its patterns hold. A project with no `graph layers` block has a box for each module |
+| A box | A layer or an individual module, with its summary. Opening a layer shows each child layer and each directly placed module, including each wildcard match. A project without a `graph layers` block has a box for each module |
 | The bar at a box's left edge and the color of its frame, in `--svg`, `--png` and [`neojac code`](code.md) | What the box is: a layer in indigo, a module in blue, a space in orange, an app in pink. A module's box is filled with blue as well, where a layer's is plain |
 | A chevron at a box's right edge, in the same three | The box opens: a click in `neojac code` shows what it holds |
 | A box's words | Its summary: the first paragraph of a layer's docstring, or of the docstring a module's declaration file opens with ([What a box says it is for](../language/modules-layers.md#what-a-box-says-it-is-for)). An opened layer's summary is the line under the picture's title |
 | An arrow | The wires between the two boxes' modules, from the provider to the consumer |
 | A dotted arrow, its head hollow on the terminal (`▽`) | An arrow whose every wire is [declared](../language/modules-wiring.md#declared-wires---) (`-->`): the consumer is a file in another language, whose own source writes the import. A solid arrow has a wire that is the import (`++>`). In `--json` the arrow's `declared` says which, and each wire's `how` |
 | `a JavaScript module`, `a Python module`, `a Rust module`, `a C file`, `a C++ file`, `a C module`, `a Rust crate` in a module's box | The module is a file of the project in that language, a C module, or a crate |
-| The words beside an arrow | The edge rule that admits those wires between those two boxes: a wire has [a rule at every level](../language/modules-layers.md#a-rule-at-every-level), and each picture shows its own level's. An arrow between two modules placed by name has none: no rule is stated there |
+| The words beside an arrow | The edge rule that admits those wires between those two boxes: a wire has [a rule at every level](../language/modules-layers.md#a-rule-at-every-level), and each picture shows its own level's. An arrow between sibling modules has no rule |
 | A dashed box | Something outside what is opened: another layer, or what the project imports from outside itself |
 | A purple box, in `--svg`, `--png` and `neojac code` | A library the project imports from outside itself: the runtime and standard library, npm, Python, C libraries, another project |
 | A teal box, in the same three | One package of such a library, in the picture of a module that imports it |
@@ -195,10 +195,32 @@ So before it draws, it has held the whole project to the wiring's rules:
 - a layer or a Jac module with no docstring (E2376, E2377), and a picture that would not
   read as one: a layer of one box (E2378), a layer that is the project's only box (E2379), a
   level of more than 10 boxes (E2380), a layer nested deeper than the project's size needs
-  (E2381), and boxes of a level that take from each other (E2204);
+  (E2381), and cycles between boxes at one level (E2204). The cycle check counts the files
+  of one C++ module together, including its ported Jac files.
 - an import from outside the project with no rule, where `jac.toml` asks one for each (E2211);
 - an edge rule, or a part of one, that nothing uses (E2205, E2206, E2207), an import in a module's
   text included.
+
+What it reads, and what every command reads with it:
+
+- **Every file under the archwire in a language whose imports are wires is a module**: `.jac`,
+  `.py`, the JavaScript and TypeScript extensions, and the files of a crate or a C module whose
+  table `jac.toml` holds. What is
+  [not the project's source](projects.md#what-is-not-the-projects-source) is left out. A Jac
+  module the program does not load is read for the imports it writes and the names it uses; a
+  file in another language is read by its own engine
+  ([Declared wires](../language/modules-wiring.md#declared-wires---)).
+- **A module no program loads is read, not compiled.** Its imports and the names it spells are
+  held to the wires. Its types, and a wired name its provider does not declare (E1145 between two
+  Jac modules), are reported by a command on a program that loads it.
+- **The judgment is made once.** It is of the project, not of a program, so it is recorded, and
+  stands until something of the wiring changes: an import, a wired name, a file added or removed,
+  `archwire.jac` itself. A change to a function's body judges nothing again
+  ([The archwire's record](store.md#the-archwires-record)).
+- **A dependency's archwire is its own project's.** A [library](packages.md#jac-packages) and a
+  [plugin](../apps/plugins.md) are projects with an `archwire.jac` of their own, judged whole by
+  the commands run on them. A program that loads their modules holds those modules to it and does
+  not judge the rest again. The runtime's and the standard library's are neojac's.
 
 **A project whose wiring has errors is refused.** `neojac arch` prints them, draws and writes
 nothing and exits with 1: a picture it gives is of a project that checks. `--diagnostics json`

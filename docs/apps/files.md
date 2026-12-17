@@ -1,5 +1,5 @@
 ---
-description: Files, bytes an app keeps outside its graph - File as a node's field, making and reading one in a space, a file input's File in a page and its address for an img, how one crosses, what an endpoint accepts (@accepts), who may read one, when a sweep takes one out, the files plugin and where it keeps them, the app's /__jac/files, and what each host does.
+description: Files, bytes an app keeps outside its graph - File as a node's field, making and reading one in a space, a file input's File in a page and its address for an img, how one crosses, what an endpoint accepts (@accepts), who may read one, what a model is shown of one, when a sweep takes one out, the files plugin and where it keeps them, the app's /__jac/files, and what each host does.
 keywords: File, accepts, FileError, local_files, JAC_FILES, files.contract, upload, file input, profile picture, attachment
 ---
 # Files
@@ -95,9 +95,6 @@ them:
   32 MiB it has not kept, is kept as it is made.
 - **A file an endpoint returns and no node keeps** is there for the caller to read, for an hour at
   least: a report to download. A sweep then takes it out ([below](#when-a-file-goes)).
-- **Showing a file to a model keeps nothing.** A `File` in a `by` function's arguments is given
-  to the model as the file it is, from where the program holds it
-  ([`by`](../language/by-and-sem.md#a-file-among-the-arguments)).
 - **An address made by hand names nothing.** `"/__jac/files/" + f.id` is no file until the file is
   kept: `f.url()` keeps it.
 
@@ -199,6 +196,34 @@ should not show a picture does not send its node.
 The app sends a file's bytes with the type it was kept as, told to be taken as no other
 (`nosniff`) and to run nothing. A PNG, a JPEG, a GIF, a WebP, an AVIF, common audio and video, a
 PDF and plain text are shown where their address is opened; every other type is saved.
+
+## Shown to a model
+
+A `File` in a `by` function's arguments is given to the model as the file it is, from where the
+program holds it ([A file among the arguments](../language/by-and-sem.md#a-file-among-the-arguments)).
+
+- **The file's `id` is never shown.** Whoever holds a file's `id` may read the
+  file ([Who may read a file](#who-may-read-a-file)), and what a model is
+  shown leaves the program.
+- **`ByCall.files` holds each file by its name,** for the answerer to read.
+  `llm` gives the model each one after the arguments, labelled with its name.
+- **Showing a file keeps nothing.** A `File` made to be shown once is never
+  written anywhere ([When a file is kept](#when-a-file-is-kept)), and a
+  script makes one as an app does.
+- **A model reads what its plugin says it reads**
+  ([The model plugins](../language/llm.md#the-model-plugins)). A file of another type, or of more bytes,
+  raises `ByError` before any request is made, wherever in the arguments it
+  is: a record with an attachment the model cannot read is not shown in part.
+- **A tool's result may hold a `File`,** and the model is shown it as it is
+  shown an argument's: the result names it, going on from the arguments'
+  names (`file-3`), and the file follows the round's results.
+- **A model is shown a `File` and makes none.** A `File` in a `by` function's
+  result type, or in a tool's parameter, is refused at compile time
+  ([What is rejected](../language/by-and-sem.md#what-is-rejected)).
+- **`visit ... by` shows files too:** those of the walker, of the node it is
+  at and of each node it may go to are in `ByChoice.files`.
+- **In a page, a `File` is still its three fields.** A browser or hermes
+  space's `by` function shows an answerer a file's `id`, `size` and `ctype`.
 
 ## When a file goes
 

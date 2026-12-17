@@ -1,6 +1,16 @@
 ---
 description: A native or cpython space as a server - its endpoints over HTTP, stream endpoints, the calls it answers at once, functions at paths of their own (@restspec), signing in and the accounts plugin, limits (@limit), scheduled functions (@schedule), jobs (@job, flow and wait) and the server's limits.
-keywords: JAC_<APP>_LISTEN, JAC_TICKS_OFF, a path that varies, a whole reply, redirect, cookie, accounts, sign-in, session, stream endpoint, event stream, @restspec, @schedule, @job, @limit
+keywords#environment-variables: JAC_<APP>_LISTEN
+keywords#scheduled-functions-schedule: JAC_TICKS_OFF, @schedule
+keywords#a-path-with-parts-that-vary: a path that varies
+keywords#the-request-and-a-whole-reply: a whole reply, redirect, cookie
+keywords#the-accounts-plugin: accounts
+keywords#signing-in: sign-in
+keywords#who-is-calling: session
+keywords#streams: stream endpoint, event stream
+keywords#a-path-of-its-own-restspec: @restspec
+keywords#jobs-job: @job
+keywords#limits-limit: @limit
 ---
 # Serving a space
 

@@ -13,7 +13,7 @@ take; the special method names that give a class its operators are on
 ## Syntax
 
 ```ebnf
-ability ::= decorators "comptime"? "override"? "class"? "static"? "async"? ("def" | "can") access_tag (NAME | "init" | "postinit")? ("[" type_params "]")? (event_sig | func_signature) where_clause? (block | ("by" expression | "abst")? ";")
+ability ::= decorators "comptime"? "override"? "class"? "static"? "async"? ("def" | "can") access_tag (PRIVATE_NAME | NAME | "init" | "postinit")? ("[" type_params "]")? (event_sig | func_signature) where_clause? (block | ("by" expression | "abst")? ";")
 ```
 
 The same production is a function at module level (see
@@ -70,11 +70,29 @@ Counter(n=6) Counter(n=12)
 
 - **Fields and other methods are reached through `self`**: `self.n`,
   `self.bump()`. A bare `n` in a method is not the field (W2001).
-- **`Self` as a type is the class the method belongs to**, and in a subclass
-  that inherits the method, the subclass. Use it for methods that return
-  `self`, or an object of the class they are called through (below).
+- **`Self` is the type everywhere inside a type's declaration**: in a
+  method's parameters and result, in a field's type (`has prior: Self | None`),
+  in a method's body, and in an [enum's](enums.md#methods) methods, whose
+  `self` is written `self: Self`. Outside a type's declaration it names
+  nothing (E2018).
+- **As a method's result, `Self` is the class the method belongs to**, and in
+  a subclass that inherits the method, the subclass. Use it for methods that
+  return `self`, or an object of the class they are called through (below).
   `Self | None` is `Self` or `None`, and counts as `Self` where a subclass
   inherits the method.
+- **In a method's body, `Self` is the type of its `self`**: the class, in a
+  static method too; a generic class's instance (`Box[T]` in `Box`'s
+  methods); an enum in a method its body declares; the type an
+  [`impl` conforms](interfaces.md#conforming-apart-from-the-type), a builtin
+  type among them. `Self.Item` there is the type member the class gives.
+- **Called, `Self` makes a value of that type**, as the type's name does:
+  `Self(n=2)` the class, in a generic class's method the instance (so
+  `Self()` in `Box[T]` is a `Box[T]` with nothing to infer), `Self(self * 2)`
+  in an impl of `int`; and `Self.LOW` and `Self.Circle(r=1.0)` are an enum's
+  members. In a method a subclass inherits it still makes the class whose
+  declaration it stands in, so a subclass that inherits a method whose `Self`
+  result is made by `Self(...)` is E1290: it gives a method of its own
+  (`Square` below). A `Self` result made any other way is tested as below.
 - **A static method's `Self` is the class it is called through**:
   `Square.latest()` of a `static def latest -> Self | None` that `Shape`
   declares is a `Square | None`. Such a method returns an instance of the
@@ -92,7 +110,8 @@ obj Shape {
     has sides: int = 0;
 
     def copy -> Self {
-        return Shape(sides=self.sides);
+        made: Self = Shape(sides=self.sides);
+        return made;
     }
 
     static def first(sides: int) -> Self | None {
@@ -101,12 +120,25 @@ obj Shape {
         }
         return Shape(sides=sides);
     }
+
+    def joined(other: Self) -> Self {
+        return Self(sides=self.sides + other.sides);
+    }
 }
 
-obj Square(Shape) {}
+obj Square(Shape) {
+    def joined(other: Shape) -> Self {
+        return Self(sides=self.sides + other.sides);
+    }
+}
 
 with entry {
-    print(Shape(sides=3).copy().sides, Square.first(0));
+    print(
+        Shape(sides=3).copy().sides,
+        Square.first(0),
+        Shape(sides=3).joined(Shape(sides=4)).sides,
+        Square(sides=4).joined(Square(sides=4)).sides,
+    );
     try {
         Square(sides=4).copy();
     } except TypeError as e {
@@ -116,7 +148,7 @@ with entry {
 ```
 
 ```output
-3 None
+3 None 7 8
 TypeError: the value given as Self is not a Square
 ```
 
@@ -414,11 +446,22 @@ with entry {
 leaf 2 > base x
 ```
 
-`super` is followed by a method call. Python's `super().m()` and a field
-read `super.x` are refused (E5090), `super` outside a method or in a static
-method is E2127, and a method no base has is E1030. With several bases,
-"next" follows the method resolution order; see
-[Inheritance](inheritance.md).
+With several bases, `super.m()` follows the method resolution order described in
+[Inheritance](inheritance.md). A call to a missing base method is E1030.
+Outside a method and in a `static def`, `super` is E2127.
+
+In a JavaScript space's `class`, a method or an instance field initializer can
+also read or write a property through `super.x` or `super[key]`, or call
+`super[key](args)`. JavaScript
+looks up the property on the base prototype and gives the getter, setter or
+method the current receiver. In a `class def`, lookup starts on the base
+constructor and the receiver is `cls`. A property read alone leaves a function
+unbound. A lambda keeps that receiver and the declaring class for `super`.
+It looks up the property when the lambda runs, even if the method
+has already returned or suspended.
+
+In native Jac, a field read `super.x` and Python's `super().m()` are refused
+with E5090.
 
 ## Special methods
 
@@ -463,7 +506,7 @@ Abilities, `here`, `visitor` and the order they run in are described in
 | E1053, E1021, E1040, E1023 | `len`, iteration, indexing or a call of an object whose class has no method for it |
 | E0034 | `can` without an event clause |
 | E2087 | A method declared with `;` that no `impl` gives a body |
-| E5090 | `comptime def` in an archetype; `super()` or `super.field`; a method with type parameters taken as a value |
+| E5090 | `comptime def` in an archetype; `super()` or `super.field` in native Jac; a method with type parameters taken as a value |
 
 ```jac
 # expect: W3004, W3001
@@ -521,8 +564,7 @@ with entry {
   (W3005), on methods, functions and lambdas alike.
 - **In Python the constructor is `__init__`; here it is `init`.** The other
   special methods keep Python's names.
-- **In Python `super().m()` is a call; here `super` is a word followed by
-  the method:** `super.m()`.
+- **Base calls use `super.m()`.** Python spells this `super().m()`.
 - **In Python a name starting with two underscores is mangled inside a
   class; here it is not.**
 - **In Python `@staticmethod`, `@classmethod` and `@property` are

@@ -1,7 +1,7 @@
 ---
-description: The match statement and every kind of pattern: literals, captures and _, dotted values, or-patterns and as, sequence, mapping and class patterns, and guards.
+description: The match statement and every kind of pattern: literals, captures and _, dotted values, or-patterns and as, sequence, mapping and class patterns, a sum's members, and guards.
 keywords: match, case, pattern, pattern matching, wildcard, capture pattern, class pattern, sequence pattern, mapping pattern, or-pattern, guard
-grammar: match_stmt, match_case, pattern, or_pattern, single_pattern, list_pattern, tuple_pattern, mapping_pattern, literal_pattern, name_pattern, seq_item, mapping_entry, mapping_key, class_pattern, class_pattern_arg
+grammar: match_stmt, match_case, pattern, or_pattern, single_pattern, list_pattern, tuple_pattern, mapping_pattern, literal_pattern, name_pattern, seq_item, mapping_entry, mapping_key, singleton_pattern, pattern_attr, class_pattern, class_pattern_arg
 ---
 # Pattern matching
 
@@ -12,7 +12,7 @@ parts of it to names in one step.
 ## Syntax
 
 ```ebnf
-match_stmt ::= "match" expression "{" match_case* "}"
+match_stmt ::= "match" (":" "cpython")? expression "{" match_case* "}"
 
 match_case ::= "case" pattern ("if" expression)? ":" stmt*
 
@@ -24,7 +24,7 @@ single_pattern ::=
     list_pattern
     | tuple_pattern
     | mapping_pattern
-    | atom
+    | singleton_pattern
     | literal_pattern
     | name_pattern
     | expression
@@ -39,11 +39,15 @@ mapping_pattern ::= "{" (mapping_entry ("," mapping_entry)* ","?)? "}"
 
 mapping_entry ::= "**" NAME | mapping_key ":" pattern
 
-mapping_key ::= signed_number | multistring
+mapping_key ::= signed_number | multistring | singleton_pattern | NAME pattern_attr+
+
+singleton_pattern ::= "True" | "False" | "None"
+
+pattern_attr ::= "." any_word
 
 literal_pattern ::= signed_number | multistring | expression
 
-name_pattern ::= (NAME ("." any_word)* | KEYWORD) class_pattern?
+name_pattern ::= (NAME pattern_attr* | KEYWORD) class_pattern?
 
 class_pattern ::= "(" (class_pattern_arg ("," class_pattern_arg)* ","?)? ")"
 
@@ -52,7 +56,9 @@ class_pattern_arg ::= pattern | (NAME | KEYWORD) "=" pattern
 
 ## What `match` does
 
-1. The subject is evaluated once.
+1. The subject is evaluated once. A subject that borrows, or an owner, is
+   lent to the statement, and a name a case binds carries what it is bound
+   from carries ([Borrows](ownership-borrows.md#a-matchs-subject)).
 2. The cases are tried in order. A case matches when its pattern fits the subject and its guard,
    if it has one, is true. The guard is evaluated after the pattern has bound its names, so it can
    use them.
@@ -367,6 +373,75 @@ with entry {
 rex knows 3 tom has 9 pup knows nothing
 ```
 
+### Sums
+
+A class pattern whose name is a member of a [sum](enums.md#sums-members-that-hold-fields)
+matches a value that is that member, its patterns matching the member's fields
+by name or by position, in the order the member declares them. A member with no
+fields is matched by its name alone, as a value pattern (`case Shape.Empty:`).
+
+- **The case narrows the subject to the member**: in its guard and statements
+  the member's fields are read through the subject, and through a name `as`
+  binds, which they are nowhere else.
+- **A value that is no instance of the sum matches none of its cases**, and
+  nothing is read from it: over an `any` or a union, a case first tests that the
+  value is the sum, and a number, a text, another class or another sum goes on to
+  the next case. A generic sum's member is resolved against the subject's
+  instance: over a union that holds one instance of it, that one; over an
+  `any`, or a union of none or several of its instances, nothing says which
+  instance the member is of, and the case is E1184.
+- **A match whose subject is a sum covers every member** (E1292 names those left
+  out), or ends with a case that takes what is left, `case _:` or a capture.
+  A case covers its member when it has no guard and each of its sub-patterns
+  takes every value: a capture, `_`, or an `|` with one among its alternatives.
+  Such a match is known to run one of its cases, so a function that returns
+  from each of them needs no return after it. A match over a closed enum whose
+  cases name every member covers it the same way (see
+  [Enums](enums.md#a-match-that-names-every-member)); one that leaves a member
+  out is no error, but does not cover the enum. A match over a `bool` whose
+  unguarded cases name `True` and `False` covers it too:
+  `match b { case True: return 3; case False: return 4; }` needs no return
+  after it, and one with `case True:` alone does not cover the `bool`, so a
+  function that falls off its end is E1004.
+
+```jac
+enum Shape {
+    Circle(r: float),
+    Rect(w: float, h: float),
+    Empty,
+}
+
+def describe(s: Shape) -> str {
+    match s {
+        case Shape.Circle(r) if r > 5.0:
+            return "big circle";
+        case Shape.Circle() as c:
+            return f"circle {c.r}";
+        case Shape.Rect(w=1.0) | Shape.Empty:
+            return "unit or empty";
+        case Shape.Rect():
+            return f"rect {s.w}x{s.h}";
+    }
+}
+
+with entry {
+    print([
+        describe(s)
+        for s in [
+            Shape.Circle(6.0),
+            Shape.Circle(1.5),
+            Shape.Rect(1.0, 2.0),
+            Shape.Rect(2.0, 3.0),
+            Shape.Empty,
+        ]
+    ]);
+}
+```
+
+```output
+['big circle', 'circle 1.5', 'unit or empty', 'rect 2.0x3.0', 'unit or empty']
+```
+
 ## What is rejected
 
 | Code | Condition |
@@ -379,6 +454,9 @@ rex knows 3 tom has 9 pup knows nothing
 | E1036 | A class pattern of a container type: `case list(xs)` |
 | E1110 | A literal that cannot equal a value of the subject's type |
 | E1452 | One name captured as two different types in different cases |
+| E1292 | A match over a sum that leaves members out, with no case that takes what is left |
+| E1183 | A case naming a sum's member that holds fields without its parentheses: `case Shape.Circle:` |
+| E1184 | A case naming a generic sum's member over a subject that does not say which instance it is (an `any`) |
 | E0001 | An expression that is not a pattern, such as `case 1 + 1:` |
 
 ```jac
@@ -422,11 +500,40 @@ def test_point(p: Pt, n: int) {
 }
 ```
 
+## Python matching in a cpython space
+
+Use `match:cpython` for Python's structural pattern matching. This is the form
+`neojac port` writes for Python. For example, this function accepts a mapping
+whose payload is a nonempty sequence.
+
+<!-- example: cpython -->
+```jac
+def payload(event: any) -> any {
+    match:cpython event {
+        case {"data": [head, *tail]} if head is not None:
+            return (head, tail);
+        case _:
+            return None;
+    }
+}
+```
+
+CPython evaluates the subject once and uses Python's sequence, mapping and
+class protocols. A string does not match a sequence pattern. Positional class
+patterns consult `__match_args__`. Mapping keys can also be `True`, `False`,
+`None` or a dotted value such as `Keys.data`. A guard sees the bindings of
+the successful pattern. They remain bound if the guard fails.
+
 ## Differences from Python
+
+These differences apply to ordinary `match`.
 
 - A sequence pattern is written in brackets only.
 - A class pattern's positional arguments follow the class's field order; there is no
   `__match_args__`.
 - `case list(xs)` and the other container class patterns are not available.
 - A literal that can never equal the subject is a compile error.
+- Python has no sums, and checks no match for the cases it leaves out; a match
+  over a sum here covers every member, and one over an enum that names every
+  member is known to run one of its cases.
 - `switch` is the form with C's fallthrough; see [Control flow](control-flow.md#switch).

@@ -540,8 +540,8 @@ with entry {
 
 In a native program `import os` does not load CPython's `os`. The standard-library modules neojac
 has natively (`os`, `json`, `re`, `math` and many more) are written in Jac and compiled into the
-program, with Python's names and behavior. A module it does not have natively (`decimal`,
-`argparse`, an installed PyPI package) comes from CPython, which the program then embeds, and its
+program, with Python's names and behavior. A module it does not have natively (`pickle`,
+`tkinter`, an installed PyPI package) comes from CPython, which the program then embeds, and its
 values are Python objects. More: `neojac docs library`, `neojac docs stdlib`.
 
 ## Functions a language model answers: `by` and `sem`
@@ -571,7 +571,7 @@ with entry {
 
 With `ANTHROPIC_API_KEY` set, it prints `Contact(name='Ann Lee', email='ann@example.com')`;
 without it the call raises `ByError`. A docstring is for the code's reader, and the model never
-sees it. More: `neojac docs by-and-sem`, and `neojac skills language-models-and-agents` for an
+sees it. More: `neojac docs by-and-sem`, `neojac docs llm`, and `neojac skills language-models-and-agents` for an
 agent with tools and a chat that streams.
 
 ## Tests
@@ -640,7 +640,7 @@ neojac fmt app.jac              # the one layout; --fix also rewrites old spelli
 
 `check` reports every error it finds, each as `file:line:col: error[CODE]: message`; a code that
 starts with `W` is an error too. `neojac docs <code>` prints what the code means, an example and the
-fix. Once `check` is clean, build and run. `neojac docs <word>` prints the page for any keyword,
+fix. Once `check` is clean, build and run. `neojac docs <word>` prints the section or page for any keyword,
 builtin, module or command, and `neojac docs search <text>` finds the rest.
 
 Every project is held to the `"clean"` lint rules, by design, in `check`, `build`, `run` and

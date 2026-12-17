@@ -37,6 +37,11 @@ sits in a branch the answer drops yields nothing.
 3. When the body ends, or runs `return;`, the generator is exhausted: `next(g)` raises
    `StopIteration`, and a `for` loop over it ends.
 
+A `StopIteration` the body lets out (a `next` of another iterator that has ended, not caught) is
+not the generator's end: it leaves the generator as `RuntimeError: generator raised
+StopIteration`, whose `__cause__` it is, as Python's PEP 479 has it, on every host. So a `for`
+loop over the generator does not stop quietly at a mistake in its body.
+
 A generator can be iterated once. A second loop over an exhausted generator gets no items, and
 asking a finished generator again runs nothing: the code after its last `yield` has run once, and
 every later `next` only reports that it is finished.
@@ -362,6 +367,10 @@ row it marked. Closing it lets it:
 - **A paused generator that is let go is closed first**: one a `for` loop leaves by `break` or
   `return`, one whose last holder drops it. So what a generator's `finally` owes is paid whether
   it is read to its end or not.
+- **An owner declared in a generator's body ends where its scope ends**, as in a function's: when
+  the generator runs past it, and, when it is closed or let go before it gets there, with the
+  generator. Natively and on wasm32 its `__del__` runs there; a cpython space ends it as Python
+  ends a frame's locals, and a JavaScript space runs no `__del__`.
 - **`g.throw(exc)` raises any exception at the `yield`** and gives the next item the generator
   yields, raises `StopIteration` if it ends instead, or lets out what the generator lets out.
 - **`close()` on an iterator that is no generator** (`iter(xs)`, a `map`) does nothing.
@@ -492,11 +501,85 @@ with entry {
 [2, 1, 0]
 ```
 
+## Iterators of structs
+
+An iterator may give [structs](structs.md): a generator function declared `-> Iterator[P]` or
+`-> Generator[P, S, R]`, a generator expression whose items are structs, `iter()` of a `list[P]`,
+and what is made of them (`map`, `filter`, `reversed`). Each item is a copy of the struct, as each
+item of a `list[P]` is:
+
+- **The iterator holds the item by value**, of the struct's size and alignment: in the
+  generator's frame, or in the list `iter()` walks. A generator that changes its struct after a
+  `yield` does not change the item already given.
+- **What takes an item takes its own copy**: a `for` loop's target, `next(it)`, a comprehension,
+  `list()`, `sorted()`, `min()`, `max()`, `tuple()`, and the tuples `enumerate` and `zip` make.
+  A struct's texts, lists and objects are counted where the item is copied and dropped, so they
+  live as long as some copy holds them.
+- `next(it, None)` of an iterator of structs is a `P | None`. `send` and `yield from` give
+  items as `next` does.
+- A struct that holds a borrow is given as any struct is, and the iterator carries what its items
+  carry ([Borrows](ownership-borrows.md#iterators-over-a-borrowed-struct)).
+
+```jac
+struct Spot {
+    has name: str = "",
+        marks: list[int] = [];
+}
+
+def spots(n: int) -> Iterator[Spot] {
+    at = Spot();
+    for k in range(n) {
+        at.name = f"s{k}";
+        at.marks = [k, k * k];
+        yield at;
+        at.name = "moved on";
+    }
+}
+
+def named(s: Spot) -> str {
+    return s.name;
+}
+
+with entry {
+    g = spots(3);
+    first = next(g);
+    second = next(g);
+    print(first, second, next(g).name, next(g, None));
+    print([s.name for s in sorted(spots(3), key=named, reverse=True)]);
+    held = [Spot(name="a"), Spot(name="b")];
+    print([(i, s.name) for (i, s) in enumerate(iter(held))], [s.name for s in reversed(held)]);
+}
+```
+
+```output
+Spot(name='s0', marks=[0, 0]) Spot(name='s1', marks=[1, 1]) s2 None
+['s2', 's1', 's0']
+[(0, 'a'), (1, 'b')] ['b', 'a']
+```
+
+Natively and on wasm32 an iterator of structs is not yet given where its items would be read as
+words (E5090): an `any` converted to an `Iterator[P]`, an `Iterable[P]`, `iter()` of a set or a
+dict's view of structs, and an async generator of structs. In a node and a cpython space a struct is an object,
+and an iterator of structs is an iterator of objects, each item copied where the language copies:
+every form above is built there.
+
 ## Generator expressions
 
 `(e for x in xs if cond)` is a generator written as an expression: lazy, iterable once, and needing
 no parentheses of its own as a call's only argument (`sum(x * x for x in xs)`). It is described with
 the comprehensions in [Collections](collections.md#generator-expressions).
+
+A generator that names a struct its function borrows, and one a `yield` function makes when it is
+lent a struct, carries that borrow: it reaches the struct the caller lent, and is consumed where it
+stands, never returned or stored past the borrow
+([Borrows](ownership-borrows.md#iterators-over-a-borrowed-struct)). So does a generator expression
+that reads an owner, and a closure it yields carries what it carries: `first = next(fs)` of
+`fs = (lambda -> float { return p.x + float(k); } for k in range(3))` borrows `p` for as long as
+`first` is used, and moving `p` before `first()` is E1304.
+
+A generator function may yield a value that carries what its own arguments
+carry, where its items' type carries, and `yield from` may give on such items
+([What a generator yields](ownership-borrows.md#what-a-generator-yields)).
 
 Asynchronous generators, declared `async def ... -> AsyncIterator[T]`, are in [Async](async.md).
 
@@ -507,7 +590,7 @@ Asynchronous generators, declared `async def ... -> AsyncIterator[T]`, are in [A
 | E1202 | `yield` in a function not declared to return `Iterator[T]`, or outside a function |
 | E1001 | A yielded value of the wrong type |
 | E1004 | A generator declared to return something else, which then lacks a `return` |
-| E5090 | `return value;` in a generator that declares no result |
+| E5090 | `return value;` in a generator that declares no result; an iterator of structs where its items would be read as words ([Iterators of structs](#iterators-of-structs)) |
 
 ```jac
 # expect: E1202, E1001

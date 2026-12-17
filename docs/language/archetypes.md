@@ -26,7 +26,7 @@ the other kinds' pages.
 ```ebnf
 archetype ::= decorators "async"? ("union" | "struct" | "class" | "walker" | "edge" | "obj" | "node") access_tag NAME ("as" NAME)? ("[" type_params "]")? ("(" inherit_list ")")? (":" pipe "-->" pipe)? where_clause? ("{" archetype_member* "}" | ";")
 
-archetype_member ::= (STRING? (ability | has_stmt | members_if | members_try | comptime_global | archetype | enum_decl | impl_def | module_code | stmt))?
+archetype_member ::= (type_alias | STRING? (ability | has_stmt | members_if | members_try | comptime_global | archetype | enum_decl | impl_def | module_code | stmt))?
 ```
 
 The parts of the header, in order:
@@ -103,6 +103,10 @@ Calling the archetype's name constructs an instance:
   `has x: int = 1, z: int;`, `A(3, 4)` sets both and `A(z=4)` leaves `x` at 1.
 - **A class that writes `def init`** is constructed with that method's
   parameters instead. See [Fields](fields.md).
+
+In a JavaScript space a `class` without a base has a [JavaScript constructor](../interop/npm.md#constructing-a-javascript-class).
+Its `init` is what JavaScript calls with `new`. A class without an explicit
+constructor follows JavaScript's rules for default constructors.
 
 A variable of an archetype's type holds a reference to an object (a `struct`
 excepted): `q = p` makes `q` the same object, and a change through one name
@@ -311,6 +315,11 @@ parameters are), but nothing is generated for it:
 - **`hash`** is its `__hash__`, its own or its nearest base's, else identity,
   so an instance is a dict key or a set member. As in Python, a class that
   defines `__eq__` and no `__hash__` is not hashable (E1180).
+
+In a cpython space a plain class body can assign several names at once.
+For example, `(first, *rest) = items;` unpacks the iterable once and
+makes both names available to subsequent class members. Nested targets
+and chained assignments use the same class dictionary.
 
 ```jac
 class Handler {

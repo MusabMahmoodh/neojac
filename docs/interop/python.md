@@ -58,7 +58,9 @@ with examples, is in [Python values](python-values.md) (`neojac docs PyObject`).
 
 A Python module's names and signatures come from its stubs: a `<package>-stubs` distribution, the
 package's `.pyi` files, or a `py.typed` package's annotations, in that order, and typeshed's for
-CPython's standard library. Where the stubs declare everything a module or class has, a name it
+CPython's standard library. For a private function, class or variable that typeshed omits,
+neojac also reads the corresponding standard library source it carries. An explicit stub
+declaration takes precedence. Where the stubs declare everything a module or class has, a name it
 lacks is a compile error, and so is a call its signature does not bind. The type of what an
 attribute or a call gives follows from the stubs, so a chain (`np.linalg.inv(a).sum()`) is checked
 through. A module with no stubs is dynamic and checks nothing. A name the stubs declare only
@@ -66,6 +68,16 @@ under another platform's `sys.platform` branch (`os.pidfd_open`, Linux's; `signa
 Windows's) is read where it runs, as a Python object: where the platform lacks it, it is Python's
 `AttributeError` there, so code that tests the platform first runs on every one. A name declared
 only for another Python version is still E1030.
+
+For a class that a stub declares with `typing.NamedTuple`, the annotated fields give
+the constructor's parameters. For example, `difflib.Match(0, 1, 2)` binds `a`, `b` and
+`size`. A field with a default can be omitted. Keyword arguments use the field names.
+
+For classes with multiple bases, lookup follows Python's C3 method resolution order.
+A class object can also use methods from its metaclass. For example,
+`MutableSequence.register(Spare)` takes one argument because Python binds the class
+to the first parameter of `ABCMeta.register`. An instance of `MutableSequence` doesn't
+gain a `register` method from the metaclass.
 
 ```jac
 # expect: E1030, E1052, E1051, E1050, E1001

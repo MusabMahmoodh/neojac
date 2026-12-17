@@ -96,6 +96,9 @@ It shows its progress and starts Neojac when it is done.
   `bin\neojac.exe` takes the old one's place, and Settings > Apps shows the newer version
   ([update](../toolchain/update.md#an-app)). Running a newer release's setup program over it
   replaces the whole folder, once Neojac is closed.
+- **It opens projects in WSL too,** with nothing installed in the distribution: the app puts
+  its own release for Linux there the first time
+  ([code](../toolchain/code.md#projects-in-wsl)).
 - The Windows release is built on Linux and is not tested on Windows by the build that makes it.
 
 **Installing it with no window,** from a script:

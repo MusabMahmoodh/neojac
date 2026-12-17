@@ -171,7 +171,7 @@ calls them by name, with no import.
 | `__atomic_load_<t>(addr, order)` | Reads the cell. | the value |
 | `__atomic_store_<t>(addr, v, order)` | Writes it. | nothing |
 | `__atomic_add_<t>`, `_sub_`, `_and_`, `_or_`, `_xor_`, `_swap_`, `_min_`, `_max_` `(addr, v, order)` | Changes it as the `Atomic` method of that meaning does (`swap` is `exchange`). | what it held before |
-| `__atomic_cas_<t>(addr, expected, new, order)` | Stores `new` only over `expected`. | what it held |
+| `__atomic_cas_<t>(addr, expected, new, success, failure)` | Stores `new` only over `expected`. | what it held |
 | `__atomic_xchg_i64(addr, v)` | `__atomic_swap_i64` with order 5. | what it held before |
 | `__atomic_fence(order)` | Orders the thread's memory operations before it against those after it. | nothing |
 
@@ -182,6 +182,10 @@ calls them by name, with no import.
 - **`order` is C's `memory_order`, as a constant**: 0 relaxed, 1 consume,
   2 acquire, 3 release, 4 acq_rel, 5 seq_cst. A load cannot use 3 or 4,
   and a store cannot use 1, 2 or 4.
+- **Compare-exchange takes two orders.** A match stores the new value with
+  the `success` order. A mismatch only reads the cell, so `failure` takes a
+  load order (0, 1, 2 or 5). Both outcomes return the value the operation
+  found in the cell.
 
 ```jac
 import from c {
@@ -193,7 +197,7 @@ with entry {
     p = calloc(1, 8);
     __atomic_store_i64(p, 40, 5);
     print(__atomic_add_i64(p, 2, 5), __atomic_load_i64(p, 2));
-    print(__atomic_cas_i64(p, 42, 7, 5), __atomic_cas_i64(p, 42, 9, 5));
+    print(__atomic_cas_i64(p, 42, 7, 4, 0), __atomic_cas_i64(p, 42, 9, 5, 2));
     print(__atomic_max_i64(p, 10, 5), __atomic_xchg_i64(p, 3), __atomic_load_i64(p, 0));
     __atomic_store_u8(p, u8(255), 5);
     __atomic_fence(5);
@@ -217,7 +221,7 @@ in a `cpython` or JS space (E1540).
 ## What is rejected
 
 ```jac
-# expect: E1283 x3, E1285, E1308, E5095 x2
+# expect: E1283 x3, E1285, E1308, E5095 x3
 import from atomics { Atomic }
 
 obj Counter {
@@ -236,6 +240,7 @@ with entry {
     c = Atomic[bool]();
     d = Atomic[i128]();
     print(__atomic_load_i64(0, 3));
+    print(__atomic_cas_i64(0, 1, 2, 5, 3));
     __atomic_store_i64(0, 1, 2);
 }
 ```

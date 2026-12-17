@@ -136,11 +136,13 @@ hello, world
 
 `neojac build` makes the program, which prints its greeting; `neojac test` runs only the test. See [Tests](../language/tests.md#a-programs-main-code-and-its-tests) for which entry blocks run when.
 
-Beside each runner are `<runner>.build.log`, what its build printed; `<runner>.tests/`, which holds `<n>.log`, what the last run of the module's n-th test printed, and each test's own directory; and `<runner>.times`, how long each test took the last time it ran, which is what the next run orders them by.
+Each runner keeps its build output in `<runner>.build.log` and the output of its n-th test in `<runner>.tests/<n>.log`. The next run uses the durations in `<runner>.times` to schedule tests.
 
 ### A test's own directory
 
-Tests of one module run at the same time, so a test that writes files writes them where no other test does: in the directory `NEOJAC_TEST_DIR` names. It is there when the test starts, it is the test's alone, and it is the same directory each run, under `<runner>.tests/` and named by the test's name, so what a test leaves there (a project it built, with that project's own `.jac/`) is there the next time. `neojac test` empties nothing in it: a test that needs a directory empty makes it so. On Windows a tree that holds read-only files, as a git repository's objects are, is removed as [Files and directories](../library/files.md) shows. The directory of a test that is renamed or removed is deleted. Two runs of `neojac test` that take one module take turns on it, so that neither changes those directories under the other: the second says `neojac test: <module> waits for another run of its tests to end`, and runs when the first has ended.
+Write temporary files under `os.environ["NEOJAC_TEST_DIR"]`. Each test starts with its own empty directory under `<runner>.tests/`. When the test finishes, `neojac test` removes that directory and its contents, even if the test fails. Print any details you need for diagnosis so they remain in the log.
+
+Tests of one module run concurrently. Two invocations of `neojac test` that need the same module take turns. The second prints `neojac test: <module> waits for another run of its tests to end` before it runs.
 
 ```jac
 import os;

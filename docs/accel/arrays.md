@@ -63,11 +63,29 @@ The same functions run in the kernel and in ordinary code.
 `array[T, N]`:
 
 - `T` is a number type, a pointer (`ptr[T]`), a struct of plain data, a C
-  record an `import from c` block declares with its fields, or another array
+  record an `import from c` block declares with its fields, an object of a
+  C++ class C++ copies and ends as plain bytes (trivially copyable and
+  trivially destructible, as `v8::Local<v8::Value>` is), or another array
   (`E1420`). A pointer is a machine word, as C's array of pointers holds it,
   and an array made with no values holds null pointers; an item that is a C
   record is that record where it lies
   ([C libraries](../interop/c-libraries.md#bit-fields-and-arrays)).
+- An array of a C++ class's objects holds each object's bytes in place, laid
+  out by the class's size and alignment as C++ lays it out. `a[i]` is a copy
+  of the item's bytes, an object of its own; `a[i] = x` copies `x`'s bytes in;
+  `array[T, N](x)` and `array[T, N](a, b, c)` copy each value in. Such an
+  array is made with its values: `array[T, N]()` is `E1235`, and an item
+  left to the class's default constructor is written `T()`, which the
+  constructor makes. Two such arrays are not compared (`==` and `!=` are
+  `E1110`): their items are objects, which C++ compares by their own
+  operators.
+- A borrow of an item of such an array is the object where it lies, with no
+  copy: `pegs_raise(&mut ps[1], 1, 10)` changes `ps[1]`, and given where a
+  library's function takes a pointer to the class (the interface's
+  `&T | None`), `&ps[0]` is the address the array starts at, so the function
+  reads the items that follow it, as C++'s `f(ps)` does. Such an array is held
+  by a local: a field of a struct, an `obj` or a sum's member that would hold
+  one is `E1651`, and `in` over it is `E1111`, as over any array.
 - `N` is a compile-time int above 0 (`E1421`): a literal, a `comptime` name, or
   arithmetic on them, as a tensor's dimension is. A run-time value is `E0033`.
   A global whose value is compile-time data counts it, written `_`
@@ -78,6 +96,20 @@ The same functions run in the kernel and in ordinary code.
 | `array[f32, 4]()` | four zeros. Every number in it is 0, a struct's fields too |
 | `array[f32, 4](x)` | `x` in every element |
 | `array[f32, 4](a, b, c, d)` | each value in its place. Another count is `E1235` |
+| `array[i8, 4](b"ab")` | of `i8` or `u8`, a `bytes` literal's bytes in their places and the rest zero, as C fills a `char` array from a string literal. A literal of exactly `N` bytes leaves no zero; more than `N` is `E1235`, and a `bytes` value made as the program runs is no item (`E1053`) |
+
+```jac
+with entry {
+    name = array[i8, 3](b"ab");
+    pad = array[u8, 5](b"\x01\xff");
+    tag = array[i8, 2](b"ab");
+    print(name, pad, tag, array[i8, 2](b"\xff"));
+}
+```
+
+```output
+[97, 98, 0] [1, 255, 0, 0, 0] [97, 98] [-1, 0]
+```
 
 `a[i]` reads an element. `a[i] = v`, `a[i][j] = v` and `a[i].x += v` write one
 in place. `len(a)` is `N`, and `for i in range(len(a))` is the loop over one
@@ -119,6 +151,61 @@ with entry {
 [[1, 2], [1, 9]] [V2(x=1.0, y=0.0), V2(x=2.0, y=2.0)]
 IndexError: array index out of range
 IndexError: array index out of range
+```
+
+## An array of no length
+
+`array[T]`, with no length, is C's array whose declaration gives none: an
+`extern const char doc[];` another file defines, and a record's last member
+`double sizes[];`, C's flexible array member. It stands in three places, and
+anywhere else is `E1647`:
+
+- the type of a `glob` an `import from c` block binds with no value, which
+  is C's `extern` array of no length;
+- the last field of a [struct](../language/structs.md) or of a C record an
+  `import from c` block declares. It takes no bytes and aligns the record as
+  its items do, so the record's size and alignment are C's, and its items
+  are the memory past the record's end. The record is made without it, and
+  a copy of the record copies the fields before it, as C's assignment does.
+- an argument of a C++ template's instance, where it names the C++ type
+  `T[]`: `std_unique_ptr[array[i8]]` is `std::unique_ptr<char[]>`.
+
+Such an array is indexed as C indexes it, `a[i]`, read and written with no
+check, since nothing gives its length; `addressof(a)` is its first item's
+address, a `ptr[T]`, and `addressof(a[i])` an item's. It has no `len`, it
+is never copied, and it is no value: its name used as one, read or assigned
+whole, is `E1151`, as an opaque C type's is. A cpython or JavaScript space
+has no memory laid out as C's, and refuses it as it refuses a pointer
+(`E1540`).
+
+```jac
+import from c {
+    def calloc(n: int, size: int) -> ptr[u8];
+    def free(p: ptr[u8]);
+}
+
+import from jaclang.comptime { sizeof }
+
+struct Keys {
+    has refs: int = 0,
+        log2: u8 = 0,
+        indices: array[i32];
+}
+
+with entry {
+    k = ptr[Keys](calloc(sizeof(Keys) + 4 * 4, 1));
+    k[0].refs = 7;
+    for i in range(4) {
+        k[0].indices[i] = i32(i * 10 + 1);
+    }
+    first = addressof(k[0].indices);
+    print(sizeof(Keys), k[0].indices[3], first[2], k[0]);
+    free(ptr[u8](k));
+}
+```
+
+```output
+16 31 21 Keys(refs=7, log2=0)
 ```
 
 ## A value, copied where it goes

@@ -223,7 +223,7 @@ OverflowError: integer overflow
 | Call | Result |
 |---|---|
 | `len(x)` | The number of items of a str (in characters), bytes, list, tuple, dict, set or range; an object's `__len__` |
-| `iter(x)` | An iterator over `x`. The two-argument form `iter(callable, sentinel)` is refused (E1051) |
+| `iter(x)`, `iter(f, sentinel)` | An iterator over `x`; or a `callable_iterator`, which calls `f` with no arguments for each item and ends, for good, at the first that equals `sentinel` or when `f` raises `StopIteration`. Its items are `any`, and an `f` that is not callable raises `TypeError` at the `iter()` call |
 | `next(it)`, `next(it, default)` | The iterator's next item; at its end, `default`, or `StopIteration` without one. `default` has the item's type, and is evaluated before the item is asked for, whether it is used or not |
 | `enumerate(iterable, start=0)` | Pairs `(index, item)`. `start` is positional: `enumerate(xs, 1)` |
 | `zip(a, b, ...)` | Tuples of one item from each iterable, until the shortest ends. There is no `strict=` |
@@ -278,8 +278,8 @@ True True 5
 | Call | Result | Differs from Python |
 |---|---|---|
 | `type(x)` | The class of `x`. It compares with `is` and `==`, has `__name__`, and can be called to make a value | |
-| `isinstance(x, T)` | Whether `x` is a `T`; `T` is a class, a builtin type or a tuple of them. A frozenset is not a `set`, nor a set a `frozenset` | A union `int \| str` is refused (E1179): write `(int, str)`. `list[int]` is refused: write `list` |
-| `issubclass(C, T)` | Whether class `C` is `T` or derives from it. Of types held as `any`, decided as the program runs; a `T` that is not a type raises `TypeError: issubclass() arg 2 must be a class, a tuple of classes, or a union` | |
+| `isinstance(x, T)` | Whether `x` is a `T`; `T` is a class, a builtin type or a tuple of them, or a type parameter, which each copy of its function asks of its own type. A frozenset is not a `set`, nor a set a `frozenset` | A union `int \| str` is refused (E1179): write `(int, str)`. `list[int]` is refused: write `list`; so is a copy whose type parameter is `list[int]`, and one that is `list[any]` is taken as `list` |
+| `issubclass(C, T)` | Whether class `C` is `T` or derives from it; a class that conforms to `T` by an `impl` alone does not. Of a type parameter, a compile-time `bool` with the same answer ([Reflecting on a type parameter](../language/generics-compiling.md#reflecting-on-a-type-parameter)). Of types held as `any`, decided as the program runs; a `T` that is not a type raises `TypeError: issubclass() arg 2 must be a class, a tuple of classes, or a union` | |
 | `callable(x)` | Whether `x` can be called: a function, a class, an object with `__call__` | Of an object whose class has no `__call__`, the object's own class is asked as the program runs, so a derived class's `__call__` counts |
 | `id(x)` | An int that identifies the object while it lives | |
 | `hash(x)` | The hash of a number, str, bytes, tuple, `None`, or an object with `__hash__` | A str's or bytes' hash is the same in every run (CPython seeds it per process). A list, dict or set is refused (E1180). Numbers and tuples hash as in CPython: see below |

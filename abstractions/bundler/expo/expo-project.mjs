@@ -3,7 +3,7 @@
 // spaces it reaches are, its package.json and packages, its app.json). Returns the job
 // and `run`, which runs neojac's Node on a script there and ends this process if it fails.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,7 +27,7 @@ export function prepare(jobPath) {
     // Its npm packages are those of the space's npm tree: jac.toml's [npm."<directory>"], which
     // neojac writes as the package.json of that directory and `neojac install` installs beside it.
     if (!job.tree) {
-        console.error("a hermes space needs an npm tree, with expo and react-native: jac.toml declares none ([npm."<directory>"])");
+        console.error('a hermes space needs an npm tree, with expo and react-native: jac.toml declares none ([npm."<directory>"])');
         process.exit(1);
     }
     const manifest = path.join(job.tree, "package.json");
@@ -39,8 +39,8 @@ export function prepare(jobPath) {
     const pkg = { main: "index.js", ...JSON.parse(readFileSync(manifest, "utf8")) };
     writeFileSync(path.join(job.work, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
     const linked = path.join(job.work, "node_modules");
-    rmSync(linked, { recursive: true, force: true });
-    symlinkSync(installed, linked, "dir");
+    if (lstatSync(linked, { throwIfNoEntry: false })?.isSymbolicLink()) unlinkSync(linked);
+    symlinkSync(installed, linked, process.platform === "win32" ? "junction" : "dir");
     // The app as its phone shows it: its name, its version and, for Android, the
     // identifier it is installed under (jac.toml's [apps.<app>]).
     const android = job.android || {};

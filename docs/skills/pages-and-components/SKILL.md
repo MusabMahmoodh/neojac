@@ -11,47 +11,34 @@ Use it to give an app a browser front end: a `browser` space, its `pages/`, comp
 
 - Load `writing-jac` first. The server the pages call is `building-an-app`: do that first if
   the project has no `graph spaces` yet.
+- For a new screen or a change to layout, appearance or interaction, use
+  `neojac skills designing-interfaces` before choosing components.
 - npm packages beyond the UI library: `using-npm-packages`.
 - A chat pane whose answers a language model streams: `language-models-and-agents`.
 
+The examples write bodies inline to be short, which a project's `check` reports (W3055): run
+`neojac fmt --fix .` before `check` (`writing-jac`, step 2).
+
 ## Before you start
 
-```sh
-neojac docs apps/pages          # routes, layout, entry, the HTML shell, @jac/runtime, signing in
-neojac docs component           # JSX, props, state, effects, refs, hooks
-neojac docs form                # forms, event handlers, onSubmit and preventDefault
-neojac docs apps/ui-bindings    # React (default), Preact, Solid, dom, none
-```
+Check the space's UI plugin and an existing page first. Use the [lookup list](#where-to-look-things-up)
+only for the parts you need.
 
 File routes need the `react` plugin, the standard `ui` plugin of a browser space, or `dom`. Under
 `preact` or `solid` a space has no `pages/` (E1279): render from the entry instead, as
 `neojac docs apps/ui-bindings` shows. A space's `ui` plugin is named in `jac.toml`:
 `[spaces.<space>.ui]` `plugin = "dom"`.
 
-`dom` needs no npm package and no bundler: skip step 2 below, and the build writes the page's
-document itself, with what `[spaces.<space>.document]` says (`title`, `lang`, `noscript`). Its
-pages run under `[spaces.<space>.headers]` `Content-Security-Policy` of `script-src 'self';
-style-src 'self'`. Write attributes by HTML's names (`class`, `for`, `onDblClick`): React's
-`className`, `htmlFor` and `onDoubleClick` are refused (E5273). `False` removes an attribute, so
-an enumerated one is a string (`spellcheck="false"`). Import style sheets from the entry
-(`import "./site.css";`). `neojac docs apps/ui-bindings` (section "dom") has the rest.
-
-Pages a library ships with it (a sign-in or settings page every app that uses the library gets)
-are a browser space of the library's own `archwire.jac`, served at the `base` its `jac.toml`
-gives it, with a `ui` plugin neojac ships. An app that loads the library serves them without
-naming them, and its program carries them: `neojac docs apps/archwire` (section "A package's
-browser spaces").
+`dom` needs no npm package and no bundler (skip step 2). Write attributes by HTML's names
+(`class`, `for`, `onDblClick`): React's `className`, `htmlFor` and `onDoubleClick` are refused
+(E5273). Import style sheets from the entry. The rest: `neojac docs apps/ui-bindings` ("dom").
+Pages a library ships with it: `writing-a-plugin`.
 
 ## Steps
 
 1. **Add the browser space and serve it** in `archwire.jac`. Place each of its modules by its
-   name in `graph layers`, a page or a component you add later too (E2201), and wire each server
-   function a page calls into that page: a wire between modules placed by name needs no edge
-   rule. Keep the shape every project is held to: a project of four boxes or fewer has no layer;
-   a layer holds two boxes or more, a level ten at most, and each layer opens with a docstring
-   that says what it owns; a project of 5 to 16 boxes has layers at the top only. A pattern such
-   as `pages.*` is one box, which only a layer may hold (E2374), so a small project names its
-   pages:
+   name in `graph layers`, a page or a component you add later too, and wire each server
+   function a page calls into that page (`starting-a-project`, Wire the modules):
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
@@ -73,8 +60,6 @@ graph import {
 ```
 
 Every function or walker a page calls is `:pub` or `:prot` in `svc.jac` (E1210 otherwise).
-Every module the steps below write opens with a docstring that says what it owns, in a first
-paragraph of 120 characters at most (E2377).
 
 2. **Add the page's packages and its bundler's two files.** Copy the `[npm."eco/web"]` tables into
    `jac.toml`, and `vite.config.ts` and `index.html` into `eco/web/`, exactly from
@@ -192,15 +177,13 @@ def:pub layout -> JsxLayout {
 }
 ```
 
-6. **Check the space, build and run:**
+6. **Check the space and run the app.** In neojac code, start it on the App card.
+   From a terminal use
 
 ```sh
 neojac check --space site                    # prints nothing when right
 JAC_WEB_LISTEN=127.0.0.1:8302 neojac run web
 ```
-
-Avoid relying on an incremental rebuild to find a page file you just added, for now: a known
-defect leaves it out of the routes. After adding a page, remove the app's work (`rm -rf .jac/build/*/<app>`) and build.
 
 7. **Look at the result in a browser**, not with `curl`: the HTML shell is the same for every
    route, and the page renders in JavaScript. `neojac browse` drives one, which it fetches the
@@ -208,29 +191,37 @@ defect leaves it out of the routes. After adding a page, remove the app's work (
 
 ```sh
 neojac browse open 127.0.0.1:8302/
-neojac browse snapshot              # the page as an outline, each control with a ref
-neojac browse click @e3             # act on a ref, or on a CSS selector
+neojac browse wait --text "hello jac"   # a page renders after its awaits: wait for it
+neojac browse snapshot -i               # what can be acted on, each with a ref
+neojac browse click @e3                 # a ref from the snapshot, or a CSS selector
 neojac browse fill 'input' apple
 neojac browse press Enter
-neojac browse get html main         # the DOM itself
-neojac browse errors                # what a component raised
+neojac browse get html main             # the DOM itself
+neojac browse errors                    # what a component raised
+neojac browse set viewport 390 844      # a phone-sized window
 neojac browse close
 ```
+
+`wait --text` matches the text as the page shows it: a heading CSS upper-cases is `SHELVES`
+to it, not `Shelves`.
+
+Refs belong to the last snapshot: after a `reload` or an `open`, or a click that changes the
+page, take a new `snapshot` before using one (an old one is `no longer in the page`).
 
 Errors a component raises are printed to the browser's console (`neojac browse console` and
 `errors`), not to the server's output. `neojac docs browse` has every command.
 
 ## What a correct result looks like
 
-- `neojac check --space site` and `neojac build web` succeed; `dist/web-<platform>/` holds
-  the program and `pages/site/`.
-- The DOM at `/` is `<main class="app"><div><nav>...</nav><section><h1>hello jac</h1><button>count: 0 (doubled 0)</button>...`;
+- `neojac check --space site` prints nothing; `neojac build web` writes one program,
+  `dist/web-<platform>`, with the pages inside it.
+- `neojac browse get html main` at `/` prints `<div><nav>...</nav><section><h1>hello jac</h1><button>count: 0 (doubled 0)</button>...`;
   after one click the button reads `count: 5 (doubled 10)` and the title `count: 5`. After
   typing `apple` in the field and pressing Enter (or `add`), the list holds `apple`, the field
   is empty, and the page has not reloaded.
 - `/item/pear` shows `<p>item pear</p>` inside the layout.
 
-Close the browser session and stop the server before you finish.
+Close the browser session and stop any server you started unless the user wants a live preview.
 
 ## Mistakes to expect
 
@@ -245,8 +236,7 @@ Close the browser session and stop the server before you finish.
 | E1215 | `has` inside an `if` or loop | Move it to the top of the body |
 | E1216 | A plain statement (`print(...)`) in a component's body | Move it into an effect |
 | E1225 | An effect reads state its list leaves out | Add it: `can with [count, other] entry` |
-| E2201 | A page or a component `graph layers` places nowhere | Name it there, as step 1 does |
-| E2377 | A module whose file does not open with a docstring | Open it with what the module owns |
+| E2201, E2346 | A page or component placed nowhere, or a name not wired | `starting-a-project`, Wire the modules |
 | E1227 | A file under `pages/` with no `page` function | Add `def:pub page -> JsxPage`, or move the file out of `pages/` |
 | E1228 | A `page` parameter that is not `name: str` or `*rest: str` | Take `str` and convert inside |
 | E1219 | A package another `ui` plugin owns (`solid-js` under React) | Use the packages of the space's own `ui` plugin |
