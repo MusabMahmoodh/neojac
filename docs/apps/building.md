@@ -499,7 +499,7 @@ that overrides it where the artifact runs, so one artifact deploys to staging an
 | Where the app keeps its data | `.jac/data/<app>` in the project, as an absolute path | `JAC_<APP>_DATA` |
 | Where each space it reaches and does not run is | `[apps.<app>.remote]` | `JAC_REMOTE_<SPACE>` |
 | Where a cpython or node space's code is, for one the program runs in its process | `spaces/<space>/` beside the program | `JAC_<SPACE>_CODE` |
-| The model `by llm()` asks | `[llm] model` | `JAC_LLM_MODEL` ([By and sem](../language/by-and-sem.md)) |
+| The model `by llm()` asks | `[llm.<plugin>] model` | `JAC_LLM_MODEL` ([The model plugins](../language/llm.md#the-model-plugins)) |
 | Which arrangement the program is, of those its artifact holds | The first of `[apps.<app>] profiles`, until its user chooses | `JAC_<APP>_ARRANGEMENT` |
 
 `<APP>` and `<SPACE>` are the names uppercased, each character that is not a letter or a digit made
@@ -507,8 +507,8 @@ that overrides it where the artifact runs, so one artifact deploys to staging an
 
 Other variables are read where the program runs and never baked: `JAC_DEPLOY_KEY` and
 `JAC_REMOTE_TOKEN` ([Crossings](crossings.md)), `JAC_FRESH` ([An app's data](data.md)),
-`JAC_TICKS_OFF` ([Serving a space](server.md)), and `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL`
-([By and sem](../language/by-and-sem.md)).
+`JAC_TICKS_OFF` ([Serving a space](server.md)), and `ANTHROPIC_API_KEY` and `JAC_LLM_ADDRESS`
+([The model plugins](../language/llm.md#the-model-plugins)).
 
 The plan also holds what never changes between deployments: the spaces the program is, the pages
 it serves and the endpoints they may reach through it, its window, and the spaces it runs in its

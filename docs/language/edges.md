@@ -1,6 +1,6 @@
 ---
-description: Edge archetypes: declaring an edge type with its endpoints and fields, the default edge, reaching an edge's ends, and edge abilities.
-keywords: edge, GenericEdge, endpoints, edge ability
+description: Edge archetypes: declaring an edge type with its endpoints and fields, reading its fields and its ends, edges in both directions, deleting one, and the default edge.
+keywords: edge, GenericEdge, endpoints, edge ability, source, edge target, incoming edge
 ---
 # Edges
 
@@ -12,24 +12,86 @@ naming a type are of the built-in type `GenericEdge`.
 Edges are made by the connect operators ([Connecting nodes](connecting.md)) and
 read with edge references ([Edge references](edge-references.md)).
 
-## Syntax
+## Declaring an edge
 
-An edge is an `archetype` whose keyword is `edge`, with its endpoints after the
-name:
+`edge Name: A --> B { ... }` declares an edge type that leads from a node of
+type `A` to one of type `B`. Each is a node type or a union of node types
+(`City | Town`).
 
-```ebnf
-archetype ::= decorators "async"? ("union" | "struct" | "class" | "walker" | "edge" | "obj" | "node") access_tag NAME ("as" NAME)? ("[" type_params "]")? ("(" inherit_list ")")? (":" pipe "-->" pipe)? where_clause? ("{" archetype_member* "}" | ";")
-```
-
-In `edge Name: A --> B { ... }`:
-
-- `A` is the type of node the edge leads from and `B` the type it leads to.
-  Each is a node type or a union of node types (`City | Town`).
-- The endpoints are required. An edge type without them is E2086. An edge
-  type that extends another states its endpoints again:
-  `edge Highway(Road): City --> City {}`.
+- The endpoints are required (E2086). An edge type that extends another states
+  its endpoints again: `edge Highway(Road): City --> City {}`.
 - The body holds `has` fields, `def` methods and `can` abilities, as a node's
   does.
+
+```jac
+node Author {
+    has name: str;
+}
+
+node Book {
+    has title: str;
+}
+
+edge Wrote: Author --> Book {
+    has year: int = 0;
+}
+
+with entry {
+    ann = Author(name="Ann");
+    bo = Author(name="Bo");
+    first = ann +>:Wrote(year=1999):+> Book(title="First");
+    ann +>:Wrote(year=2004):+> Book(title="Second");
+    bo +>:Wrote(year=2001):+> first;
+    print([b.title for b in [ann ->:Wrote:->]]);
+    print([a.name for a in [first <-:Wrote:<-]]);
+    print([e.year for e in [edge first <-:Wrote:<-]]);
+    e = [edge ann ->:Wrote:-> first][0];
+    print([e <--][0].name, "wrote", [e -->][0].title, "in", e.year);
+    e.year = 1998;
+    print([edge ann ->:Wrote:->][0]);
+    del e;
+    print(len([ann ->:Wrote:->]), len([first <-:Wrote:<-]));
+}
+```
+
+```output
+['First', 'Second']
+['Ann', 'Bo']
+[1999, 2001]
+Ann wrote First in 1999
+Wrote(year=1998)
+1 1
+```
+
+## Fields on edges
+
+An edge's fields are set when it is made, in the connect operator:
+`a +>:Wrote(year=2004):+> b` or `a +>:Wrote:year=2004:+> b`. They are read and
+written through the edge object, which an edges-only reference returns:
+`[edge a ->:Wrote:->]` the edges out of `a`, `[edge b <-:Wrote:<-]` the edges
+into `b`, and `[edge a ->:Wrote:-> b]` those from `a` to `b`
+([Edge references](edge-references.md)).
+
+An edge is an object like any other: it prints as its type and fields, has
+methods, has an id (`jid(e)`, see [Nodes](nodes.md)), and compares by identity.
+`del e;` removes it, and `a del ->:Wrote:-> b` removes the `Wrote` edges from
+`a` to `b` ([Connecting nodes](connecting.md#deleting-a-node-or-an-edge)).
+
+## An edge's ends
+
+An edge has no `source` or `target` field (E1030). An edge reference whose
+source is the edge gives its ends:
+
+| Reference | Value |
+|---|---|
+| `[e <--][0]` | The source |
+| `[e -->][0]` | The destination |
+| `[e <-->]` | A list holding the destination, then the source |
+
+Each end has the type of the corresponding endpoint, or `Node` when that
+endpoint is a union. An edge has its ends while it is connected: one made and
+not yet connected, or disconnected since, has none, and each of these lists is
+empty.
 
 ## What the endpoints do
 
@@ -43,164 +105,23 @@ When an endpoint is a union, the reference in that direction is a `list[Node]`.
 
 An edge connects only nodes of the types its endpoints name, the way it points:
 `book +>:Wrote:+> ann` is E1136, for each side. A node whose class is known
-only as the program runs (one typed as a base node type, or as a union) is
-checked when it is connected, where the endpoint is one class, and one of
-another class raises `TypeError: expected Author, found Shelf`.
-
-```jac
-node Author {
-    has name: str;
-}
-
-node Book {
-    has title: str;
-}
-
-edge Wrote: Author --> Book {
-    has year: int = 0;
-
-    def recent -> bool {
-        return self.year >= 2000;
-    }
-}
-
-with entry {
-    ann = Author(name="Ann");
-    ann +>:Wrote(year=1999):+> Book(title="First");
-    ann +>:Wrote(year=2004):+> Book(title="Second");
-    print([b.title for b in [ann ->:Wrote:->]]);
-    edges = [edge ann ->:Wrote:->];
-    print(edges[0], [e.year for e in edges], [e.recent() for e in edges]);
-    second = [ann ->:Wrote:->][1];
-    print([a.name for a in [second <-:Wrote:<-]]);
-}
-```
-
-```output
-['First', 'Second']
-Wrote(year=1999) [1999, 2004] [False, True]
-['Ann']
-```
-
-## Fields on edges
-
-An edge's fields are set when it is made, in the connect operator:
-`a +>:Wrote(year=2004):+> b` or `a +>:Wrote:year=2004:+> b`. They are read and
-written through the edge object, which an edges-only reference
-(`[edge a ->:Wrote:->]`) returns.
-
-An edge is an object like any other: it prints as its type and fields, has
-methods, has an id (`jid(e)`, see [Nodes](nodes.md)), and compares by identity.
+only as the program runs (typed as a base node type or a union) is checked as
+it connects, and one of the wrong class raises `TypeError`
+([E1136](../reference/diagnostics/e11-1.md#e1136)).
 
 ## The default edge
 
-`a ++> b` makes an edge of type `GenericEdge`. It is declared by the runtime as
-`edge GenericEdge: Node --> Node {}`: it joins any two nodes and has no fields.
-
-- `[a -->]` follows edges of every type, `GenericEdge` included.
-- `[a ->:GenericEdge:->]` follows only default edges.
-- An edge type you declare is not a subtype of `GenericEdge`.
-
-## An edge's ends
-
-An edge reference whose source is an edge gives the edge's own ends:
-
-| Reference | Value |
-|---|---|
-| `[e -->]` | A list holding the destination |
-| `[e <--]` | A list holding the source |
-| `[e <-->]` | A list holding the destination, then the source |
-
-Each end has the type of the corresponding endpoint, or `Node` when that
-endpoint is a union. An edge has its ends while it is connected: one made and
-not yet connected, or disconnected since, has none, and each of these lists is
-empty.
-
-```jac
-node Stop {
-    has name: str;
-}
-
-edge Line: Stop --> Stop {
-    has minutes: int = 0;
-}
-
-with entry {
-    a = Stop(name="Ash");
-    a +>:Line(minutes=4):+> Stop(name="Birch");
-    e = [edge a ->:Line:->][0];
-    print([e <--][0].name, "to", [e -->][0].name, "in", e.minutes);
-    e.minutes += 1;
-    print([edge a ->:Line:->][0].minutes);
-    spare = Line(minutes=9);
-    print(len([spare -->]), len([spare <-->]));
-}
-```
-
-```output
-Ash to Birch in 4
-5
-0 0
-```
+`a ++> b` makes an edge of the built-in type `GenericEdge`, which joins any two
+nodes and has no fields. `[a -->]` follows edges of every type;
+`[a ->:GenericEdge:->]` only default edges. An edge type you declare is not a
+subtype of `GenericEdge`.
 
 ## Edge abilities
 
-A walker can visit an edge as well as a node (`visit [edge -->]`, see
-[visit](visit.md)). When it does, abilities fire exactly as at a node:
-
-- The walker's abilities whose trigger is the edge's type run: `can cross with
-  Line entry`. In them `here` is the edge.
-- The edge's own abilities whose trigger is the walker's type run: inside them
-  `self` (and `here`) is the edge and `visitor` is the walker.
-
-A walker that visits only nodes never triggers an edge's abilities. A walker at
-an edge does not move on by itself: `visit [-->]` at an edge queues the edge's
-destination.
-
-```jac
-node City {
-    has name: str;
-}
-
-edge Road: City --> City {
-    has km: int = 0;
-
-    can toll with Trip entry {
-        visitor.paid += self.km;
-    }
-}
-
-walker Trip {
-    has paid: int = 0;
-
-    can at_city with City entry {
-        print("at", here.name);
-        visit [edge ->:Road:->];
-    }
-
-    can on_road with Road entry {
-        print("  on a road of", here.km, "km");
-        visit [-->];
-    }
-}
-
-with entry {
-    p = City(name="Pella");
-    q = p +>:Road(km=5):+> City(name="Quincy");
-    q +>:Road(km=7):+> City(name="Rolla");
-    t = p spawn Trip();
-    print("paid", t.paid);
-}
-```
-
-```output
-at Pella
-  on a road of 5 km
-at Quincy
-  on a road of 7 km
-at Rolla
-paid 12
-```
+A walker can visit an edge as well as a node (`visit [edge -->]`). There the
+walker's abilities for the edge's type run with `here` the edge, and the edge's
+own abilities for the walker's type run with `visitor` the walker
+([Visiting edges](visit.md#visiting-edges), [Abilities](abilities.md)).
 
 ## What is rejected
 

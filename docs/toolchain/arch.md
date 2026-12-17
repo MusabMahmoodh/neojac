@@ -201,6 +201,27 @@ So before it draws, it has held the whole project to the wiring's rules:
 - an edge rule, or a part of one, that nothing uses (E2205, E2206, E2207), an import in a module's
   text included.
 
+What it reads, and what every command reads with it:
+
+- **Every file under the archwire in a language whose imports are wires is a module**: `.jac`,
+  `.py`, the JavaScript and TypeScript extensions, and the files of a crate or a C module whose
+  table `jac.toml` holds. What is
+  [not the project's source](projects.md#what-is-not-the-projects-source) is left out. A Jac
+  module the program does not load is read for the imports it writes and the names it uses; a
+  file in another language is read by its own engine
+  ([Declared wires](../language/modules-wiring.md#declared-wires---)).
+- **A module no program loads is read, not compiled.** Its imports and the names it spells are
+  held to the wires. Its types, and a wired name its provider does not declare (E1145 between two
+  Jac modules), are reported by a command on a program that loads it.
+- **The judgment is made once.** It is of the project, not of a program, so it is recorded, and
+  stands until something of the wiring changes: an import, a wired name, a file added or removed,
+  `archwire.jac` itself. A change to a function's body judges nothing again
+  ([The archwire's record](store.md#the-archwires-record)).
+- **A dependency's archwire is its own project's.** A [library](packages.md#jac-packages) and a
+  [plugin](../apps/plugins.md) are projects with an `archwire.jac` of their own, judged whole by
+  the commands run on them. A program that loads their modules holds those modules to it and does
+  not judge the rest again. The runtime's and the standard library's are neojac's.
+
 **A project whose wiring has errors is refused.** `neojac arch` prints them, draws and writes
 nothing and exits with 1: a picture it gives is of a project that checks. `--diagnostics json`
 prints them as records. [`neojac code`](code.md) opens such a project, with each error drawn where

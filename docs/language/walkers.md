@@ -1,7 +1,6 @@
 ---
 description: Walker archetypes: their fields as the walk's state, the spawn expression in both operand orders, what spawn returns, where a walker can start, spawning one again, and walker inheritance.
-keywords: walker
-keywords#spawn: spawn
+keywords: walker, spawn
 grammar: spawn_expr
 ---
 # Walkers

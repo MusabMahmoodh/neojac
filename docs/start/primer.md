@@ -571,7 +571,7 @@ with entry {
 
 With `ANTHROPIC_API_KEY` set, it prints `Contact(name='Ann Lee', email='ann@example.com')`;
 without it the call raises `ByError`. A docstring is for the code's reader, and the model never
-sees it. More: `neojac docs by-and-sem`, and `neojac skills language-models-and-agents` for an
+sees it. More: `neojac docs by-and-sem`, `neojac docs llm`, and `neojac skills language-models-and-agents` for an
 agent with tools and a chat that streams.
 
 ## Tests

@@ -256,7 +256,10 @@ reference returns.
 
 - The result is a new list with the kept items in their original order. With
   a type it is a `list[T]`; without one it has the type of `xs`.
-- Each condition is a comparison whose left side is a field name of the item.
+- Each condition is one comparison whose left side is a field name of the item,
+  and the commas between conditions mean "and". A filter has no "or": keep the
+  items that meet either of two with a comprehension,
+  `[x for x in xs if x.f > 1 or x.g != ""]`.
   The right side is an ordinary expression, evaluated in the scope around the
   filter. Any comparison operator may be used: `==`, `!=`, `<`, `>`, `<=`,
   `>=`, `in`, `not in`, `is`, `is not`.

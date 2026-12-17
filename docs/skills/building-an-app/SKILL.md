@@ -14,7 +14,7 @@ Load `writing-jac` first. Pages on top of the server: then `pages-and-components
 model, an agent or a chat that streams: `language-models-and-agents`. A project of one program,
 with its tests and settings: `starting-a-project`. An app that keeps more than one kind of thing,
 joined to each other (orders and their items, people and their teams): read `modelling-with-graphs`
-before you write the server's module.
+before you declare its nodes, whether the app serves or is a command-line program.
 
 ## Before you start
 
@@ -103,15 +103,18 @@ walker:prot MyNotes {
    - **An edge type per relationship**, with its endpoints and any fields in its braces
      (`{ has since: int = 0; }`), connected with `a +>:Tagged:+> b`. `[a ->:Tagged:->]` reads
      it, `[b <-:Tagged:<-]` reads it backward, and `[edge a ->:Tagged:->]` gives the edges
-     with their fields. Owning is a relationship too: an order's items hang off it by
-     `order +>:Holds:+> item`. Only a top node hangs off `root` with a plain `++>`.
+     with their fields. Owning is a relationship too: a project's tasks hang off it by
+     `project +>:Holds:+> task`. Only a top node hangs off `root` with a plain `++>`.
    - **A link between two of the app's own nodes is an edge, not an id**, also from a record
-     kept in a list on a node: such a record is a node itself, with an edge to what it points
-     at. An id is for what leaves the graph, such as a page asking for one node or another
+     kept in a list on a node. A record whose only job is to join two nodes, with data of its
+     own (a line of an order, a day in a plan), is an edge with fields:
+     `edge Line: Order --> Product { has qty: int; }`, read with `[edge order ->:Line:->]`. Two
+     such edges may join the same pair. A record is a node only when something else points at
+     it. An id is for what leaves the graph, such as a page asking for one node or another
      process; `jobj(id)` (from `stdjac`) finds the node again.
    - **Nodes picked by their fields are a filter, not a loop or a comprehension with an `if`**.
      It gives every match, takes several conditions, and works after a typed edge:
-     `[here --> [?:Tag, name == self.tag]]`, `[order ->:Holds:-> [?:Item, sent == True, qty > 1]]`.
+     `[here --> [?:Tag, name == self.tag]]`, `[project ->:Holds:-> [?:Task, done == False, hours > 1]]`.
 
 3. **Check, then run it.** `neojac check api` prints nothing when the app is right.
    `neojac run api` builds what changed and starts it. Pick a free port:

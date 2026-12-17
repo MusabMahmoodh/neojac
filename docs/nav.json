@@ -197,6 +197,14 @@
             {
               "title": "By and sem",
               "page": "language/by-and-sem.md"
+            },
+            {
+              "title": "Asking a model: llm",
+              "page": "language/llm.md"
+            },
+            {
+              "title": "Answerers of your own",
+              "page": "language/by-answerers.md"
             }
           ]
         },

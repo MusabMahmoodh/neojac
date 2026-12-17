@@ -274,8 +274,8 @@ is the language's, with a standard plugin behind it:
 - **`by llm()`** is the language's, not `byllm`'s or `mtllm`'s: `llm` is built in, so a program
   imports nothing for it and writes `def f(text: str) -> Ticket by llm();`. Which model answers is
   not said in source: it is the project's `llm` plugin and its settings (`[llm.anthropic] model`,
-  `JAC_LLM_MODEL` where the program runs, the key from `ANTHROPIC_API_KEY`). Only a module-level
-  function may be `by`, its return type is required and must have a JSON schema, and the reply is
+  `JAC_LLM_MODEL` where the program runs, the key from `ANTHROPIC_API_KEY`). A function or a method
+  may be `by`, its return type is required and must have a JSON schema, and the reply is
   decoded and checked as that type. Any class conforming to the `By` interface, imported from
   `stdjac`, may answer a `by` function. See `neojac docs by`.
 - **byllm's `Model(model_name=...)` values are classes here.** A program that asks several
