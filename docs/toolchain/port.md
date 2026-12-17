@@ -243,12 +243,14 @@ naming it with different features refuse it). In a project, port groups a Cargo 
 library and binary crate roots, their modules and the active integration test targets.
 A refusal keeps the package together. [E4056](../reference/diagnostics/e40.md#e4056)
 names each affected file and its role in the package. Independent sources can still port.
-A crate that ports whole keeps, as its
-`[cargo."<directory>"]` table in `jac.toml`, only what its Jac still names: its `package`, the
-dependencies its Jac imports (`bstr`) and the dev-dependencies its test annex imports
-(`expect-test`), each as the crate's manifest gave it, with their pins in `jac.lock`, as the
-manifest of the Rust that Jac takes from; its library, its features and the dependencies the port lowered away
-(`pyo3`) go. Each `[extensions]` row built from it names the Jac instead, `jac = "src/py.jac"`,
+When a whole crate ports and its Jac code still imports Rust dependencies, the
+`[cargo."<directory>"]` table in `jac.toml` keeps the package name, version and edition.
+The library path names the translated module (for example, `src/lib.jac`), even when
+only its test annex imports a dependency. The table keeps the dependencies the module
+imports (`bstr`) and the dev-dependencies its tests import (`expect-test`), each as the
+crate's manifest gave it, with their pins in `jac.lock`. Features and dependencies the
+port lowered away (`pyo3`) go. If no dependencies remain, the Cargo table goes too.
+Each `[extensions]` row built from it names the Jac instead, `jac = "src/py.jac"`,
 the port of the file that holds its `#[pymodule]`, its features dropped
 ([Extension modules](packages.md#extension-modules)). The `Cargo.toml` and `Cargo.lock` neojac
 writes from the table are written again from what it keeps; a run that is refused or stopped
