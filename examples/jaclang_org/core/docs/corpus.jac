@@ -1,3 +1,5 @@
+"""A docs tree read into one bundle: each page's text for the reader, its description, its place in the nav, a fingerprint."""
+
 import hashlib;
 import os;
 import re;

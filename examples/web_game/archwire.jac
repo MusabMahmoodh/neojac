@@ -1,7 +1,5 @@
 graph layers {
-    layer service { svc; }
-    layer rules { play; }
-    layer pages { pages.*; }
+    svc | play | pages.index;
 }
 
 graph spaces {
@@ -12,9 +10,6 @@ graph spaces {
 }
 
 graph import {
-    edge Calls: service --> pages;
-    edge Uses: rules --> pages;
-
     svc ++> pages.index { Row, board, submit }
     play ++> pages.index { World, fresh }
 }

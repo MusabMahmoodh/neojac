@@ -1,3 +1,5 @@
+"""Empty-state parts: a centred block with a header, an icon or other media, a title, a description and content."""
+
 import from "class-variance-authority" { cva }
 
 glob _emptyMediaVariants: any = cva(

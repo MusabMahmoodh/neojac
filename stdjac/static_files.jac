@@ -1,9 +1,12 @@
+"""A space's pages and files answered by path, from a directory or carried in the program, and written out to one."""
+
 import os;
 import urllib.parse;
 import from transport.contract { Response }
 
 import from neojac {
     def __app_page(name: str) -> bytes | None;
+    def __app_page_names -> list[str];
 }
 
 glob CONTENT_TYPES: dict[str, str] = {
@@ -34,6 +37,7 @@ def:pub static_file(
 def carried_file(
     space: str, path: str, headers: dict[str, str] = {}, routes: list[str] = []
 ) -> Response;
+def:pub write_pages(space: str, into: str) -> list[str];
 def page_answer(
     rel: str,
     found: bytes | None,

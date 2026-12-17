@@ -1,3 +1,5 @@
+"""The tech demo's last section: a card for each of this workspace's six apps, and the commands that run it locally."""
+
 import from "@jac/runtime" { Link }
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" {

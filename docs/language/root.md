@@ -128,6 +128,8 @@ root for an anonymous caller.
 
 <!-- example: not checked: a module of an app's served space, which needs the project's archwire.jac -->
 ```jac
+"""Notes a caller adds under its own root, and the notes under the shared root."""
+
 node Note {
     has text: str;
 }

@@ -368,6 +368,15 @@ with entry {
 
 A chunk that raises in such a loop ends it there.
 
+Which of the two a loop is, is decided from everything its body can reach:
+the functions it calls, and the overrides and the dunders (`__hash__`,
+`__eq__`, `__del__` and the rest) of every class its values may be. Where one
+of those is in a module the loop's module does not import, the loop's module
+cannot see it, so the program decides as it is linked, and the loop reads that
+decision as it starts. The loop means the same either way, in a plain build
+and in a `--release` one. What such a class's method may not do in a loop's
+body is reported at that method (E1332).
+
 ## What is rejected
 
 `E1313` is a form a parallel loop cannot take:

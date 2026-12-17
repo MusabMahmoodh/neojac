@@ -1,3 +1,5 @@
+"""Run to write the site's brand.css from the brand tokens, light and dark, and the logo's SVG file beside it."""
+
 import from pathlib { Path }
 
 def css(p: Colors) -> str;

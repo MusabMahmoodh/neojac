@@ -1,3 +1,5 @@
+"""The home page's close: the install and MCP commands to copy, and links to the tech demo, the docs and Wait, Wuuut?!."""
+
 import from "@jac/runtime" { Link }
 
 glob _INSTALL: str = "curl -fsSL https://jaclang.org/install.sh | bash",

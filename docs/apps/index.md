@@ -61,18 +61,12 @@ vite = "^7.1.0"
 `[npm."eco/web"]` is the tree's `package.json`, which neojac writes into `eco/web` from it
 ([Packages](../toolchain/packages.md)).
 
-`archwire.jac` puts the server's module and the pages in a [layer](../language/modules-layers.md)
-each, and declares a space on the server, a space in the browser, one app that runs the first and
-serves the second, and the wire that gives the page `greet`, with the edge rule that admits it
-from one layer into the other:
+`archwire.jac` declares a space on the server, a space in the browser, one app that runs the first
+and serves the second, and the wire that gives the page `greet`. It has no `graph layers` block:
+each of the project's two modules is a [box](../language/modules-layers.md) of its own.
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
-graph layers {
-    layer service { svc; }
-    layer pages { pages.*; }
-}
-
 graph spaces {
     space api: native { svc; }
     space site: browser { pages.*; }
@@ -81,15 +75,16 @@ graph spaces {
 }
 
 graph import {
-    edge Calls: service --> pages;
-
     svc ++> pages.index { greet }
 }
 ```
 
-`svc.jac` is the server's code. `:pub` lets anyone call `greet` from outside its space:
+`svc.jac` is the server's code. `:pub` lets anyone call `greet` from outside its space. Like every
+module of a project, it opens with a docstring that says what it is for:
 
 ```jac
+"""The server's one function: a greeting for a name."""
+
 def:pub greet(name: str) -> str {
     return "hello " + name;
 }
@@ -101,6 +96,8 @@ server, so it is awaited:
 
 <!-- example: not checked: a page is a module of a browser space, with JSX and a crossing -->
 ```jac
+"""The home page: the greeting the server gives."""
+
 def:pub page -> JsxPage {
     has text: str = "...";
 

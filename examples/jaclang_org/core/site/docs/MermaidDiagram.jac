@@ -1,3 +1,5 @@
+"""A Mermaid diagram rendered to SVG in the site's dark theme, or shown as its source when it fails to render."""
+
 import from "@jac/runtime" { unsafe_html }
 import from "mermaid" { default as mermaid }
 import type from "mermaid" { Mermaid }

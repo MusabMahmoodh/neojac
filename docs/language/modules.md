@@ -48,7 +48,7 @@ block; a bare statement at the top level is an error (E0005).
 | `obj`, `class`, `struct`, `node`, `edge`, `walker`, `enum`, `impl`, `sem` | Archetypes and their implementations | `neojac docs obj` |
 | `comptime` | Compile-time declarations | `neojac docs comptime` |
 | `asm template` | Asm statements an asm body takes by name | [Asm templates](impl.md#asm-templates) |
-| `graph layers` | The project's layers, in `archwire.jac` only | [Layers](modules-layers.md) |
+| `graph layers` | Where the project's modules are placed: by name, or in layers, in `archwire.jac` only | [Layers](modules-layers.md) |
 | `graph import` | Import wiring, in `archwire.jac` only | [Import wiring](modules-wiring.md) |
 | `graph spaces` | Spaces and apps, in `archwire.jac` only | `neojac docs space` |
 
@@ -100,12 +100,20 @@ modules.
 - **`include`** brings in every top-level name of the module: functions, archetypes, globals. It
   is the form for "all of it"; `import from util { * }` is not (E1145). `include from` names what
   it takes ([below](#include-and-a-re-export)).
+- **A package's module is a member of the package only where it is imported.** `pkg.part` is
+  read in a module whose own imports import `pkg.part` (`import pkg.part;`, or any other import of
+  it), or where the package's own `__init__.jac` imports or declares `part`. `import pkg;` alone
+  gives no `pkg.part` (E1145), whatever the program's other modules import, so what a module
+  means is decided by what it says.
 - **A module is loaded once**, however many modules import it and under however many names.
 - **An imported global is the same variable**, not a copy: an assignment to `util.counter`
   anywhere is seen by every module that imported `counter`.
 - **Modules may import each other.** A cycle of imports is allowed. A class may derive from a
   class of a module that imports its own module, and every class of both modules is set up before
-  either module's `with entry` code runs.
+  either module's `with entry` code runs. In a project, the wires may not go round a cycle of the
+  boxes of one level, modules placed by name among them (E2204); the modules one pattern of a
+  layer holds may still take from each other
+  ([Layers](modules-layers.md)).
 - **Imports are written at the top level**, anywhere among the declarations: an import after a
   class is as good as one at the top of the file. An import in a function's body is its own, and
   starts its module where it runs ([below](#an-import-in-a-code-body)).
@@ -130,7 +138,7 @@ True
 main.jac
 ```
 
-A project of several modules. `main.jac`:
+A program of several modules. `main.jac`:
 
 <!-- example: not checked: needs the files util.jac and pkg/part.jac beside it -->
 ```jac
@@ -201,8 +209,8 @@ A module keeps its file's name though the stem is no identifier (`sqlite-error.j
 JavaScript package names its files), and is imported by its path, quoted, from the importing
 file's directory and without the extension: `import from "./sqlite-error" { SqliteError }`. The
 quoted path stands wherever a module's path does: in an import in a code body, in `include from`,
-and in a wire and a layer's item, from the archwire's directory
-(`"lib/sqlite-error" ++> main { SqliteError }`, `layer errors { "lib/sqlite-error"; }`). A
+and in a wire and in `graph layers`, from the archwire's directory
+(`"lib/sqlite-error" ++> main { SqliteError }`, `"lib/sqlite-error";`). A
 stem that holds a dot is no identifier either: `types.gen.jac` is imported as
 `import from "./types.gen" { Row }`, since `.types.gen` would name `gen` in a package `types`, and
 its wire names it so too: `"gen/types.gen" ++> main { Row }`. Its variant files keep their tags
@@ -255,6 +263,10 @@ module's too);
 `include from util { twice, counter as count }` takes those named, under the names given. A
 relative path takes no items for all of it: `include from .util`, with no `;`.
 
+- **It takes what the module itself says.** `include pkg;` takes what the package's
+  `__init__.jac` declares and imports, and never a module of the package that some other module's
+  `import pkg.part;` made a member of it there ([above](#importing)): what an including
+  module has is the same whatever else the program imports.
 - **What it takes is the same thing**, not a copy: `count` above is `util`'s global, and an
   assignment to it either way is seen through both.
 - **It is a re-export.** A module made of other modules' parts gives them on in one place, as
@@ -542,6 +554,11 @@ uses it, and one the program never uses never starts: its code is not in the exe
   its globals, or making an instance of one of its classes (or of a class derived from one).
   Importing it at the top level does not; an import in a code body does, where it runs. Its code
   then runs once, before that use goes ahead.
+- **Reading an enum's member does not start its module**, whatever the member's value type:
+  `palette.Color.RED` is a constant of the enum's declaration. What reads the enum's tables does
+  start it, as a read of a global does: a member's `.name`, the `.value` of a member of an enum
+  with no value type, `Color["RED"]`, `Color(v)`, and a loop over `Color`
+  ([Enums](enums.md)).
 - **Order within a module:** globals are given their values in the order written, and `with entry`
   blocks run in the order written. Declare a global above the entry blocks that read it.
 - **A module imported for what its code does** is started by calling a function of it. The
@@ -661,7 +678,9 @@ These are names inside the module. `othermodule.__name__` is not a member (E1145
 ## Docstrings
 
 A docstring is a string literal written immediately before the declaration it documents; a string
-that opens the file is the module's `__doc__`. The rules are in [Docstrings](modules-docstrings.md)
+that opens the file is the module's `__doc__`. In a project, every module opens with one (E2377):
+it is the one docstring a module keeps, and it says what the module is for, in a first paragraph
+of 120 characters at most. The rules are in [Docstrings](modules-docstrings.md)
 (`neojac docs docstring`).
 
 ## Annexes

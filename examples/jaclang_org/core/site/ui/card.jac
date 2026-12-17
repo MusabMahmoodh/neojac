@@ -1,3 +1,5 @@
+"""Card parts: a rounded panel with a header, title, description, action, content and footer."""
+
 def:pub Card(**kwargs: any) -> JsxElement;
 
 def:pub CardHeader(**kwargs: any) -> JsxElement;

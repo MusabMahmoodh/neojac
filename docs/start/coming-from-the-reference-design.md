@@ -278,6 +278,10 @@ is the language's, with a standard plugin behind it:
   function may be `by`, its return type is required and must have a JSON schema, and the reply is
   decoded and checked as that type. Any class conforming to the `By` interface, imported from
   `stdjac`, may answer a `by` function. See `neojac docs by`.
+- **byllm's `Model(model_name=...)` values are classes here.** A program that asks several
+  models declares a class for each, deriving from `LLM` (`obj Router(LLM) {}`,
+  `def pick(...) -> str by Router();`), and `jac.toml` says which plugin and model answer each,
+  in `[llm.models.Router]`. A model chosen as the program runs is `by Router(model=picked)`.
 - **What byllm's `by llm(...)` does besides** has its form here. A tool may be a method of one of
   the function's parameters (`tools=[r.read_file]`), and a class, a method and a method's
   parameter take a `sem`. A function declared `-> Iterator[ByEvent]` is answered as the model
@@ -320,8 +324,9 @@ is the language's, with a standard plugin behind it:
 4. **Review the walkers.** Look for abilities that override a base's by name, `skip` that relied on
    the node's abilities still running, `report` relied on for printing, and graphs expected to
    persist between runs (see [Same code, another meaning](#same-code-another-meaning)).
-5. **Replace the reference design's plugins** with the built-in `llm` and an `archwire.jac`, then `neojac build` and
-   `neojac test`. `neojac test` runs a module's plain `with entry` blocks before its tests, and
+5. **Replace the reference design's plugins** with the built-in `llm` and an `archwire.jac`, open
+   each module of the project with a docstring that says what it owns (E2377), then
+   `neojac build` and `neojac test`. `neojac test` runs a module's plain `with entry` blocks before its tests, and
    not its `with entry:__main__`, so a module with tests keeps the program's main code in
    `with entry:__main__` ([Tests](../language/tests.md#a-programs-main-code-and-its-tests)).
 

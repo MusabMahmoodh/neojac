@@ -1,3 +1,5 @@
+"""A first-person 3D shooter drawn through raylib's shared library, with a flock of boids and a benchmark mode."""
+
 import from vendor.raylib {
     def InitWindow(width: i32, height: i32, title: str) -> None;
     def WindowShouldClose -> bool;

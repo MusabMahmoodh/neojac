@@ -41,25 +41,14 @@ class Counter:
 
 <!-- example: not checked: an archwire of a project with a .py module -->
 ```jac
-graph layers {
-    layer python { helper; }
-    layer program { main; }
-}
-
 graph import {
-    edge Helper: python --> program;
-
     helper ++> main { shout, Counter }
 }
 
 graph spaces {
-    space s: cpython {
-        entry main;
-    }
+    space s: cpython { entry main; }
 
-    app s {
-        run s;
-    }
+    app s { run s; }
 }
 ```
 
@@ -67,6 +56,8 @@ graph spaces {
 
 <!-- example: not checked: needs the project's helper.py and archwire.jac -->
 ```jac
+"""Where the program starts: it shouts a word and bumps a counter, both of helper.py."""
+
 with entry {
     print(shout("hi"));
     c = Counter(41);
@@ -92,9 +83,9 @@ HI!
   than one dot in its name (`helper.test.py`) is not one.
 - **The archwire wires its names in.** A project with an `archwire.jac` takes every import between
   its own modules from wires, so a `.py` module is used through a wire that lists the names it
-  gives (`helper ++> main { shout, Counter }`). It is in a
-  [layer](../language/modules-layers.md) as a `.jac` module is, and an edge rule admits the wire
-  from its layer into the consumer's. The wire syntax is in
+  gives (`helper ++> main { shout, Counter }`). `graph layers`
+  places it as a `.jac` module is, by its name or in a [layer](../language/modules-layers.md), and
+  an edge rule admits the wire where it goes into or out of a layer. The wire syntax is in
   [Import wiring](../language/modules-wiring.md) (`neojac docs graph import`); the spaces block in
   [The archwire's spaces](../apps/archwire.md) (`neojac docs graph spaces`).
 - **Its names are Python's.** What a wire binds from a `.py` module is the Python object of that
@@ -125,7 +116,7 @@ HI!
 | E5090 | A `.py` module wired into a native space's program: `neojac does not support Python modules yet` |
 | W1100 | `import helper;` in a native program that no `archwire.jac` governs (of no project, or of a project of fixtures): no Jac module, native module or Python package has the name |
 | E1144 | `import helper;` in a module under an `archwire.jac`: the import must be a wire |
-| E2099 | A wire between two layers that no rule admits |
+| E2099 | A wire into or out of a layer that no rule admits |
 | E1145 | A wire names something the `.py` module's top level does not bind |
 | E1575 | A `.py` file imports another file of the project, and no `-->` wire declares it |
 | E1147 | A `-->` wire declares an import the `.py` file does not write |

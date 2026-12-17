@@ -1,3 +1,5 @@
+"""The server: each player's best score, and the board of the best ten that the page reads."""
+
 import from stdjac { allroots }
 
 node Best {

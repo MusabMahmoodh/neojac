@@ -268,7 +268,8 @@ deleted b
 `del x` unbinds the name `x` (see [Variables](variables.md)), giving up its
 reference: the value is freed if nothing else holds it. `del` of a node also
 detaches the node's edges, as above. `del xs[i]` and `del d[k]` give up the
-container's reference to the item.
+container's reference to the item. A field is not deleted: `o.f = None` gives up the field's
+reference, where the field is typed `T | None`.
 
 ## nogc
 

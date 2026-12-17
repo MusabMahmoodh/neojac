@@ -1,6 +1,6 @@
 ---
 name: building-a-web-game
-description: Use when making a game that is played in a browser tab and draws on a canvas, with a server that keeps accounts, scores or saved state - a browser space with a frame loop, keys and sound, an object on window for tests, sign-in, a leaderboard, and a release build served on a host and port. For a raylib game in a window of its own, use building-a-game.
+description: Use when making a game that is played in a browser tab and draws on a canvas, with a server that keeps accounts, scores or saved state - a browser space with a frame loop, keys and sound, an object on window for tests, sign-in, a leaderboard, and a build served on a host and port. For a raylib game in a window of its own, use building-a-game.
 ---
 # Building a web game
 
@@ -260,7 +260,7 @@ impl board -> list[Row] {
 under `root.shared` that `submit` updates instead. A score the browser sends is the player's
 claim; a game where that matters checks it on the server (replays the seed and the inputs).
 
-### 9. A health route, a release build, a host and port
+### 9. A health route, a build, a host and port
 
 <!-- example: not checked: one module of a project -->
 ```jac
@@ -268,9 +268,10 @@ claim; a game where that matters checks it on the server (replays the seed and t
 def:pub healthz -> str;
 ```
 
-`start.sh` builds with `neojac build web_game --release` and runs the program with
+`start.sh` builds with `neojac build web_game` and runs the program with
 `JAC_WEB_GAME_LISTEN=${HOST}:${PORT}` and `JAC_WEB_GAME_DATA` (the variables follow the app's
-name). `neojac run web_game` is the loop while you work: it builds what changed and serves
+name). `RELEASE=1 ./start.sh` builds with `--release`: a faster program, but each build takes minutes,
+so leave it for the build you ship. `neojac run web_game` is the loop while you work: it builds what changed and serves
 `127.0.0.1:8000`.
 
 ## Check, then look

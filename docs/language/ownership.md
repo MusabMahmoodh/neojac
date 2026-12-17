@@ -330,8 +330,9 @@ a global, a parameter with no ownership annotation, `self`, or a local that took
 (`def kept(k: Seen) -> HashSet[u32] { return k.s; }`). A constructor, a function declared
 `-> own T`, and one whose `return`s give only what it made give a value an owner may take.
 
-`del o.f` ends a field's value where it is written: its drop runs at once where the field held the
-only reference, and reading the field before it is assigned again raises `AttributeError`.
+`o.f = None` ends a field's value where it is written: its drop runs at once where the field held
+the only reference. A declared field always exists, so one that can be empty says so in its type,
+`T | None`, and is given `None`; `del o.f` of a declared field is E0083.
 
 ```jac
 obj Guard {
@@ -343,27 +344,24 @@ obj Guard {
 }
 
 obj Gate {
-    has g: Guard;
+    has g: Guard | None = None;
 }
 
 with entry {
     k = Gate(g=Guard(name="first"));
-    del k.g;
-    print("after del");
-    try {
-        print(k.g.name);
-    } except AttributeError {
-        print("AttributeError");
-    }
-    k.g = Guard(name="second");
-    print(k.g.name);
+    k.g = None;
+    print("after None");
+    print(k.g);
+    second = Guard(name="second");
+    k.g = second;
+    print(second.name);
 }
 ```
 
 ```output
   release first
-after del
-AttributeError
+after None
+None
 second
   release second
 ```

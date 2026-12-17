@@ -1,3 +1,3 @@
 graph layers {
-    layer model { model; }
+    model;
 }

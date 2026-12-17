@@ -1,3 +1,5 @@
+"""ninjaclaw's model calls: whether a post asks about Jac, which doc answers it, and a tutorial written or repaired."""
+
 import time;
 import from stdjac { Effort, IterationAction, IterationContext }
 

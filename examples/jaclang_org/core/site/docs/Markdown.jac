@@ -1,3 +1,5 @@
+"""MkDocs-flavoured Markdown rendered: headings, code, tables, lists, admonitions, content tabs, icons and Mermaid blocks."""
+
 import from "@jac/runtime" { Link, unsafe_html }
 
 import from "@hugeicons/react" { HugeiconsIcon }

@@ -1,13 +1,47 @@
 # neojac
 
-**The one tool an AI agent needs to build almost anything.**
+**A studio for building software, in one download. Free forever.**
 
-neojac is a compiler for the [Jac](docs/start/index.md) programming language, with everything
-a project around a program needs, in one download. Give it to a coding agent and the agent has a
-language, every toolchain, every package ecosystem, the documentation and a way to check its own
-work, with nothing else to install.
+Neojac is a desktop app for building any kind of software with a coding agent: a game, a
+full-stack app, a native program, a desktop or phone app. Everything it needs is inside it: a
+compiler for the [Jac](docs/start/index.md) programming language, every toolchain, every package
+ecosystem, the documentation and a way for the agent to check its own work. Nothing else is
+installed, and it asks for no account.
 
-| In the one binary | What it is for |
+## Download
+
+The app for your system is among the files of the
+[latest release](https://github.com/jaseci-labs/neojac/releases/latest):
+
+| System | File | Then |
+|---|---|---|
+| Windows (x64) | `neojac-<version>-windows-x86_64-setup.exe` | Run it. It installs Neojac for you alone, and asks for no administrator |
+| macOS (Apple Silicon, macOS 14 or later) | `neojac-<version>-macos-aarch64.dmg` | Open it, and drag Neojac into Applications |
+| Linux (Debian, Ubuntu and what is made from them) | `neojac-<version>-linux-x86_64.deb` or `neojac-<version>-linux-aarch64.deb` | `sudo apt install ./neojac-<version>-linux-x86_64.deb` |
+
+Open Neojac and choose a folder: a project, or one that is to become one. It shows the project's
+architecture as a picture that follows the project while it is edited, the code behind each part,
+your sessions of work with coding agents, the project's history, the apps it builds, running where
+you can see them, and the documentation. [code](docs/toolchain/code.md) is its guide.
+
+The app is the command line too, `neojac`, the same file. [Install](docs/start/install.md) says
+what each download installs, where `neojac` is on each system, and how it is removed.
+
+### The command line alone
+
+For a server, CI or a coding agent of your own, on Linux (x86_64 or arm64) and macOS (Apple
+Silicon):
+
+```sh
+curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh | bash
+neojac version
+```
+
+On Windows the setup program installs it, and puts it on your `Path`.
+
+## What the one download holds
+
+| In it | What it is for |
 |---|---|
 | The compiler | One Jac project becomes a native server, a web page, a desktop app, a phone app and a command-line program: `neojac build` |
 | CPython, Node, Clang and Rust | Python, JavaScript, C, C++ and Rust code, compiled and run as their own tools do: `neojac python`, `neojac node`, `neojac cc`, `neojac cargo` |
@@ -18,22 +52,9 @@ work, with nothing else to install.
 | A browser it drives | Open the page it just built, read it, click through it: `neojac browse` |
 | The architecture, drawn and enforced | A project's layers and what each may import, as a picture and as a check: `neojac arch` |
 | Checks | Types, lint rules, tests and one layout for source: `neojac check`, `neojac test`, `neojac fmt` |
-| Hosting | An app sent to the hosting platform, built there from its source, and looked after: `neojac launch` |
+| Hosting | An app put online at a name of its own, built there from its source, and looked after: `neojac launch` |
 
-## Get the binary
-
-On Linux (x86_64 or arm64) and macOS (Apple Silicon):
-
-```sh
-curl -fsSL https://github.com/jaseci-labs/neojac/releases/latest/download/install.sh | bash
-neojac version
-```
-
-On Windows, download `neojac-<version>-windows-x86_64.zip` from a
-[release](https://github.com/jaseci-labs/neojac/releases) and unpack it: `bin\neojac.exe` finds
-its runtime beside it. [Install](docs/start/install.md) has the options, and how to uninstall.
-
-### Give it to your agent
+## Give it to your agent
 
 In the directory your agent works in:
 

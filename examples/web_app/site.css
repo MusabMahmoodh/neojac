@@ -1,0 +1,6 @@
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #f6f6f4; }
+.app { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+form { display: flex; gap: 0.5rem; margin: 1rem 0; }
+input { flex: 1; padding: 0.5rem; font: inherit; }
+button { padding: 0.5rem 1rem; font: inherit; }
+.error { color: #b3261e; }

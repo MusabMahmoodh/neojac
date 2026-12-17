@@ -1,3 +1,5 @@
+"""What a `by` call is: its call, tools, choices and streams, the JSON schema of a result, and the files shown to a model."""
+
 import from jaclang.comptime {
     Kind,
     apply,

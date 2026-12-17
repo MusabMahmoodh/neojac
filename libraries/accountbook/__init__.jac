@@ -1,3 +1,5 @@
+"""Accounts of a username and a password, their sessions, and signing in by GitHub, Google or a device, over a `Book`."""
+
 import base64;
 import hashlib;
 import hmac;

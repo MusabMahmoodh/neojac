@@ -1,3 +1,5 @@
+"""GitHub's API reached with retries and the token in GITHUB_TOKEN, and a repository's owner and name read from a URL."""
+
 glob API_ROOT: str = "https://api.github.com/repos/";
 
 def headers(agent: str, accept_json: bool = True) -> dict[str, str];

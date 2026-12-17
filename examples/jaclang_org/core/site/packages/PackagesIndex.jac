@@ -1,3 +1,5 @@
+"""The packages index: the PyPI, npm and native-library ecosystems, and a searchable list of the jac-index's packages."""
+
 import from "@jac/runtime" { Link }
 
 glob _ECOSYSTEMS: list[dict[str, str]] = [

@@ -97,6 +97,8 @@ the module gives it.
 
 <!-- example: not checked: needs a project with a C library built beside it -->
 ```jac
+"""Where the program starts: it adds to the running total of a C library and prints it."""
+
 import from vendor.tally {
     def tally_add(n: int) -> int;
 }

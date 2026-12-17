@@ -1,3 +1,5 @@
+"""The home page's one-language section: many stacks converging into Jac's platforms, and one import for every ecosystem."""
+
 import from "motion/react" { motion }
 
 glob ConvPath: any = motion.path,

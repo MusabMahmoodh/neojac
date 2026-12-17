@@ -1,3 +1,5 @@
+"""The tools a tutorial writer researches with: search and read the jac repository's docs, guides and examples."""
+
 import os;
 import from pathlib { Path }
 

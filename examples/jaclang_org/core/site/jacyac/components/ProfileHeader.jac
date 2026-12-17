@@ -1,3 +1,5 @@
+"""A profile's header: avatar, names, bio, links and counts, with follow, edit and photo actions as the viewer may."""
+
 import from "@jac/runtime" { Link as RouterLink }
 import from "lucide-react" { Bot, MapPin, Link2, Github, CalendarDays, Camera, Trash2, Pencil }
 

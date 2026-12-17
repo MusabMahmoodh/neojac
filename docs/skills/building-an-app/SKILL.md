@@ -36,26 +36,32 @@ From then on the project keeps the rules every project keeps. Never write `kind 
 get out of them either: that is for a compiler's test programs.
 
 Every project is held to the `"clean"` rules, and that is intended: `check`, `build`, `run` and
-`test` report every comment, every docstring and every body written inline (W3050, W3051, W3055),
-and `neojac fmt --fix` rewrites the code to them, moving bodies into `impl/<module>.impl.jac` and
-deleting comments and docstrings. The steps below write bodies inline to be short: run
-`neojac fmt --fix` before `check`, or lay the project out as `starting-a-project` does. Never
-write a comment or a docstring: why the code is as it is goes in the commit message, and what a
+`test` report every comment, every docstring but the one a module's file opens with, and every
+body written inline (W3050, W3051, W3055), and `neojac fmt --fix` rewrites the code to them,
+moving bodies into `impl/<module>.impl.jac` and deleting those comments and docstrings. The steps
+below write bodies inline to be short: run `neojac fmt --fix` before `check`, or lay the project
+out as `starting-a-project` does. What a module, a layer or an edge rule is for goes in its own
+docstring, a summary of 120 characters at most and, after a blank line, whatever more a reader
+must know (`neojac docs layer`): every module and every layer has one (E2377, E2376). Never write any other comment or docstring: why the code is as it is goes in the commit message, and what a
 reader must know in the project's README or docs. Where the project's `jac.toml` says
 `notes = true` under `[fmt]`, it goes in `notes/<module>.md` instead, under the declaration's
 heading, and `fmt --fix` moves what a comment or a docstring said there.
 
 ## Steps
 
-1. **Declare a layer, a space and an app** in `archwire.jac` at the root. A layer groups
-   modules for the edge rules between layers (step 5); a space holds modules on a host; an app
-   whose spaces have no `entry` serves them, and one with an `entry` serves when that code calls
-   `serve()` (`neojac docs hosts`).
+1. **Place the module, and declare a space and an app** in `archwire.jac` at the root.
+   `graph layers` places each module as a box: by its name (`notes;`), or in a layer, which
+   groups boxes; a space holds modules on a host; an app whose spaces have no `entry` serves
+   them, and one with an `entry` serves when that code calls `serve()` (`neojac docs hosts`).
+   Keep the shape every project is held to: a project of four boxes or fewer has no layer and
+   lists its modules at the top of `graph layers`; a layer holds two boxes or more, a level ten
+   at most, and each layer opens with a docstring that says what it owns; a project of 5 to 16
+   boxes has layers at the top only.
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
 graph layers {
-    layer service { notes; }
+    notes;
 }
 
 graph spaces {
@@ -67,11 +73,13 @@ graph spaces {
 
 Do not name an app, space or function after a keyword (`report`, `by`, `visit`...): E0013.
 
-2. **Write the space's module** (`notes.jac`). Every `:pub` or `:prot` function or walker
-   at its top level is an endpoint. `:pub` is anyone, `:prot` a signed-in caller, no tag only
-   the project's own programs.
+2. **Write the space's module** (`notes.jac`), opening with its docstring. Every `:pub` or
+   `:prot` function or walker at its top level is an endpoint. `:pub` is anyone, `:prot` a
+   signed-in caller, no tag only the project's own programs.
 
 ```jac
+"""The notes server: a greeting anyone may ask for, and each caller's notes, kept under their root."""
+
 node Note {
     has text: str;
 }
@@ -132,15 +140,16 @@ curl -X POST http://127.0.0.1:8301/__jac/spawn/api/notes/MyNotes -H "Authorizati
 
 5. **Add a program that calls the server** (a crossing). Give it a space with an `entry`, wire
    the server's names into it in `graph import`, and put the types both sides use in a module
-   no space holds (`model.jac`, here `obj Summary { has count: int; has newest: str; }`). Each
-   new module gets a layer, and each pair of layers a wire crosses gets one edge rule:
+   no space holds (`model.jac`, here `obj Summary { has count: int; has newest: str; }`, under
+   its docstring). Three modules are a project of three boxes, which has no layer: place each
+   new module by its name at the top. The wires between them say it all, so they need no edge
+   rule, and a rule between modules alone is E2375. Once it has five boxes or more it may group
+   them in layers, and a wire into or out of a layer then needs an edge rule (E2099 gives it).
 
 <!-- example: not checked: an archwire is one file of a project -->
 ```jac
 graph layers {
-    layer shared { model; }
-    layer service { notes; }
-    layer client { client; }
+    model | notes | client;
 }
 
 graph spaces {
@@ -152,9 +161,6 @@ graph spaces {
 }
 
 graph import {
-    edge Calls: service --> client;
-    edge Shared: shared --> service | client;
-
     notes ++> client { AddNote, greet, count_notes }
     model ++> notes | client { Summary }
 }
@@ -175,6 +181,8 @@ def count_notes -> Summary {
 
 <!-- example: not checked: its names come from another space through the archwire's wires -->
 ```jac
+"""The command line that calls the notes server: a greeting, a note added, and the notes' summary."""
+
 import from stdjac { RemoteError }
 
 with entry {
@@ -255,9 +263,11 @@ kill $API_PID
 | E1146 | A wired name the consuming module never uses | Drop it from the wire's payload, or use it |
 | E1182 `'Summary', which f()'s signature names, is not wired into 'client'` | The result's type is not known where it is called | Add the wire the message gives and annotate: `s: Summary = f()` |
 | E1144 | A module under the archwire writes `import` of a project module | Delete the import; add a `++>` wire |
-| E2213 | `archwire.jac` has no `graph layers` block | Add one; `layer all { *; }` holds every module |
-| E2201 | A module is in no layer | Name it in the layer it belongs to |
-| E2099 | A wire between two layers that no rule admits | Add `edge Name: source_layer --> target_layer;` |
+| E2201 | A module is placed nowhere, in an `archwire.jac` with a `graph layers` block | Name it in the layer it belongs to, or by its name at the top: `client;` |
+| E2099 | A wire into or out of a layer that no rule admits | Add the rule the message gives, `edge Name: source --> target;` |
+| E2375 | An edge rule between modules alone | Delete it: the wire says it |
+| E2377 | A module whose file does not open with a docstring | Open it with what the module owns, in a first paragraph of 120 characters at most |
+| E2381, E2379 | A layer in a project of four boxes or fewer | Place its modules by their names at the top of `graph layers` |
 | E1211 | `:pub` or `:prot` in a module no space holds | Move it into a space's module, or drop the tag |
 | E1210 | A browser, hermes or node space calls an untagged endpoint | Tag it `:pub` or `:prot` |
 | E0013 | An app, space or function named after a keyword | Rename it |
@@ -279,5 +289,6 @@ kill $API_PID
 - `neojac docs host`: native, node, cpython spaces in one app.
 - `neojac docs E1212` (any code): its message and fix.
 - `examples/web_app` (https://github.com/jaseci-labs/neojac/tree/main/examples/web_app; a
-  release does not carry it): these steps as one small app, a server and a page that signs in,
-  with a `/healthz` route and a script that serves it on a host and port, to copy as a start.
+  release does not carry it): these steps as one small app to copy as a start, with sign-in, a
+  form, a stream the page reads, routes of their own paths and statuses, tests, and an
+  `AGENTS.md` that says which file holds each.

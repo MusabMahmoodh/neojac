@@ -236,6 +236,8 @@ object, which stays in its process:
 
 <!-- example: not checked: needs a project of two spaces, the second exporting count, weigh, held and the classes -->
 ```jac
+"""The first space's entry: it calls what the second space exports."""
+
 import from atomics { Atomic }
 
 with entry {
@@ -246,7 +248,7 @@ with entry {
 ```
 
 ```text
-main.jac:6:16: error[E1308]: 's: Slot' is not sendable across a concurrency boundary
+main.jac:8:16: error[E1308]: 's: Slot' is not sendable across a concurrency boundary
 ```
 
 The first two calls send a tree of objects and a `Box[int]`, and are accepted.

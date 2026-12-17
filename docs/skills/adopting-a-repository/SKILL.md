@@ -69,7 +69,9 @@ neojac git status --short
 ```
 
 It writes `jac.toml`, `jac.lock` where a lock neojac's engines read was there, `archwire.jac`, and
-the lines of `.gitignore` for the manifests it now writes. Each manifest is the same bytes as
+the lines of `.gitignore` for the manifests it now writes. `archwire.jac` has no `graph layers`
+block, so each module is a box of its own at the top, and its `graph spaces` block where it
+declares any. Each manifest is the same bytes as
 before, so `neojac git diff` on one shows nothing, with two exceptions it tells you of: a
 `package.json` whose `pnpm.overrides` it rewrote as npm's (listed under `rewritten`), and one
 with a `workspace:` link, which npm is given as a range. If a step fails, every file is as it was.
@@ -83,6 +85,7 @@ with a `workspace:` link, which npm is given as a range. If a step fails, every 
 | E1145 at a wire, `module 'pkg' has no '_ext'` | The source imports a module no file of the project is, in a project with a `[wheel]` table: an extension module a build makes that no table names. Before the project is recorded such an import is no error: absorb exits 0, and the project's `build` item stands for it. `neojac absorb --record` finds which crate it is linked from and writes `[extensions."pkg/_ext"]`; for one it does not take, write the table (`neojac docs toolchain/packages`, "Extension modules") and absorb again |
 | E2224 | Two files of one name and two languages in one directory |
 | E1575, E1147 | A wire and a source that disagree: `neojac fmt --fix archwire.jac` |
+| E2380 at `archwire.jac`, `the project's top level holds <n> boxes` | A repository of more than 10 modules, each a box at the top. The layers are yours to draw, as no manifest states them; the wires stay absorb's. Write a `graph layers` block that places every module: a layer holds two boxes or more and opens with a docstring that says what it owns, a level holds ten at most, and a pattern in a layer (`pkg.*`) holds a package as one box. Layers go no deeper than the project's size needs: at the top only for 5 to 16 boxes, one level more for 17 to 64. Then add the edge rule each E2099 gives. A Python, JavaScript, Rust or C file needs no docstring |
 
 4. **Close each open item**, one at a time, and check after each.
 
@@ -219,7 +222,8 @@ each ported file's place.
   absorb made.
 - `neojac test` passes the tests the repository's own run passes, for each Python project.
 - A second `neojac absorb` prints `nothing changed`.
-- `neojac arch` draws the project, with one layer, `all`.
+- `neojac arch` draws the project: each module a box at the top, or, past ten modules, the
+  layers you drew.
 - Every open item is either closed, or listed in your report with what the repository says
   about it.
 

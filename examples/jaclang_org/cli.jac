@@ -1,3 +1,5 @@
+"""The jacorg command: the docs' sync and status, and the social feed read or posted to, on the running site's spaces."""
+
 import sys;
 import from stdjac { RemoteError, RemoteRejected, RemoteTimeout, RemoteUnavailable }
 

@@ -267,7 +267,7 @@ True False <class 'Point'>
 
 | Python | Jac |
 |---|---|
-| `del x` only unbinds the name | The same for a local, a list item, a dict entry or a field; but `del n` of a variable typed as a node or an edge also takes it out of the graph |
+| `del x` only unbinds the name | The same for a local, a list item or a dict entry; but `del n` of a variable typed as a node or an edge also takes it out of the graph. A declared field always exists: `del o.f` is E0083, and a field that can be empty is typed `T \| None` and given `None` |
 | An `except ... as e` may reuse a local's name | A clause binds a name of its own; an existing local of that name is E1453 |
 | `self.__x` is mangled to `_C__x` | No name mangling |
 | `*args` is a tuple | `*args` is a `list` |

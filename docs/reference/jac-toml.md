@@ -1,6 +1,6 @@
 ---
 description: Every jac.toml key neojac reads, table by table - project, memory, cpu, check.lint, check, fmt, test, dependencies.pypi, lock.pypi, lock.npm, npm, cargo, c, pypi, extensions, wheel, packages, an abstraction's own declaration, an abstraction's binding, spaces and apps - each with its type, default and meaning, and what goes wrong.
-keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, cpu, cpu.x86_64, cpu.aarch64, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.files, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles, apps.<app>.icon, apps.<app>.publisher
+keywords: jac.toml, project.name, project.kind, provides.<abstraction>, project.human_mode, project.exclude, memory.profile, cpu, cpu.x86_64, cpu.aarch64, check.lint, check.lint.select, check.lint.ignore, check.lint.exclude, check.exclude, fmt.exclude, fmt.notes, test.directories, test.directory, test.exclude, spaces.<space>.ui, spaces.<space>.bundler, spaces.<space>.base, spaces.<space>.files, spaces.<space>.headers, spaces.<space>.document, spaces.<space>.npm, npm."<directory>", apps.<app>.window, apps.<app>.profiles, apps.<app>.icon, apps.<app>.publisher, apps.<app>.command, apps.<app>.category, apps.<app>.description, apps.<app>.homepage, apps.<app>.copyright, apps.<app>.entitlements
 ---
 # jac.toml
 
@@ -42,7 +42,7 @@ A package's identity, and what of its tree is its source.
 |---|---|---|---|
 | `project.name` | string | none | The package's name: the name another project declares it by ([Packages](../toolchain/packages.md#jac-packages)) |
 | `project.version` | string | none | The package's version, `MAJOR.MINOR.PATCH` as Semantic Versioning has it: E2228 for one that is not |
-| `project.kind` | string | none | `"library"` or `"plugin"`, for a package other projects declare, `"place"`, for the place a program is built for, which `--place` names ([below](#provides-a-places-own)), or `"fixtures"`, for programs written to exercise a compiler (its test corpus, programs that must fail), which no rule judges but those its `[check.lint] select` names and which needs no `archwire.jac` ([Lint rules](../toolchain/lint.md#a-project-of-fixtures)). No project declares a project of fixtures as a package. A project that is none of these has no `kind` |
+| `project.kind` | string | none | `"library"` or `"plugin"`, for a package other projects declare, `"place"`, for the place a program is built for, which `--place` names ([below](#provides-a-places-own)), or `"fixtures"`, for programs written to exercise a compiler (its test corpus, programs that must fail), which no rule judges but those its `[check.lint] select` names, whose modules' docstrings are not held to the 120 characters a summary may be, and which needs no `archwire.jac` ([Lint rules](../toolchain/lint.md#a-project-of-fixtures)). No project declares a project of fixtures as a package. A project that is none of these has no `kind` |
 | `project.neojac` | string | none | The oldest neojac the package builds with, `neojac = "0.4"`: a neojac older than that refuses it (E2229), the project's own included |
 | `project.human_mode` | boolean | `false` | `true` says the project is written by hand, and permits it to choose among the lint rules: `[check.lint] ignore` and `exclude` are legal only with it (E3059). By itself it changes nothing. Only the person who writes the project by hand writes it, never an AI agent ([Lint rules](../toolchain/lint.md#human_mode)) |
 | `project.exclude` | list of strings | `[]` | fnmatch patterns of paths, relative to the root with `/` between parts, that are not the project's source: no layer need name a file that matches, no space holds it and nothing checks it, and a directory that matches is not entered. Its entries are yours to write (a directory of example snippets a site shows as text) beside those `neojac absorb` writes (a directory whose manifest no workspace names, what git ignores) ([Projects](../toolchain/projects.md#what-is-not-the-projects-source)) |
@@ -111,7 +111,7 @@ The lint rules a project keeps beyond `"clean"`, and, in a project written by ha
 | `check.lint.ignore` | list of strings | `[]` | Only with `project.human_mode = true` (E3059 otherwise): rules taken out of what the project keeps, by name or group |
 | `check.lint.exclude` | list of strings | `[]` | Only with `project.human_mode = true` (E3059 otherwise): fnmatch patterns of file paths, relative to the root with `/` between parts, that no rule judges |
 
-Every project but one of fixtures is held to `"clean"`, less what a project written by hand takes out with `ignore` and `exclude`: `neojac check`, `build`, `run` and `test` report every comment, every docstring and every body written inline, and `neojac fmt --fix` deletes the comments and docstrings (or keeps what they said in each module's notes annex, where `fmt.notes` is `true`) and moves the bodies into each module's impl annex. `select` adds to that and never replaces it, so `select = []` adds nothing. `neojac fmt --fix` applies the fixes of the rules a file's project keeps.
+Every project but one of fixtures is held to `"clean"`, less what a project written by hand takes out with `ignore` and `exclude`: `neojac check`, `build`, `run` and `test` report every comment, every docstring but the one a module's declaration file opens with, and every body written inline, and `neojac fmt --fix` deletes those comments and docstrings (or keeps what they said in each module's notes annex, where `fmt.notes` is `true`) and moves the bodies into each module's impl annex. `select` adds to that and never replaces it, so `select = []` adds nothing. `neojac fmt --fix` applies the fixes of the rules a file's project keeps.
 
 ## [check]
 
@@ -327,7 +327,7 @@ c = "test/plug"
 exports = ["sqlite3_extension_init"]
 ```
 
-An extension module is a module of the project though no file of it is one: it is in a layer of `archwire.jac`, and a file that imports it is wired from it ([Import wiring](../language/modules-wiring.md#declared-wires---)). It is built with the Python project whose `[wheel]` its path is under ([Packages](../toolchain/packages.md#building-and-testing-a-python-project)).
+An extension module is a module of the project though no file of it is one: `archwire.jac` places it, by its name or in a layer, and a file that imports it is wired from it ([Import wiring](../language/modules-wiring.md#declared-wires---)). It is built with the Python project whose `[wheel]` its path is under ([Packages](../toolchain/packages.md#building-and-testing-a-python-project)).
 
 | Code | Cause |
 |---|---|
@@ -463,6 +463,7 @@ The plugin that carries out one of the language's abstractions, and the plugins 
 | `<abstraction>.plugin` | string | the plugin the place the program is built for provides ([provides](#provides-a-places-own)); on this machine, with no `--place`, the abstraction's standard plugin (`sqlite` for `store`, `accounts` for `auth`, `http` for `transport`, `anthropic` for `llm`, `process_jobs`, `loop_schedule`, `memory_limits`, `local_files`, `smtp` for `mail`; for `ui` the one of the space's host, and for `bundler` the one its `ui` plugin names) | The plugin a program uses, wherever it is built, unless `JAC_<ABSTRACTION>` names another where it runs. For `ui` and `bundler`, the plugin a space is built with, which nothing where it runs changes |
 | `<abstraction>.<plugin>` | table | | Lists the plugin `<plugin>`, which is then compiled into the program, and holds its settings: each key a field of the plugin's class. For `ui` and `bundler`, only the table of the plugin the space is built with, holding the settings that plugin's own `jac.toml` lists |
 | `<abstraction>.<setting>` | a setting's type | the setting's default | A setting of the abstraction itself, which whichever plugin the program runs with is given: a field of the class its `settings` names (`[auth] registration = false`). Only `auth` has settings of its own ([Plugins](../apps/plugins.md#an-abstractions-settings)) |
+| `llm.models.<Class>` | table | the class is answered by the project's plugin | Binds a class of the program that derives from `LLM` to a plugin of its own: `plugin`, a string, names it, and every other key is a setting of that plugin, a field of its class. `JAC_LLM_<CLASS>_<FIELD>` overrides one where the program runs ([By and sem](../language/by-and-sem.md#more-than-one-model)) |
 | `spaces.<space>.<abstraction>` | table | the project's | The same table for one space, for an abstraction a space has one of: `store`, `ui` and `bundler` |
 
 ```toml
@@ -476,6 +477,10 @@ file = "notes.json"
 model = "claude-sonnet-5-5"
 timeout = 30
 
+[llm.models.Reviewer]
+plugin = "openai"
+model = "gpt-5"
+
 [auth]
 local_users = true
 ```
@@ -487,7 +492,7 @@ A setting, of the abstraction's or of a plugin's, is overridden where the progra
 | E2214 | `plugin`, or a plugin's table, names a plugin there is none of |
 | E2215 | The plugin fills another abstraction |
 | E1050, E1052, E1053 | A setting left out that has no default, a key that is no setting, a value of another type |
-| E5158 | A key of the table that is neither `plugin`, a plugin's table nor a setting of the abstraction; a setting of the abstraction written in a plugin's table (`[auth.accounts] registration`). For `ui` and `bundler`: a string where the table is (`ui = "preact"`), the table of a plugin the space is not built with, or a setting its plugin does not list |
+| E5158 | A key of the table that is neither `plugin`, a plugin's table nor a setting of the abstraction; a setting of the abstraction written in a plugin's table (`[auth.accounts] registration`). For `llm.models`: a value that is no table of tables, a table with no `plugin`, or one named for no class of the program that derives from `LLM`, for a class with type parameters, or for a name two such classes have. For `ui` and `bundler`: a string where the table is (`ui = "preact"`), the table of a plugin the space is not built with, or a setting its plugin does not list |
 
 ## [spaces.\<space\>]
 
@@ -517,7 +522,6 @@ Settings of one space of the project's `archwire.jac`, by the space's name. They
 | E5158 | `files` is not a list of strings; one of its paths is not under the project's top, or names nothing there; or the space is neither a browser space nor a wasm space with an entry |
 | E2221 | A library's space names a `bundler`, any other binding, or a `ui` plugin neojac does not ship |
 | E2341 | A library's browser space has no `base` from `/` |
-| E2347 | An app serves a space whose `base` is relative |
 
 ### A library's spaces
 
@@ -596,9 +600,9 @@ Settings of one app of the project's `archwire.jac`, by the app's name, read whe
 |---|---|---|
 | `[apps.<app>]` | `profiles` (list of strings, default `[]`) | The archwire profiles whose arrangements of the app its one artifact holds, `"default"` naming the unnamed `graph spaces` block. The program starts as the first until its user chooses another. A name that is no profile is E1274. See [Building apps](../apps/building.md#several-arrangements-in-one-artifact) |
 | `[apps.<app>]` | `name` (default: the app's name), `identifier` (default `app.jac.<app>`; E1289 where it is no application identifier), `version` (default `"1.0.0"`) | A phone app as its phone shows and installs it: the name under its icon, the identifier Android installs it under (as `dev.example.app`), and its version. See [UI plugins and bundlers](../apps/ui-bindings.md#expo) |
-| `[apps.<app>]` | `name` (default: the app's name), `identifier` (default `app.jac.<app>`, each `_` a `-`; E1289 where it is no application identifier), `version` (default `"1.0.0"`; E2358), `publisher` (default: the name; E2359), `icon` (a square PNG of at least 512 pixels, by its path from the project's root; E2360, E2361) | A desktop app as its platform installs it: the name a desktop shows (E2357), the identifier it is installed under (as `dev.example.desk`), its version, its publisher and its icon. See [Installing a desktop app](../apps/installing.md#what-names-the-app) |
+| `[apps.<app>]` | `name` (default: the app's name), `identifier` (default `app.jac.<app>`, each `_` a `-`; E1289 where it is no application identifier), `version` (default `"1.0.0"`; E2358), `publisher` (default: the name; E2359), `icon` (a square PNG of at least 512 pixels, by its path from the project's root; E2360, E2361), `command` (default: none; E2367), `category` (default: none; E2368), `description` (default: the name; E2369), `homepage` (default: none; E2370), `copyright` (a file of text, by its path from the project's root; E2371), `entitlements` (list of strings, default `[]`; E2372) | A desktop app as its platform installs it: the name a desktop shows (E2357), the identifier it is installed under (as `dev.example.desk`), its version, its publisher, its icon, the name its program is run by from a command line, where it is a command too, the kind of app it is, what it is in a line and in more, its page on the web, the file that says its copyright and license, and the entitlements its bundle is signed with on macOS beside those its build finds it needs. See [Installing a desktop app](../apps/installing.md#what-names-the-app) |
 | `[apps.<app>.remote]` | `<space> = "<URL>"` | Where each space the app reaches but does not run is served. A space the app reaches with no URL here is E1212. A deployment overrides it with `JAC_REMOTE_<SPACE>`. See [Crossings](../apps/crossings.md) |
-| `[apps.<app>.window]` | `title` (default: the app's name), `width` (1280), `height` (860), `min_width` (640), `min_height` (480) | The window of a desktop app (one whose `run` holds a browser space), and of an app whose program calls `show()`, its sizes in pixels |
+| `[apps.<app>.window]` | `title` (default: the app's name; the window's until its page has a title of its own), `width` (1280), `height` (860), `min_width` (640), `min_height` (480) | The window of a desktop app (one whose `run` holds a browser space), and of an app whose program calls `show()`, its sizes in pixels |
 
 ## [android]
 
@@ -606,7 +610,7 @@ What a phone app's Android build is made with. With no `[android]` table neojac 
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `android.licenses` | string | none | `"accepted"` says the project's author accepts the Android SDK's licenses (https://developer.android.com/studio/terms): `neojac install` then fetches the SDK into neojac's cache (unless `ANDROID_HOME` names one, which is used as it is) and a JDK to build with (Eclipse Temurin 21, unless `JAVA_HOME` names one), each a pinned release checked against its digest, and a phone app's build fetches the parts of the SDK it asks for. Anything else, with the table present, and `neojac install` stops and says so |
+| `android.licenses` | string | none | `"accepted"` says the project's author accepts the Android SDK's licenses (https://developer.android.com/studio/terms): `neojac install` then fetches the SDK into neojac's store (unless `ANDROID_HOME` names one, which is used as it is) and a JDK to build with (Eclipse Temurin 21, unless `JAVA_HOME` names one), each a pinned release checked against its digest, and a phone app's build fetches the parts of the SDK it asks for. Anything else, with the table present, and `neojac install` stops and says so |
 | `android.emulator` | boolean | `false` | Whether `neojac install` also fetches the Android emulator and a system image, for `neojac run <app>` where no phone is connected |
 
 ## Other files
@@ -615,7 +619,7 @@ What a phone app's Android build is made with. With no `[android]` table neojac 
 |---|---|
 | `jac.lock` | Written by neojac: what each ecosystem's own resolver pinned for `jac.toml`, the Python distributions of `[dependencies.pypi]` and of the Python projects (`[pypi]`) each npm tree's lock as npm wrote it (`[npm."<directory>"]`), and each other tool's lock those were resolved under, by a hash of it (`[held_to]`). Keep it in version control; `neojac install --frozen` installs exactly it ([Packages](../toolchain/packages.md)) |
 | An npm tree's directory (`eco/web/`) | Where the tree's `package.json` stands: the files its tools are configured by, which are the project's, and the `package.json`, `package-lock.json` and `node_modules` neojac writes there, which are not tracked |
-| `archwire.jac` | The project's spaces, apps and import wiring, in Jac ([Archwire](../apps/archwire.md)) |
+| `archwire.jac` | The project's layers, spaces, apps and import wiring, in Jac ([Archwire](../apps/archwire.md)) |
 | `replaced-by-neojac/` | Made by `neojac absorb`: the files of an adopted repository that `jac.toml`, `jac.lock` and a recorded build now stand in for, each at the place it stood. It is no part of the project, and deleting it removes them ([Packages](../toolchain/packages.md#what-neojac-replaced-replaced-by-neojac)) |
 | `cmodule.toml`, `Cargo.toml`, `Cargo.lock`, `pyproject.toml` | In a project, written by neojac from the `[c."<directory>"]`, `[cargo."<directory>"]` and `[pypi."<directory>"]` tables above, and not tracked. A program with no `jac.toml` above it keeps them as files ([C modules](../interop/c-modules.md), [Rust modules](../interop/rust-modules.md)) |
 

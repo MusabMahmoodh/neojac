@@ -44,7 +44,15 @@ The codes a new program meets most, what usually raises each, and its fix:
 | Code | What raises it | Fix |
 |---|---|---|
 | W3050 | A `# comment` | `neojac fmt --fix` deletes it, or moves it to `notes/<module>.md` where `[fmt]` says `notes = true`; say it in the commit message or the docs (step 6) |
-| W3051 | A docstring, or any string written as a statement | As W3050 |
+| W3051 | A docstring, or any string written as a statement, but the docstring a module's file opens with | As W3050 |
+| E2373 | A module's, a layer's or an edge rule's docstring whose first paragraph is over 120 characters | Say what it is for in a shorter first paragraph; the rest follows a blank line |
+| E2201 | A module `graph layers` places nowhere | Name it in its layer, or by its name at the top of `graph layers`: `tools;` |
+| E2376 | A layer in `archwire.jac` with no docstring | Write one on the line before `layer <name> {`, saying what the layer owns in a first paragraph of 120 characters at most |
+| E2377 | A Jac module of a project whose declaration file does not open with a docstring | Open the file with one, before anything else, saying what the module owns in a first paragraph of 120 characters at most |
+| E2378 | A layer that holds one box (one module, one pattern or one layer) and nothing else | Write that box where the layer is, and delete the layer |
+| E2379 | A layer that is the project's only box | Write what it holds at the top of `graph layers`: `main \| tools;` |
+| E2380 | A level (the top of `graph layers`, or a layer) that holds more than 10 boxes | Group some of them in a layer, with its docstring, and add the edge rules E2099 then names |
+| E2381 | A layer more levels down than the project's size needs: a project of 4 boxes or fewer has no layer, one of 5 to 16 has layers at the top only, one of 17 to 64 one level more | Move what the layer holds up into the level above, and delete the layer |
 | W3055 | A function's body written in the module | `neojac fmt --fix` moves it into an `impl` in `impl/<module>.impl.jac` |
 | W3037 | `-> None` on a function or a method | Drop it, as `neojac fmt --fix` does: `def log(msg: str) {` |
 | E2087 | A declaration with `;` and no `impl`: often a module written again whole after `fmt --fix` had moved its bodies to `impl/<module>.impl.jac` | Write the body in the declaration, or an `impl` in the module or its annex; bodies `fmt --fix` moved are in the annex |
@@ -116,7 +124,7 @@ W3001, W3004, W3005, W3007, W3009, W3013, W3039, W3043, E0155 to E0163 and E2084
 
 From then on the project keeps the rules every project keeps.
 
-A comment or a docstring (W3050, W3051) is deleted by the fix. Say what it said elsewhere, never in the source: why the code is as it is in the commit message, and what a reader must know in the project's README or docs. Where the project's `jac.toml` says `notes = true` under `[fmt]`, the fix moves it into the module's notes annex instead, `notes/<module>.md`, under its declaration's heading, and notes are written there.
+A comment or a docstring (W3050, W3051) is deleted by the fix, but the docstring a module's file opens with, which says what the module is for and stays. Say what the others said elsewhere, never in the source: why the code is as it is in the commit message, and what a reader must know in the project's README or docs. Where the project's `jac.toml` says `notes = true` under `[fmt]`, the fix moves it into the module's notes annex instead, `notes/<module>.md`, under its declaration's heading, and notes are written there.
 
 ### 7. An error whose location is not your code
 

@@ -1,3 +1,5 @@
+"""`show()`: an app's page in a window of its own, with the app's server started as a program beside it."""
+
 import os;
 import socket;
 import subprocess;
@@ -6,7 +8,6 @@ import threading;
 import webwindow;
 
 glob DEV_PAGE: str = "JAC_DEV_PAGE",
-     DEV_FRAMED: str = "JAC_DEV_FRAMED",
      SERVES_WINDOW: str = "JAC_SERVES_WINDOW",
      SERVER_SAYS: float = 5.0,
      SERVER_ENDS: float = 10.0;
@@ -31,8 +32,8 @@ obj Server {
     def end;
 }
 
-def:pub show(path: str = "");
-def started(app: str) -> Server;
+def:pub show(path: str = "", args: list[str] | None = None);
+def started(app: str, args: list[str]) -> Server;
 def heard(ear: any, token: str, child: subprocess.Popen) -> Link | None;
 def ended(app: str, status: int);
 def again_here;

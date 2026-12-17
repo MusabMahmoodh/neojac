@@ -1,3 +1,5 @@
+"""The fixed top bar: logo, Explore menu, JacYac and docs links, theme toggle and GitHub; it refreshes the install script."""
+
 import from "@jac/runtime" { Link }
 
 import from "@hugeicons/react" { HugeiconsIcon }

@@ -1,3 +1,5 @@
+"""The game's rules: the world of falling blocks and the player, and how one step of play changes it."""
+
 obj Block {
     has x: float,
         y: float;

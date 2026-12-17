@@ -7,7 +7,7 @@ It is what the Release check workflow runs on every pull request, with the
 latest release; run it the same way, from anywhere, with the neojac you have
 installed. It runs, one after another, and reports each:
 
-1. The pages: `neojac docs --check`, with NEOJAC_STORE naming a directory that
+1. The pages: `neojac docs --check`, with NEOJAC_CARRIED naming a directory that
    holds this checkout's docs/ and nothing else, so that neojac reads them in
    place of the pages it carries.
 2. The layout: `neojac fmt --fix --check` of abstractions/, stdjac/,
@@ -25,13 +25,12 @@ installed. It runs, one after another, and reports each:
 
 What it leaves out, it says, each with the reason.
 
-What it cannot reach: neojac reads `rt/`, `abstractions/` and `libraries/`
-from NEOJAC_STORE only all three together, and a release gives no way to have
-its own `rt/` beside this checkout's other two. So a package's modules are
-checked against the contracts the release carries, not this checkout's, and
-an example is checked with the release's stdjac, abstractions, standard
-plugins and libraries. A package's own modules, and the libraries it declares
-by their place, are this checkout's.
+What it does not reach: the directory NEOJAC_CARRIED names holds the pages and
+nothing else, so everything but the pages is the release's. A package's modules
+are checked against the contracts the release carries, not this checkout's, and
+an example is checked with the release's stdjac, abstractions, standard plugins
+and libraries. A package's own modules, and the libraries it declares by their
+place, are this checkout's.
 """
 
 import fnmatch
@@ -222,7 +221,7 @@ def run(n, job, pages_store):
     """Whether `job` passed, how long it took, and what it said."""
     env = os.environ.copy()
     if job.pages:
-        env["NEOJAC_STORE"] = pages_store
+        env["NEOJAC_CARRIED"] = pages_store
         placed = subprocess.run([n, "docs", "--path"], env=env, capture_output=True, text=True)
         where = placed.stdout.strip()
         if placed.returncode != 0 or os.path.realpath(where) != os.path.realpath(os.path.join(ROOT, "docs")):

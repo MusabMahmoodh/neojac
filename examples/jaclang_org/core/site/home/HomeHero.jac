@@ -1,3 +1,5 @@
+"""The home page's hero: the headline, the install command and first prompt to copy, and buttons to the four pillars."""
+
 glob HOME_INSTALL: str = "curl -fsSL https://jaclang.org/install.sh | bash",
      HOME_PROMPT: str = "Build [your idea] with the jac binary",
      _PILLARS: list[dict[str, str]] = [

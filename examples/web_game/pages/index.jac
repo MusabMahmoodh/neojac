@@ -1,3 +1,5 @@
+"""The game's page: the canvas drawn each frame, the keys, sign-in, and the board of best scores."""
+
 import asyncio;
 import from js { JsNull }
 import from "@jac/runtime" { RemoteRejected, sign_in, sign_out, signed_in_as }

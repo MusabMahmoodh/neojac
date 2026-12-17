@@ -12,7 +12,7 @@ reports nothing.
 ```sh
 neojac check                          # nothing to report
 neojac run web_game                   # builds what changed, serves 127.0.0.1:8000, keeps data in .jac/data/web_game
-HOST=0.0.0.0 PORT=8080 ./start.sh     # a release build, its data in ./data (DATA= to move it)
+HOST=0.0.0.0 PORT=8080 ./start.sh     # builds and serves, its data in ./data (DATA= moves it, RELEASE=1 optimizes)
 ```
 
 Open `http://127.0.0.1:8000/?seed=7` for the same game each time, or `/` for a random one.
@@ -37,7 +37,7 @@ curl -X POST http://127.0.0.1:8000/__jac/call/api/svc/board -d '{"args": {}}'
 | `play.jac`, `impl/play.impl.jac` | The rules: `World` with `advance(left, right, dt)` and its own random numbers from a seed. No DOM, so one seed puts the same blocks in the same places |
 | `pages/index.jac`, `pages/impl/index.impl.jac` | The page: the frame loop, the held keys, the sound, `window.game`, sign-in, and the board |
 | `jac.toml` | The `dom` ui plugin, which needs no npm package, and the page's document |
-| `start.sh` | `neojac build` with `--release`, then the program, listening on `HOST` and `PORT` |
+| `start.sh` | `neojac build`, with `--release` under `RELEASE=1`, then the program, listening on `HOST` and `PORT` |
 
 `board` reads every player's best on each call, which is right for a small game; for thousands
 of players keep a ranked list under `root.shared` that `submit` updates. The score is the

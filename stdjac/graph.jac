@@ -1,3 +1,5 @@
+"""A space's graph in the bound `store`: nodes brought in as reached, each caller's root, a call's changes kept or refused."""
+
 import json;
 import from jaclang.comptime { holds }
 import from common.contract { DataError, Host }
@@ -123,7 +125,7 @@ def:pub graph_open(store: dyn Store, codec: dyn Codec, host: dyn Host);
 def:pub root_for(user: str) -> Root;
 def find_root(user: str);
 def enter_caller(user: str, call: int);
-def:pub current_caller -> str;
+def:pub caller -> str;
 
 obj Turns {
     def take(work: Callable[[], None]) abst;

@@ -1,3 +1,5 @@
+"""The install script served at /install.sh: fetched from the Jac repository, cached on disk, fetched again when stale."""
+
 obj InstallStatus {
     has updated: bool = False,
         building: bool = False,

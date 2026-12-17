@@ -137,7 +137,9 @@ ENOENT
      E2314 for one it gives and the face lacks, E2315 for a value declared as a type.
 
 4. **Check, build, run.** A project is built by its apps. With `space cli: native { entry main; }`
-   and `app cli { run cli; }` in the archwire's `graph spaces`, the app `cli` is the program:
+   and `app cli { run cli; }` in the archwire's `graph spaces`, the app `cli` is the program.
+   `main.jac`, as every module of a project, opens with a docstring that says what it owns
+   (E2377):
 
 ```sh
 neojac check main.jac
@@ -152,6 +154,8 @@ packages its code requires beside it.
 
 <!-- example: not checked: a module of a node space, with npm imports -->
 ```jac
+"""Ids made with nanoid, and lists cut into pairs with lodash."""
+
 import from "lodash" { default as _ }
 import from "nanoid" { nanoid }
 
