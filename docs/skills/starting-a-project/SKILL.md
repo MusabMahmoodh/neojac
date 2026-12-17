@@ -178,7 +178,7 @@ graph import {
 ```
 
 - A wire between sibling modules needs no rule (a rule there is E2375). A wire into or out of a layer needs an `edge` rule from the box it leaves to the box it enters, and one rule names all of a box's targets: `edge Data: data --> ui | main;`. Write the rule with its first wire: a rule no wire uses is E2205.
-- Boxes of one level never take from each other (E2204): move what both need to a module below both.
+- Keep dependencies between boxes at one level acyclic (E2204). Move shared code into a module below both consumers. Files of one C++ module may refer to each other. Keep their wires and check which module owns each file in the build tables.
 
 | Error | Means | Fix |
 |---|---|---|

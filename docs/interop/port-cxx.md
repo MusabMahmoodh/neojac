@@ -369,6 +369,10 @@ become Jac `impl`s and the native smart pointer keeps the object alive.
 Such a header and the file of its stem are one module, `duo.tag`, before the port and after:
 the Jac the file ports to is the module's own declarations beside the header's classes, its
 `impl`s of their members need no wire, and port writes none to the module itself.
+Files in the same C++ module can refer to one another in both directions, including
+when only some have been ported. Their wires still name each dependency. A cycle
+between separate modules is [E2204](../language/modules-layers.md#the-boxes-of-a-level-do-not-take-from-each-other).
+
 Port reads the header's module through the file's translation unit, the headers the file includes in
 its order under its flags, as the ported Jac module reads it, and names it by the header's
 module: in a project by the wire (`duo.stock ++> duo.one { Grade, Pair, Stock, counted,

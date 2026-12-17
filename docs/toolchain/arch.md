@@ -195,7 +195,8 @@ So before it draws, it has held the whole project to the wiring's rules:
 - a layer or a Jac module with no docstring (E2376, E2377), and a picture that would not
   read as one: a layer of one box (E2378), a layer that is the project's only box (E2379), a
   level of more than 10 boxes (E2380), a layer nested deeper than the project's size needs
-  (E2381), and boxes of a level that take from each other (E2204);
+  (E2381), and cycles between boxes at one level (E2204). The cycle check counts the files
+  of one C++ module together, including its ported Jac files.
 - an import from outside the project with no rule, where `jac.toml` asks one for each (E2211);
 - an edge rule, or a part of one, that nothing uses (E2205, E2206, E2207), an import in a module's
   text included.

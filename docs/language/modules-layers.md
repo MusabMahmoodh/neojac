@@ -270,6 +270,13 @@ no module of the second takes from the first, directly or through other boxes. T
 boxes at the top of `graph layers` and for the boxes inside each layer. Two modules matched by
 the same wildcard are separate boxes, so a cycle between them is E2204 too.
 
+For this check, the files of one C++ module count as a single box. The module's build
+table determines which sources, headers and ported Jac files belong to it. For example,
+`duo.change` can take `send` from `duo.transport` while `duo.transport` takes
+`Store` from `duo.change` when both belong to `[c.duo]`. Keep both wires. A cycle
+that crosses into another module still reports E2204, even if it returns through
+a different file of `duo`.
+
 The message gives the cycle as the wires that make it:
 
 ```text
